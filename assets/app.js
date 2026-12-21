@@ -111,7 +111,21 @@ ENT.chapter = def => {
   });
   ENT.chapters[def.id - 1] = def;
 };
-ENT.game = (id, def) => { def.id = id; ENT.games[id] = def; };
+ENT.game = (id, def) => {
+  const g = ENT.games[id] = Object.assign(ENT.games[id] || {}, def, {id});
+  const t = g.topic && ENT.topics[g.topic];
+  if (t){ t.games ||= []; if (!t.games.includes(id)) t.games.push(id); t.game ||= id; }
+};
+/* игры темы: сначала основная (t.game), потом остальные */
+const topicGames = t => [...new Set([t.game, ...(t.games || [])])].filter(id => id && ENT.games[id]);
+ENT.topicGames = topicGames;
+/* загрузка файла игры по требованию */
+const loading = {};
+ENT.loadScript = src => loading[src] ||= new Promise((ok, fail) => {
+  const s = document.createElement('script'); s.src = src;
+  s.onload = ok; s.onerror = () => { delete loading[src]; s.remove(); fail(new Error('Не загрузился ' + src)); };
+  document.head.append(s);
+});
 ENT.gen = (id, fn) => { ENT.gens[id] = fn; };
 /* Короткие конструкторы задач для файлов данных.
    S: одиночный выбор, первый вариант — верный (варианты перемешиваются при показе).
@@ -357,6 +371,8 @@ route(/^\/$/, el => {
   ));
 });
 
+/* игры раздела по порядку тем; игры без темы — в конце */
+const byTopic = list => list.slice().sort((a, b) => (a.topic ? +a.topic.split('-')[1] : 99) - (b.topic ? +b.topic.split('-')[1] : 99));
 function gamesGrid(list){
   return h('div',{class:'games'}, list.map(g => h('a',{class:'gm',href:`#/g/${g.id}`}, h('div',{class:'e'}, g.emoji||'🎮'), h('div',{}, h('b',{},g.title), h('span',{}, g.short||'')))));
 }
@@ -365,7 +381,7 @@ route(/^\/c\/(\d+)$/, (el, cid) => {
   const c = ENT.chapters[cid-1]; if (!c) return location.hash = '#/';
   setAcc(c); document.title = `${c.id}. ${c.title} — Информатика ЕНТ`;
   const s = chapterStats(c);
-  const gamesHere = Object.values(ENT.games).filter(g => g.chapter == c.id);
+  const gamesHere = byTopic(Object.values(ENT.games).filter(g => g.chapter == c.id));
   el.append(h('div',{class:'wrap'},
     h('div',{class:'crumbs'}, h('a',{href:'#/'},'Главная'), '›', h('span',{},`Раздел ${c.id}`)),
     h('div',{class:'chhead'}, h('div',{class:'n'}, String(c.id)), h('div',{}, h('div',{class:'pill acc'}, `Раздел ${c.id} · ${s.n} задач`), h('h1',{style:'margin-top:10px'}, c.title))),
@@ -380,7 +396,7 @@ route(/^\/c\/(\d+)$/, (el, cid) => {
         h('div',{}, h('b',{}, t.title), h('div',{class:'tags'},
           t.extra ? h('span',{class:'pill'},'дополнительно к ЕНТ') : null,
           h('span',{class:'pill'}, `${ts.n}${t.gen&&t.gen.length?'+∞':''} ${plural(ts.n,['задача','задачи','задач'])}`),
-          t.game ? h('span',{class:'pill acc'}, '🎮 игра') : null)),
+          topicGames(t).length ? h('span',{class:'pill acc'}, topicGames(t).length > 1 ? `🎮 ${topicGames(t).length} игры` : '🎮 игра') : null)),
         h('div',{class:'pr'}, h('div',{class:'bar'}, h('i',{style:`width:${p}%`})), h('div',{class:'small muted',style:'margin-top:4px'}, `${ts.done}/${ts.n} решено`)));
     })),
     gamesHere.length ? [h('div',{class:'sec-h'}, h('h2',{},'Игры раздела')), gamesGrid(gamesHere)] : null
@@ -403,7 +419,8 @@ route(/^\/t\/([\d]+-[\d]+)(?:\/(\w+))?/, (el, tid, tab) => {
   const body = h('div',{});
   const tabs = h('div',{class:'tabs'});
   const tabDefs = [['theory','Теория'],['test','Тест', `${flat.length}${genCount?' +∞':''}`]];
-  if (t.game) tabDefs.push(['game','Игра']);
+  const tg = topicGames(t);
+  if (tg.length) tabDefs.push(['game', tg.length > 1 ? 'Игры' : 'Игра', tg.length > 1 ? String(tg.length) : null]);
   tabDefs.forEach(([k, label, cnt]) => tabs.append(h('button',{class: k===tab?'on':'', onclick:()=>{ location.hash = `#/t/${tid}/${k}?keep`; }}, label, cnt ? h('span',{}, cnt) : null)));
   const content = h('div',{});
   body.append(
@@ -418,9 +435,19 @@ route(/^\/t\/([\d]+-[\d]+)(?:\/(\w+))?/, (el, tid, tab) => {
   if (tab === 'theory'){
     const th = h('div',{class:'th',html:t.theory || '<p class="muted">Теория скоро появится.</p>'});
     content.append(th); enhance(th);
-    if (t.game) content.append(h('div',{class:'note',style:'margin-top:22px'}, '🎮 Закрепите тему в игре: ', h('a',{href:`#/t/${tid}/game`}, ENT.games[t.game] ? ENT.games[t.game].title : 'игра')));
+    if (tg.length) content.append(h('div',{class:'note',style:'margin-top:22px'}, tg.length > 1 ? '🎮 Закрепите тему в играх: ' : '🎮 Закрепите тему в игре: ',
+      tg.map((id, i) => [i ? ', ' : '', h('a',{href:`#/t/${tid}/game/${id}`}, ENT.games[id].title)])));
   } else if (tab === 'game'){
-    const g = h('div'); content.append(g); mountGame(t.game, g);
+    const want = (location.hash.match(/\/game\/([\w-]+)/) || [])[1];
+    let cur = tg.includes(want) ? want : tg[0];
+    const g = h('div');
+    if (tg.length > 1){
+      const sel = h('div',{class:'gsel',role:'tablist'});
+      const pick = id => { cur = id; $$('button', sel).forEach(b => b.classList.toggle('on', b.dataset.g === id)); mountGame(id, g); };
+      tg.forEach(id => sel.append(h('button',{type:'button',class:id === cur ? 'on' : '','data-g':id,onclick:() => pick(id)}, h('span',{}, ENT.games[id].emoji || '🎮'), ENT.games[id].title)));
+      content.append(sel);
+    }
+    content.append(g); mountGame(cur, g);
   } else {
     content.append(testList(t));
   }
@@ -566,7 +593,7 @@ route(/^\/mistakes$/, el => {
 route(/^\/games$/, el => {
   setAcc(null); document.title = 'Мини-игры — Информатика ЕНТ';
   el.append(h('div',{class:'wrap'}, h('h1',{style:'font-size:clamp(30px,4vw,44px);margin-bottom:8px'},'Мини-игры'), h('p',{class:'muted',style:'margin-bottom:24px'},'Играйте и разбирайтесь: каждая игра закрывает тему, которая встречается на ЕНТ.'),
-    ENT.chapters.map(c => { const gs = Object.values(ENT.games).filter(g => g.chapter == c.id); return gs.length ? [h('div',{class:'sec-h'}, h('h2',{style:'font-size:19px'}, `${c.id}. ${c.title}`)), gamesGrid(gs)] : null; })));
+    ENT.chapters.map(c => { const gs = byTopic(Object.values(ENT.games).filter(g => g.chapter == c.id)); return gs.length ? [h('div',{class:'sec-h'}, h('h2',{style:'font-size:19px'}, `${c.id}. ${c.title}`)), gamesGrid(gs)] : null; })));
 });
 
 route(/^\/g\/([\w-]+)$/, (el, gid) => {
@@ -589,8 +616,21 @@ function mountGame(gid, el, inline){
   if (g.desc) box.append(h('p',{class:'gdesc',html:g.desc}));
   const stage = h('div'); box.append(stage);
   el.replaceChildren(box);
-  try { g.mount(stage, {save: (k,v)=>{ S.games[gid+':'+k]=v; save(); }, load: k => S.games[gid+':'+k]}); }
-  catch(e){ console.error(e); stage.textContent = 'Ошибка игры: ' + e.message; }
+  const run = () => {
+    try { g.mount(stage, {save: (k,v)=>{ S.games[gid+':'+k]=v; save(); }, load: k => S.games[gid+':'+k]}); }
+    catch(e){ console.error(e); stage.textContent = 'Ошибка игры: ' + e.message; }
+  };
+  if (g.mount) return run();
+  if (!g.src){ stage.textContent = 'Игра скоро появится.'; return; }
+  stage.append(h('div',{class:'kg-load'}, h('span',{class:'kg-spin'}), 'Загружаем игру…'));
+  ENT.loadScript(g.src).then(() => {
+    if (!stage.isConnected) return;
+    stage.replaceChildren();
+    if (g.mount) run(); else stage.textContent = 'Не удалось запустить игру.';
+  }, () => {
+    if (!stage.isConnected) return;
+    stage.replaceChildren(h('div',{class:'kg-load'}, 'Не удалось загрузить игру. Проверьте интернет. ', h('button',{class:'btn',type:'button',onclick:() => mountGame(gid, el, inline)},'Повторить')));
+  });
 }
 ENT.mountGame = mountGame;
 
