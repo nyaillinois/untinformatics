@@ -465,9 +465,24 @@ table.adm tr.clk:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .dv-ic .arm{animation:dvk-arm .9s ease-in-out infinite alternate}
 .dv-ic .nudge{animation:dvk-nudge 2.6s ease-in-out infinite}
 .dv-ic .wheel{animation:dvk-wheel .7s ease-in-out infinite alternate}
+.dv-ic .ring{opacity:0;animation:dvk-ring 1.6s ease-out infinite}
+.dv-ic .tap{animation:dvk-tap 1.6s ease-in-out infinite}
+.dv-ic .scany{animation:dvk-scany 2.4s ease-in-out infinite}
+.dv-ic .steer{animation:dvk-steer 1.3s ease-in-out infinite alternate}
+.dv-ic .kp{animation:dvk-pkey 1.8s infinite}
+.dv-ic .grow{animation:dvk-grow 3.6s ease-out infinite}
+.dv-ic .head{animation:dvk-head .9s ease-in-out infinite alternate}
+.dv-ic .marq{animation:dvk-marq 7s linear infinite}
+.dv-ic .pop{animation:dvk-pop 2s ease-in-out infinite}
+.dv-ic .read{animation:dvk-read 4s ease-in-out infinite}
+.dv-ic .tb{animation:dvk-tb 1.6s infinite}
+.dv-ic .rise{animation:dvk-rise 3s ease-in-out infinite}
+.dv-ic .shut{animation:dvk-shut 2.6s ease-in-out infinite}
 .dv-mini .dv-ic *{animation:none!important}
 .dv-mini .dv-ic .flash,.dv-mini .dv-ic .click,.dv-mini .dv-ic .note{opacity:0}
 .dv-mini .dv-ic .draw,.dv-mini .dv-ic .draw2{stroke-dashoffset:0}
+.dv-mini .dv-ic .marq{transform:translateX(-46px)}
+.dv-mini .dv-ic .ring{opacity:0}
 @media (prefers-reduced-motion:reduce){.dv-ic *{animation:none!important}.dv-ic .draw,.dv-ic .draw2{stroke-dashoffset:0}}
 @keyframes dvk-press{0%,50%,100%{transform:none;fill:var(--dv-m)}58%{transform:translateY(1px) scale(.82);fill:var(--dv-a)}}
 @keyframes dvk-blink{0%,100%{opacity:1}50%{opacity:.15}}
@@ -499,3 +514,16 @@ table.adm tr.clk:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 @keyframes dvk-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
 @keyframes dvk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes dvk-gulp{0%{transform:scale(1)}30%{transform:scale(1.1,.9)}60%{transform:scale(.96,1.06)}100%{transform:scale(1)}}
+@keyframes dvk-ring{0%,38%{transform:scale(.3);opacity:0}48%{opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes dvk-tap{0%,100%{transform:translate(5px,5px)}38%,58%{transform:translate(0,0)}}
+@keyframes dvk-scany{0%,100%{transform:translateY(0)}50%{transform:translateY(35px)}}
+@keyframes dvk-steer{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes dvk-pkey{0%,45%,100%{fill:#fff}55%,72%{fill:var(--dv-a)}}
+@keyframes dvk-grow{0%{transform:scaleY(0)}80%,94%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+@keyframes dvk-head{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
+@keyframes dvk-marq{from{transform:translateX(0)}to{transform:translateX(-200px)}}
+@keyframes dvk-pop{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+@keyframes dvk-read{0%,100%{transform:translateX(0)}50%{transform:translateX(36px)}}
+@keyframes dvk-tb{0%,60%,100%{transform:scale(1)}70%{transform:scale(.6)}}
+@keyframes dvk-rise{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+@keyframes dvk-shut{0%,30%,100%{transform:translateX(0)}50%,80%{transform:translateX(9px)}}
