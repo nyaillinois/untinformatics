@@ -3,7 +3,7 @@
    После правки файла раздела увеличьте его номер в V — так браузеры возьмут свежую версию. */
 (function(){
 'use strict';
-const V = {1:1, 2:1, 3:1, 4:1, 5:5};
+const V = {1:1, 2:1, 3:1, 4:1, 5:5, 6:1};
 const add = (ch, id, def) => {
   if (ENT.games[id]) console.error('catalog: повтор id игры ' + id);
   ENT.game(id, Object.assign({chapter:ch, src:`games/lazy/ch${ch}.js?v=${V[ch]}`}, def));
@@ -93,4 +93,20 @@ add(5, 'colls', {topic:'5-20', emoji:'🧰', title:'Сундуки коллек�
   desc:'Разложите значения по сундукам list, tuple, set и dict (а {} — это что?), закрасьте a & b на кругах Эйлера, посмотрите, как повторы отскакивают от множества, а ящики словаря открываются по ключу.'});
 add(5, 'exc', {topic:'5-21', emoji:'🐞', title:'Охотник за багами', short:'ошибки и try / except',
   desc:'Найдите строку, где программа упадёт, угадайте тип ошибки — TypeError, ValueError, KeyError… — и проследите, как except ловит жука, а finally выполняется всегда.'});
+add(6, 'typo', {topic:'6-2', emoji:'🖋️', title:'Типография', short:'b, i, u, font, цвет #RRGGBB, align',
+  desc:'Наберите штампы &lt;b&gt;, &lt;i&gt;, &lt;font color&gt; так, чтобы надпись совпала с образцом, смешайте цвет #RRGGBB из красного, зелёного и синего, найдите близнецов &lt;b&gt; и &lt;strong&gt; и строку с font size="5".'});
+add(6, 'links', {topic:'6-3', emoji:'🧭', title:'Навигатор ссылок', short:'a href, списки ol/ul, sup и sub',
+  desc:'Щёлкните по ссылке и узнайте, куда она ведёт: другой сайт, закладка #top, письмо mailto или новая вкладка. Угадайте номер пункта в &lt;ol type="I" start="3"&gt; и соберите формулу H₂O.'});
+add(6, 'tables', {topic:'6-4', emoji:'📐', title:'Конструктор таблиц', short:'tr, td, colspan, rowspan, cellpadding',
+  desc:'Таблица собирается из кода строка за строкой: посчитайте tr и td, найдите colspan и rowspan у жёлтой ячейки и угадайте, какой атрибут таблицы сейчас меняется — cellpadding или cellspacing?'});
+add(6, 'imgs', {topic:'6-5', emoji:'📷', title:'Фотостудия', short:'img: src, alt, width, align, пути к файлам',
+  desc:'Рисунок на странице меняется — угадайте атрибут: border, width, alt, title или align. Проведите следопыта по папкам к нужному файлу (../images/cat.png) и подберите формат: JPEG, PNG, GIF или SVG.'});
+add(6, 'css', {topic:'6-6', emoji:'🖌️', title:'Стилист CSS', short:'селекторы, свойства и каскад стилей',
+  desc:'Отметьте на странице элементы, которые выберет селектор, допишите свойство по образцу и узнайте, чей стиль победит: встроенный, внутренний или внешний.'});
+add(6, 'jsev', {topic:'6-7', emoji:'🎛️', title:'Пульт JavaScript', short:'события onclick, alert, prompt, getElementById',
+  desc:'Курсор щёлкает, наводит и печатает — угадайте, когда сработает onclick, onmouseover или onload. Узнайте окно alert, confirm и prompt по виду и найдите элемент, который перекрасит getElementById.'});
+add(6, 'media', {topic:'6-8', emoji:'📺', title:'Медиаплеер', short:'video, audio, iframe: controls, loop, poster',
+  desc:'Плеер на странице меняется на глазах — какой атрибут включили: controls, poster, loop, muted или autoplay? Подберите тег для YouTube, музыки и PDF и файл, который подойдёт для &lt;audio&gt; и &lt;video&gt;.'});
+add(6, 'forms', {topic:'6-9', emoji:'🗳️', title:'Конструктор анкеты', short:'input, radio, checkbox, select, GET и POST',
+  desc:'Найдите в анкете переключатель, флажок и поле пароля, подберите элемент под задачу и посмотрите, куда улетают данные: при GET пароль виден прямо в адресной строке, а POST прячет их в конверт.'});
 })();
