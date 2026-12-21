@@ -4,7 +4,10 @@
 (function(){
 'use strict';
 const {h, esc, toast, plural} = ENT;
-const CFG = window.ENT_CLOUD || {};
+const CFG = Object.assign({}, window.ENT_CLOUD);
+/* адрес проекта без хвостов вроде /rest/v1/ (частая ошибка при копировании) */
+CFG.url = String(CFG.url || '').trim().replace(/\/(rest|auth)\/v1.*$/i, '').replace(/\/+$/, '');
+CFG.key = String(CFG.key || '').trim();
 const ON = !!(CFG.url && CFG.key && /^https:\/\//.test(CFG.url));
 const DOMAIN = 'ent-inf.kz';             // логин превращается в техническую почту login@ent-inf.kz (письма не отправляются)
 const C = ENT.cloud = {on:ON, user:null, profile:null, ready:false};

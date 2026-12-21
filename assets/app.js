@@ -13,6 +13,10 @@ ENT.$ = $; ENT.$$ = $$;
 /* ---------- helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 ENT.esc = esc;
+/* объяснения к задачам: data/explain-*.js, ключ — id задачи; текст без HTML, `код` в обратных кавычках */
+const EXPL = ENT.EXPL = {};
+ENT.explain = o => Object.assign(EXPL, o);
+const fmtExpl = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
 const h = (tag, attrs={}, ...kids) => {
   const el = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs||{})){
@@ -180,7 +184,12 @@ function renderQ(q, opts={}){
     const cls = score===1?'ok':score===0.5?'part':'bad';
     const title = score===1?'Верно!':score===0.5?'Частично верно (1 балл из 2)':'Неверно';
     fb.className = 'fb ' + cls;
-    fb.innerHTML = `<b>${title}</b>${q.e ? q.e : ''}`;
+    const opt = i => '<b>' + (q.html ? q.o[i] : esc(q.o[i])) + '</b>';
+    let right = '';
+    if (score < 1 && type === 'single') right = `<div class="fb-ans">Правильный ответ: ${opt(q.a)}</div>`;
+    if (score < 1 && type === 'multi') right = `<div class="fb-ans">Правильные ответы: ${q.a.map(opt).join(', ')}</div>`;
+    const e = q.e || (q.id && EXPL[q.id] ? fmtExpl(EXPL[q.id]) : '');
+    fb.innerHTML = `<b>${title}</b>${right}${e ? `<div class="fb-e">${e}</div>` : ''}`;
   };
 
   if (type === 'single' || type === 'multi'){

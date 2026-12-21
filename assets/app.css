@@ -189,6 +189,10 @@ pre.code{background:var(--code);color:var(--codeink);border-radius:12px;padding:
 .fb.bad{background:var(--badbg)}
 .fb.part{background:var(--warnbg)}
 .fb>b:first-child{display:block;margin-bottom:2px}
+.fb .fb-ans{margin:2px 0 0}
+.fb .fb-e{margin-top:6px;color:var(--ink);line-height:1.5}
+.fb .fb-ans+.fb-e{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.fb code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 5px;border-radius:5px;font-family:"JetBrains Mono",monospace;font-size:.9em}
 .qact{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
 .match{display:grid;gap:8px}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
@@ -358,3 +362,140 @@ table.adm tr.clk{cursor:pointer}
 table.adm tr.clk:hover td{background:var(--bg2)}
 table.adm tr.clk:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .rep-ch.pwbox>summary{grid-template-columns:1fr}
+
+/* ---------- Игра «Устройства по стаканчикам» (games/game-devices.js) ---------- */
+.dv,.dv-ghost{--dv-b:#eef2f7;--dv-s:#334155;--dv-d:#1e293b;--dv-m:#b9c3d2;--dv-a:#0ea5e9;--dv-y:#f5b301}
+[data-theme=dark] .dv,[data-theme=dark] .dv-ghost{--dv-b:#2a3243;--dv-s:#cbd5e1;--dv-d:#0b0f17;--dv-m:#5d6a82;--dv-a:#38bdf8;--dv-y:#facc15}
+.dv{container-type:inline-size;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dv-top{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:14px;color:var(--mut);margin:0 0 12px}
+.dv-top b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dv-tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dv-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 6px 8px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);font:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s,border-color .15s,opacity .15s}
+.dv-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 30%,var(--line));box-shadow:var(--sh)}
+.dv-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.dv-card .dv-pic{display:block;width:64px;height:64px;pointer-events:none}
+.dv-card .dv-name{display:flex;align-items:center;justify-content:center;min-height:2.4em;font-size:13px;font-weight:600;line-height:1.2;text-align:center;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;pointer-events:none}
+.dv-card.sel{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 18%,transparent);transform:translateY(-3px);animation:dvk-wiggle .45s}
+.dv-card.lift{opacity:.25}
+.dv-card.gone{background:transparent;border-style:dashed;box-shadow:none;transform:none;cursor:default}
+.dv-card.gone>*{visibility:hidden}
+.dv-card.bad{animation:dvk-shake .45s;border-color:var(--bad)}
+.dv-ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;background:var(--card);border-color:color-mix(in srgb,var(--ink) 35%,var(--line));box-shadow:0 18px 40px #0f172a40;cursor:grabbing;transition:none}
+.dv-msg{display:flex;align-items:center;justify-content:center;min-height:52px;margin:12px 0;padding:10px 14px;border-radius:14px;background:var(--bg2);font-size:14.5px;line-height:1.45;text-align:center}
+.dv-msg.ok{background:var(--okbg)}
+.dv-msg.bad{background:var(--badbg)}
+.dv-cups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+.dv-cup{--cc:#3b82f6;display:flex;flex-direction:column;align-items:center;min-width:0;padding:4px 0 0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s}
+.dv-cup:focus-visible{outline:2px solid var(--cc);outline-offset:3px;border-radius:12px}
+.dv-cupbox{position:relative;width:100%;max-width:150px}
+.dv-cupbox svg{display:block;width:100%;height:auto;overflow:visible}
+.dv-cup .c-body{fill:color-mix(in srgb,var(--cc) 15%,var(--card));stroke:var(--cc);stroke-width:3;stroke-linejoin:round}
+.dv-cup .c-rim{fill:color-mix(in srgb,var(--cc) 32%,var(--card));stroke:var(--cc);stroke-width:3}
+.dv-cup .c-in{fill:color-mix(in srgb,var(--cc) 60%,#0b1020);transition:fill .15s}
+.dv-cup .c-shine{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:.45}
+.dv-items{position:absolute;left:23%;right:23%;top:31%;bottom:8%;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;justify-content:center;gap:2px}
+.dv-mini{width:44%;aspect-ratio:1}
+.dv-cup .dv-label{margin-top:4px;font-size:15px;font-weight:700;color:var(--cc)}
+.dv-cup .dv-hint{font-size:12px;line-height:1.25;color:var(--mut);text-align:center}
+.dv-cup:hover .dv-cupbox,.dv-cup.over .dv-cupbox{transform:translateY(-5px) scale(1.04)}
+.dv-cupbox{transition:transform .18s}
+.dv-cup.over .c-in{fill:color-mix(in srgb,var(--cc) 85%,#fff)}
+.dv-cup.over .c-rim{stroke-width:4}
+.dv-cup.armed .dv-cupbox{animation:dvk-bob 1.1s ease-in-out infinite}
+.dv-cup.gulp .dv-cupbox{animation:dvk-gulp .5s}
+.dv-cup.no .dv-cupbox{animation:dvk-shake .45s}
+.dv-cup.no .c-body,.dv-cup.no .c-rim{stroke:var(--bad)}
+.dv-burst{position:absolute;left:50%;top:20%;width:9px;height:9px;border-radius:50%;pointer-events:none}
+.dv-end{padding:14px 8px 4px;text-align:center}
+.dv-end .big-task{margin:4px 0 6px}
+.dv-end p{margin:0 0 8px}
+.dv-stars{font-size:38px;letter-spacing:6px;color:#f5b301;line-height:1.1}
+@container (min-width:720px){.dv-tray{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:560px){
+  .dv{margin:0 -8px}
+  .dv-tray{gap:6px}
+  .dv-card{padding:7px 2px 6px;border-radius:12px;gap:2px}
+  .dv-card .dv-pic{width:46px;height:46px}
+  .dv-card .dv-name{font-size:10.5px}
+  .dv-cups{gap:4px}
+  .dv-cup .dv-label{font-size:12.5px}
+  .dv-cup .dv-hint{display:none}
+  .dv-msg{min-height:78px;font-size:13.5px;padding:8px 10px}
+  .dv-top{font-size:13px;gap:2px 12px}
+}
+@media (max-width:360px){.dv-cup .dv-label{font-size:10.5px;letter-spacing:-.02em}.dv-card .dv-name{font-size:10px}}
+/* рисунки устройств */
+.dv-ic{display:block;width:100%;height:100%;overflow:visible}
+.dv-ic *{transform-box:fill-box;transform-origin:center}
+.dv-ic [transform]{transform-box:view-box;transform-origin:0 0}
+.dv-ic .o{fill:var(--dv-b);stroke:var(--dv-s);stroke-width:2.4;stroke-linejoin:round}
+.dv-ic .s{fill:none;stroke:var(--dv-s);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dv-ic .w{fill:#fff;stroke:var(--dv-s);stroke-width:2}
+.dv-ic .d{fill:var(--dv-d)}
+.dv-ic .m,.dv-ic .k{fill:var(--dv-m)}
+.dv-ic .a{fill:var(--dv-a)}
+.dv-ic .y{fill:var(--dv-y)}
+.dv-ic .r{fill:#ef4444}
+.dv-ic .g{fill:#22c55e}
+.dv-ic .as{fill:none;stroke:var(--dv-a);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dv-ic .press{animation:dvk-press 2.4s infinite}
+.dv-ic .blink{animation:dvk-blink 1.4s infinite}
+.dv-ic .spin{animation:dvk-spin 1.6s linear infinite}
+.dv-ic .scan{animation:dvk-scan 2.4s ease-in-out infinite}
+.dv-ic .wave{animation:dvk-wave 1.5s infinite}
+.dv-ic .pulse{animation:dvk-pulse 1.2s ease-in-out infinite}
+.dv-ic .swing{animation:dvk-swing 1.1s ease-in-out infinite alternate}
+.dv-ic .draw{stroke-dasharray:60;stroke-dashoffset:60;animation:dvk-draw 3s linear infinite}
+.dv-ic .pen{animation:dvk-pen 3s linear infinite}
+.dv-ic .finger{animation:dvk-finger 3.2s ease-in-out infinite}
+.dv-ic .flash{opacity:0;animation:dvk-flash 2.6s infinite}
+.dv-ic .click{opacity:0;animation:dvk-click 2.2s infinite}
+.dv-ic .ln{transform-origin:left center;animation:dvk-type 3.2s infinite}
+.dv-ic .pout{animation:dvk-print 2.8s ease-in-out infinite}
+.dv-ic .out{animation:dvk-wave 1.5s infinite}
+.dv-ic .note{opacity:0;animation:dvk-note 2.2s ease-out infinite}
+.dv-ic .beam{animation:dvk-beam 1.8s ease-in-out infinite}
+.dv-ic .carr{animation:dvk-carr 3s ease-in-out infinite}
+.dv-ic .draw2{stroke-dasharray:52;stroke-dashoffset:52;animation:dvk-draw2 3s ease-in-out infinite}
+.dv-ic .flow{stroke-dasharray:2 4;animation:dvk-flow .7s linear infinite}
+.dv-ic .eq{transform-origin:center bottom;animation:dvk-eq .55s ease-in-out infinite alternate}
+.dv-ic .chip{animation:dvk-chip 1.5s infinite}
+.dv-ic .bob{animation:dvk-float 2.2s ease-in-out infinite}
+.dv-ic .tilt{animation:dvk-tilt 2.4s ease-in-out infinite alternate}
+.dv-ic .arm{animation:dvk-arm .9s ease-in-out infinite alternate}
+.dv-ic .nudge{animation:dvk-nudge 2.6s ease-in-out infinite}
+.dv-ic .wheel{animation:dvk-wheel .7s ease-in-out infinite alternate}
+.dv-mini .dv-ic *{animation:none!important}
+.dv-mini .dv-ic .flash,.dv-mini .dv-ic .click,.dv-mini .dv-ic .note{opacity:0}
+.dv-mini .dv-ic .draw,.dv-mini .dv-ic .draw2{stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){.dv-ic *{animation:none!important}.dv-ic .draw,.dv-ic .draw2{stroke-dashoffset:0}}
+@keyframes dvk-press{0%,50%,100%{transform:none;fill:var(--dv-m)}58%{transform:translateY(1px) scale(.82);fill:var(--dv-a)}}
+@keyframes dvk-blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes dvk-spin{to{transform:rotate(360deg)}}
+@keyframes dvk-scan{0%,100%{transform:translateX(0)}50%{transform:translateX(38px)}}
+@keyframes dvk-wave{0%{opacity:0}30%{opacity:1}70%,100%{opacity:0}}
+@keyframes dvk-pulse{0%,100%{transform:scale(.85)}50%{transform:scale(1.15)}}
+@keyframes dvk-swing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes dvk-draw{0%{stroke-dashoffset:60;opacity:1}60%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes dvk-pen{0%,100%{transform:translate(-28px,12px)}15%{transform:translate(-20.5px,8px)}30%{transform:translate(-13px,5px)}45%{transform:translate(-7px,3px)}60%,85%{transform:translate(0,0)}}
+@keyframes dvk-finger{0%,100%{transform:translate(0,0)}25%{transform:translate(14px,-9px)}50%{transform:translate(24px,-2px)}75%{transform:translate(8px,3px)}}
+@keyframes dvk-flash{0%,76%,100%{opacity:0}80%{opacity:1}90%{opacity:0}}
+@keyframes dvk-click{0%,68%,100%{opacity:0}72%,82%{opacity:.85}}
+@keyframes dvk-type{0%{transform:scaleX(0)}30%,85%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+@keyframes dvk-print{0%{transform:translateY(-14px);opacity:1}55%,85%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
+@keyframes dvk-note{0%{opacity:0;transform:translateY(8px)}30%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes dvk-beam{0%,100%{opacity:.18}50%{opacity:.5}}
+@keyframes dvk-carr{0%,100%{transform:translateX(0)}70%{transform:translateX(40px)}}
+@keyframes dvk-draw2{0%{stroke-dashoffset:52;opacity:1}70%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes dvk-flow{to{stroke-dashoffset:-12}}
+@keyframes dvk-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@keyframes dvk-chip{0%,40%,100%{fill:var(--dv-m)}15%{fill:var(--dv-a)}}
+@keyframes dvk-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes dvk-tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes dvk-arm{from{transform:rotate(-16deg)}to{transform:rotate(8deg)}}
+@keyframes dvk-nudge{0%,100%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}}
+@keyframes dvk-wheel{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
+@keyframes dvk-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes dvk-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes dvk-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes dvk-gulp{0%{transform:scale(1)}30%{transform:scale(1.1,.9)}60%{transform:scale(.96,1.06)}100%{transform:scale(1)}}
