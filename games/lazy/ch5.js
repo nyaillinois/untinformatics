@@ -1900,4 +1900,1670 @@ ENT.game('brk', {mount(el, ctx){
   g.start();
 }});
 
+
+/* ===================== 5-12 Поезд-список ===================== */
+K.css('kg-ls-css', `
+.kg-ls .train{display:flex;align-items:flex-end;justify-content:center;gap:0;flex-wrap:nowrap;margin:6px auto 4px;padding:0 4px;min-height:96px}
+.kg-ls .loco{font-size:40px;line-height:1;margin-right:4px;margin-bottom:16px;transform:scaleX(-1)}
+.kg-ls .wg{position:relative;flex:0 0 auto;min-width:46px;height:40px;margin:20px 0 22px 8px;padding:0 6px;border-radius:9px;display:grid;place-items:center;background:#60a5fa;border:2px solid #2563eb;color:#0b1220;font:800 18px "JetBrains Mono",ui-monospace,monospace;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.kg-ls .wg::before{content:"";position:absolute;left:-10px;top:50%;width:10px;height:4px;background:#64748b}
+.kg-ls .wg::after{content:"";position:absolute;bottom:-9px;left:5px;right:5px;height:12px;background:radial-gradient(circle at 7px 6px,#1f2937 5px,transparent 6px),radial-gradient(circle at calc(100% - 7px) 6px,#1f2937 5px,transparent 6px)}
+.kg-ls .wg .ix,.kg-ls .wg .nx{position:absolute;left:0;right:0;text-align:center;font:700 12px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);font-style:normal}
+.kg-ls .wg .ix{top:-19px} .kg-ls .wg .nx{bottom:-27px;color:#a855f7}
+.kg-ls .wg.hl{background:#fde047;border-color:#ca8a04;box-shadow:0 0 0 4px rgba(250,204,21,.35)}
+.kg-ls .wg.ok{background:#86efac;border-color:#16a34a}
+.kg-ls .wg.no{background:#fca5a5;border-color:#dc2626}
+.kg-ls .wg.dim{opacity:.45}
+.kg-ls .wg.new{background:#c4b5fd;border-color:#7c3aed}
+.kg-ls .wg:hover{border-color:#1e3a8a}
+.kg-ls .legend{text-align:center;font-size:13px;color:var(--mut)} .kg-ls .legend b{color:#a855f7}
+.kg-ls .acc{display:flex;justify-content:center;margin-top:6px}
+.kg-ls .acc span{padding:4px 12px;border-radius:10px;border:2px solid var(--line);font:700 15px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:var(--card)}
+@container (max-width:520px){ .kg-ls .wg{min-width:36px;height:36px;font-size:15px;margin-left:6px;padding:0 4px} .kg-ls .wg::before{left:-7px;width:7px} .kg-ls .loco{font-size:30px} }
+`);
+const lsRand = (n, lo = 1, hi = 9) => Array.from({length:n}, () => K.rint(lo, hi));
+const LOPS = [
+  a => { const v = K.rint(1, 9); return {t:`a.append(${v})`, f:x => [...x, v], bad:x => [v, ...x]}; },
+  a => { const i = K.rint(0, a.length - 1), v = K.rint(10, 20); return {t:`a.insert(${i}, ${v})`, f:x => [...x.slice(0, i), v, ...x.slice(i)], bad:x => [...x.slice(0, i + 1), v, ...x.slice(i + 1)]}; },
+  a => ({t:'a.pop()', f:x => x.slice(0, -1), bad:x => x.slice(1)}),
+  a => ({t:'a.pop(0)', f:x => x.slice(1), bad:x => x.slice(0, -1)}),
+  a => { const v = K.pick(a); return {t:`a.remove(${v})`, f:x => { const i = x.indexOf(v); return i < 0 ? null : [...x.slice(0, i), ...x.slice(i + 1)]; }, bad:x => v < x.length ? [...x.slice(0, v), ...x.slice(v + 1)] : x.filter(y => y !== v)}; },
+  a => { const i = K.rint(0, a.length - 2), v = K.rint(10, 20); return {t:`a[${i}] = ${v}`, f:x => x.map((y, k) => k === i ? v : y), bad:x => x.map((y, k) => k === i + 1 ? v : y)}; },
+  a => ({t:'a.sort()', f:x => [...x].sort((p, q) => p - q), bad:x => [...x].sort((p, q) => q - p)}),
+  a => ({t:'a.reverse()', f:x => [...x].reverse(), bad:x => [...x].sort((p, q) => p - q)}),
+];
+function lsOps(){
+  for (;;){
+    const a0 = lsRand(K.rint(4, 5)), n = K.rint(2, 3), ops = [], states = [a0];
+    let ok = true;
+    for (let k = 0; k < n; k++){
+      const cur = states[states.length - 1], op = K.pick(LOPS)(cur);
+      if (ops.some(o => o.t === op.t)){ ok = false; break; }
+      const nx = op.f(cur); if (!nx || nx.length < 2){ ok = false; break; }
+      ops.push(op); states.push(nx);
+    }
+    if (!ok) continue;
+    const right = pyRepr(states[n]);
+    const alts = ops.map((_, j) => { let s = a0; ops.forEach((o, k) => { s = s && (k === j ? o.bad(s) : o.f(s)); }); return s ? pyRepr(s) : null; }).filter(Boolean);
+    const opts = fill4(right, alts, () => pyRepr(shuffle(states[n])));
+    if (opts.length < 4) continue;
+    return {a0, ops, states, code:`a = ${pyRepr(a0)}\n${ops.map(o => o.t).join('\n')}\nprint(a)`, out:right, opts};
+  }
+}
+function lsTap(){
+  const a = lsRand(K.rint(5, 6), 1, 20), n = a.length;
+  const kind = K.pick(['pos', 'neg', 'neg', 'len']);
+  const i = kind === 'pos' ? K.rint(1, n - 1) : kind === 'neg' ? -K.rint(1, n - 1) : K.rint(1, 2);
+  const expr = kind === 'len' ? `a[len(a) - ${i}]` : `a[${i}]`, idx = kind === 'len' ? n - i : i < 0 ? n + i : i;
+  return {a, expr, idx, code:`a = ${pyRepr(a)}\nprint(${expr})`, out:String(a[idx])};
+}
+const LFUNC = [
+  a => ['len(a)', a.length, [a.length - 1, a.length + 1, a[a.length - 1]]],
+  a => { const s = a.reduce((p, q) => p + q, 0); return ['sum(a)', s, [s - a[0], a.length, Math.max(...a)]]; },
+  a => { const d = Math.max(...a) - Math.min(...a); return ['max(a) - min(a)', d, [Math.max(...a), Math.min(...a), d + 1]]; },
+  a => { const x = K.pick(a), i = a.indexOf(x); return [`a.index(${x})`, i, [i + 1, x, a.lastIndexOf(x) === i ? i - 1 : a.lastIndexOf(x)]]; },
+  a => { const x = K.pick(a), c = a.filter(y => y === x).length; return [`a.count(${x})`, c, [c + 1, a.indexOf(x), x]]; },
+  a => { const x = K.rint(1, 9), v = a.includes(x); return [`${x} in a`, v ? 'True' : 'False', [v ? 'False' : 'True', 'None', a.indexOf(x)]]; },
+  a => { const v = a[1] + a[a.length - 1]; return ['a[1] + a[-1]', v, [a[0] + a[a.length - 1], a[1] + a[a.length - 2], v + 1]]; },
+  a => { const s = a.slice(1, 3); return ['a[1:3]', pyRepr(s), [pyRepr(a.slice(1, 4)), pyRepr(a.slice(0, 3)), pyRepr(a.slice(2, 4))]]; },
+];
+function lsFunc(){
+  const a = lsRand(K.rint(5, 6)), [expr, r, near] = K.pick(LFUNC)(a);
+  return {a, expr, code:`a = ${pyRepr(a)}\nprint(${expr})`, out:String(r), opts:fill4(r, near, () => K.rint(0, 20))};
+}
+const LLOOP = [
+  a => { let s = 0; const hit = a.map(x => x % 2 === 0); a.forEach(x => { if (x % 2 === 0) s += x; }); return {code:`s = 0\nfor x in a:\n    if x % 2 == 0:\n        s += x\nprint(s)`, hit, acc:'s', vals:a.map((x, i) => a.slice(0, i + 1).filter(y => y % 2 === 0).reduce((p, q) => p + q, 0)), out:s, near:[a.reduce((p, q) => p + q, 0) - s, hit.filter(Boolean).length, s + 2], why:'Складываются только чётные числа.'}; },
+  a => { const t = K.rint(3, 7), hit = a.map(x => x > t), k = hit.filter(Boolean).length; return {code:`k = 0\nfor x in a:\n    if x > ${t}:\n        k += 1\nprint(k)`, hit, acc:'k', vals:a.map((x, i) => a.slice(0, i + 1).filter(y => y > t).length), out:k, near:[a.length - k, k + 1, a.filter(x => x >= t).length], why:`Считаются числа больше ${t}.`}; },
+  a => { let m = a[0]; const vals = a.map(x => (m = Math.max(m, x))); return {code:`m = a[0]\nfor x in a:\n    if x > m:\n        m = x\nprint(m)`, hit:a.map((x, i) => x === vals[i] && (i === 0 || x > vals[i - 1])), acc:'m', vals, out:m, near:[Math.min(...a), a[a.length - 1], a[0]], why:'Классический поиск максимума: m запоминает самое большое число.'}; },
+  a => { let im = 0; const vals = a.map((x, i) => { if (x < a[im]) im = i; return im; }); return {code:`im = 0\nfor i in range(len(a)):\n    if a[i] < a[im]:\n        im = i\nprint(im)`, hit:a.map((x, i) => vals[i] === i && i > 0 && (i === 0 || vals[i - 1] !== i)), acc:'im', vals, out:im, near:[Math.min(...a), im + 1, a.indexOf(Math.max(...a))], why:'Ищется индекс (номер) самого маленького числа, а не само число.'}; },
+  a => { const hit = a.map((x, i) => i > 0 && x > a[i - 1]), k = hit.filter(Boolean).length; return {code:`k = 0\nfor i in range(1, len(a)):\n    if a[i] > a[i - 1]:\n        k += 1\nprint(k)`, hit, acc:'k', vals:a.map((x, i) => hit.slice(0, i + 1).filter(Boolean).length), out:k, near:[a.length - 1 - k, k + 1, a.length], why:'Считаются места, где число больше соседа слева.'}; },
+];
+function lsLoop(){
+  for (;;){
+    const a = lsRand(K.rint(5, 6)), L = K.pick(LLOOP)(a);
+    if (L.acc === 'im' && a.filter(x => x === Math.min(...a)).length > 1) continue;
+    return {a, ...L, code:`a = ${pyRepr(a)}\n${L.code}`, out:String(L.out), opts:fill4(L.out, L.near, () => K.rint(0, 25))};
+  }
+}
+PYT.lists = [lsOps, lsTap, lsFunc, lsLoop];
+
+ENT.game('lists', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-ls', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['tap', 'ops', 'func', 'tap', 'loop', 'ops', 'func', 'loop'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({tap, ops, func, loop})[kind](next); },
+      () => g.finish({say:'Индексы списка начинаются с 0, отрицательные считают с конца: <code>a[-1]</code> — последний. <code>append</code> — в конец, <code>insert(i, x)</code> — на место i, <code>pop()</code> — убрать последний, <code>remove(x)</code> — убрать значение x.'}));
+  }
+  function train(a){
+    const t = h('div', {class:'train'}, h('span', {class:'loco', 'aria-hidden':'true'}, '🚂'));
+    const wg = a.map(v => h('div', {class:'wg'}, h('i', {class:'ix'}), h('b', {}, String(v)), h('i', {class:'nx'})));
+    t.append(...wg);
+    const relabel = () => { const ws = [...t.querySelectorAll('.wg')]; ws.forEach((w, i) => { w.querySelector('.ix').textContent = i; w.querySelector('.nx').textContent = i - ws.length; }); };
+    relabel();
+    return {t, relabel, wagons:() => [...t.querySelectorAll('.wg')]};
+  }
+  async function flip(T, mutate){
+    const before = new Map(T.wagons().map(w => [w, w.getBoundingClientRect()]));
+    mutate(); T.relabel();
+    await Promise.all(T.wagons().map(w => { const a = before.get(w); if (!a) return null; const b = w.getBoundingClientRect(), dx = a.left - b.left; return dx ? K.anim(w, [{transform:`translateX(${dx}px)`}, {transform:'none'}], {duration:420, easing:'cubic-bezier(.3,1.2,.6,1)'}) : null; }));
+  }
+  const newWagon = v => h('div', {class:'wg new'}, h('i', {class:'ix'}), h('b', {}, String(v)), h('i', {class:'nx'}));
+  async function doOp(T, op, cur, nxt){
+    const ws = T.wagons(), m = /^a\.(\w+)\((.*)\)$/.exec(op.t), set = /^a\[(\d+)\] = (\d+)$/.exec(op.t);
+    if (set){ const w = ws[+set[1]]; w.classList.add('hl'); await K.anim(w, [{transform:'rotateX(0)'}, {transform:'rotateX(90deg)'}], 180); w.querySelector('b').textContent = set[2]; await K.anim(w, [{transform:'rotateX(90deg)'}, {transform:'rotateX(0)'}], 180); w.classList.remove('hl'); return; }
+    const [, fn, arg] = m;
+    if (fn === 'append'){ const w = newWagon(arg); T.t.append(w); T.relabel(); await K.anim(w, [{transform:'translateX(80px)', opacity:0}, {transform:'none', opacity:1}], {duration:450, easing:'cubic-bezier(.3,1.2,.6,1)'}); }
+    else if (fn === 'insert'){ const [i, v] = arg.split(', ').map(Number), w = newWagon(v); await flip(T, () => { const ref = T.wagons()[i]; ref ? ref.before(w) : T.t.append(w); }); await K.anim(w, [{transform:'translateY(-50px)', opacity:0}, {transform:'none', opacity:1}], {duration:420, easing:'cubic-bezier(.3,1.4,.6,1)'}); }
+    else if (fn === 'pop' || fn === 'remove'){
+      const i = fn === 'pop' ? (arg === '' ? ws.length - 1 : +arg) : cur.indexOf(+arg), w = ws[i];
+      w.classList.add('no'); await K.anim(w, [{transform:'none', opacity:1}, {transform:i === ws.length - 1 ? 'translateX(70px)' : 'translateY(-50px)', opacity:0}], {duration:450, fill:'forwards'});
+      await flip(T, () => w.remove());
+    } else if (fn === 'sort' || fn === 'reverse'){
+      const order = nxt.slice(), pool = ws.slice(), sorted = [];
+      order.forEach(v => { const k = pool.findIndex(w => +w.querySelector('b').textContent === v); sorted.push(pool.splice(k, 1)[0]); });
+      await flip(T, () => sorted.forEach(w => T.t.append(w)));
+    }
+  }
+  function tap(done){
+    const T0 = lsTap(), T = train(T0.a);
+    F.ask.innerHTML = `Нажмите на вагон <code>${T0.expr}</code>`;
+    F.scene.append(h('div', {class:'xn', html:`<code>a = ${esc(pyRepr(T0.a))}</code>`}), T.t, h('div', {class:'legend', html:'сверху — индексы, снизу — <b>отрицательные индексы</b>'}));
+    T.t.querySelectorAll('.ix,.nx').forEach(x => { x.style.visibility = 'hidden'; });
+    T.wagons().forEach((w, i) => {
+      K.tt(w, i === T0.idx);
+      w.addEventListener('click', async () => {
+        if (st.busy) return; st.busy = true; g.clock();
+        const ok = i === T0.idx;
+        w.classList.add(ok ? 'ok' : 'no'); if (!ok) K.shake(w);
+        T.t.querySelectorAll('.ix,.nx').forEach(x => { x.style.visibility = ''; K.appear(x); });
+        const r = T.wagons()[T0.idx]; r.classList.add('ok'); K.pop(r, 1.15);
+        F.note.innerHTML = `<code>${T0.expr}</code> = ${T0.out}: ` + (/-/.test(T0.expr) && !/len/.test(T0.expr) ? `отрицательный индекс считает с конца, <code>a[-1]</code> — последний.` : /len/.test(T0.expr) ? `len(a) = ${T0.a.length}, значит это <code>a[${T0.idx}]</code>.` : 'индексы начинаются с 0.');
+        K.after(g, st, ok, 'Верно!', `Это вагон с индексом ${T0.idx}.`, done, 1900);
+      });
+    });
+    g.say('Нумерация вагонов начинается с <b>0</b>, а отрицательные индексы считают с конца.');
+  }
+  function ops(done){
+    const T0 = lsOps(), T = train(T0.a0), pre = pyCode(T0.code), con = h('div', {class:'outbox'});
+    F.ask.textContent = 'Каким станет список?';
+    F.scene.append(pre, T.t, con);
+    const box = K.choose(g, st, T0.opts, T0.out, async ok => {
+      markLn(pre, 0); await K.wait(300);
+      for (let k = 0; k < T0.ops.length; k++){ markLn(pre, k + 1); await K.wait(250); await doOp(T, T0.ops[k], T0.states[k], T0.states[k + 1]); await K.wait(300); }
+      markLn(pre, T0.ops.length + 1); await typeAdd(con, T0.out); markLn(pre, -1);
+      F.note.innerHTML = T0.ops.map(o => `<code>${esc(o.t)}</code>`).join(' → ') + ` → <code>${esc(T0.out)}</code>`;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, как менялся поезд.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono', 'k2');
+    F.area.append(box);
+    g.say('<code>append</code> — в конец, <code>insert(i, x)</code> — на место i, <code>pop()</code> — последний, <code>pop(0)</code> — первый, <code>remove(x)</code> — по значению.');
+  }
+  function func(done){
+    const T0 = lsFunc(), T = train(T0.a), pre = pyCode(T0.code), con = h('div', {class:'outbox'});
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(pre, T.t, con);
+    const box = K.choose(g, st, T0.opts, T0.out, async ok => {
+      markLn(pre, 1);
+      const ws = T.wagons(), e = T0.expr; let m;
+      const light = async list => { for (const i of list){ ws[i].classList.add('hl'); K.pop(ws[i], 1.12); await K.wait(220); } };
+      if ((m = /^a\.(index|count)\((\d+)\)$/.exec(e)) || (m = /^(\d+) in a$/.exec(e))){ const x = +(m[2] || m[1]); await light(T0.a.map((v, i) => v === x ? i : -1).filter(i => i >= 0)); }
+      else if (e === 'a[1] + a[-1]') await light([1, ws.length - 1]);
+      else if (e === 'a[1:3]') await light([1, 2]);
+      else if (/max/.test(e)) await light([T0.a.indexOf(Math.max(...T0.a)), T0.a.indexOf(Math.min(...T0.a))]);
+      else await light(ws.map((_, i) => i));
+      await typeAdd(con, T0.out); markLn(pre, -1);
+      F.note.innerHTML = {'len(a)':'len — количество элементов.', 'sum(a)':'sum — сумма всех элементов.', 'a[1:3]':'Срез берёт индексы 1 и 2 — правая граница не входит.'}[e] || (/index/.test(e) ? 'index возвращает индекс первого такого элемента (с нуля).' : /count/.test(e) ? 'count считает, сколько раз элемент встречается.' : / in a/.test(e) ? 'in проверяет, есть ли элемент в списке.' : /max/.test(e) ? 'Наибольшее минус наименьшее.' : 'a[-1] — последний элемент.');
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на подсвеченные вагоны.', done, 2100);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Встроенные функции и методы списка: len, sum, max, min, index, count.');
+  }
+  function loop(done){
+    const T0 = lsLoop(), T = train(T0.a), pre = pyCode(T0.code), con = h('div', {class:'outbox'}), acc = h('span', {html:`${T0.acc} = <b>?</b>`});
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(pre, T.t, h('div', {class:'acc'}, acc), con);
+    const box = K.choose(g, st, T0.opts, T0.out, async ok => {
+      const ws = T.wagons(), lines = T0.code.split('\n'), forLn = lines.findIndex(l => /^for /.test(l)), first = T0.acc === 'k' && /range\(1/.test(T0.code) ? 1 : 0;
+      markLn(pre, forLn - 1); acc.innerHTML = `${T0.acc} = <b>${T0.acc === 'm' ? T0.a[0] : 0}</b>`; await K.wait(350);
+      for (let i = first; i < ws.length; i++){
+        markLn(pre, forLn); ws.forEach(w => w.classList.remove('hl')); ws[i].classList.add('hl'); await K.wait(260);
+        markLn(pre, forLn + 1); await K.wait(220);
+        if (T0.hit[i]){ markLn(pre, forLn + 2); ws[i].classList.add('ok'); acc.innerHTML = `${T0.acc} = <b>${T0.vals[i]}</b>`; K.pop(acc, 1.15); await K.wait(300); }
+      }
+      ws.forEach(w => w.classList.remove('hl'));
+      markLn(pre, lines.length - 1); await typeAdd(con, T0.out); markLn(pre, -1);
+      F.note.innerHTML = T0.why;
+      K.after(g, st, ok, 'Верно!', 'Зелёные вагоны — где условие было True.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Контролёр идёт по вагонам слева направо и проверяет каждый.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-13 Кинотеатр матриц ===================== */
+K.css('kg-mx-css', `
+.kg-mx .mxw{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap}
+.kg-mx .mxw pre.pc{flex:0 1 300px;margin:0}
+.kg-mx .hall{display:inline-grid;gap:6px;padding:10px 12px 12px;border-radius:16px;background:#1e1b4b;position:relative}
+.kg-mx .scr{grid-column:1/-1;height:10px;margin:0 6px 8px;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(#e0e7ff,#a5b4fc);box-shadow:0 6px 18px rgba(165,180,252,.6)}
+.kg-mx .lb{display:grid;place-items:center;font:700 12px "JetBrains Mono",ui-monospace,monospace;color:#a5b4fc;width:22px;height:22px}
+.kg-mx .seat{width:44px;height:40px;border:0;padding:0;border-radius:12px 12px 6px 6px;background:#7c3aed;color:#fff;font:800 16px "JetBrains Mono",ui-monospace,monospace;cursor:pointer;position:relative;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25);transition:background .2s,transform .2s,box-shadow .2s}
+.kg-mx .seat:hover{transform:translateY(-2px)}
+.kg-mx .seat.sel{background:#f59e0b;transform:translateY(-3px)}
+.kg-mx .seat.lit{background:#facc15;color:#1f2937;box-shadow:0 0 14px #facc15,inset 0 -6px 0 rgba(0,0,0,.2)}
+.kg-mx .seat.ok{background:#22c55e;color:#052e16}
+.kg-mx .seat.no{background:#ef4444}
+.kg-mx .seat.miss{background:#7c3aed;outline:3px dashed #facc15;outline-offset:2px}
+.kg-mx .seat.cross{background:#a78bfa}
+.kg-mx .acc{display:flex;justify-content:center;margin-top:8px}
+.kg-mx .acc span{padding:4px 12px;border-radius:10px;border:2px solid var(--line);font:700 15px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:var(--card)}
+.kg-mx .chk{display:flex;justify-content:center;margin-top:10px}
+@container (max-width:520px){ .kg-mx .seat{width:38px;height:36px;font-size:14px} .kg-mx .hall{gap:5px;padding:8px} }
+`);
+const mxRand = (n, m) => Array.from({length:n}, () => Array.from({length:m}, () => K.rint(1, 9)));
+const mxLit = a => 'a = [' + a.map((r, i) => (i ? '     ' : '') + pyRepr(r)).join(',\n') + ']';
+function mxSeat(){
+  const n = K.rint(3, 4), m = K.rint(3, 4), a = mxRand(n, m), i = K.rint(0, n - 1), j = K.rint(0, m - 1);
+  const neg = Math.random() < .25, ei = neg ? i - n : i, ej = j;
+  return {a, i, j, expr:`a[${ei}][${ej}]`, code:`${mxLit(a)}\nprint(a[${ei}][${ej}])`, out:String(a[i][j])};
+}
+const MZ = [
+  {t:'главную диагональ', f:(i, j) => i === j, sq:true, why:'Главная диагональ — где номер строки равен номеру столбца: <code>i == j</code>.'},
+  {t:'побочную диагональ', f:(i, j, n) => i + j === n - 1, sq:true, why:'Побочная диагональ — где <code>i + j == n - 1</code>.'},
+  {t:'элементы выше главной диагонали', f:(i, j) => j > i, sq:true, why:'Выше главной диагонали — где <code>j > i</code>.'},
+  {t:'элементы ниже главной диагонали', f:(i, j) => i > j, sq:true, why:'Ниже главной диагонали — где <code>i > j</code>.'},
+  {t:null, row:true, why:'<code>a[i]</code> — это целая строка (ряд) с индексом i.'},
+  {t:null, col:true, why:'Столбец j — это <code>a[0][j]</code>, <code>a[1][j]</code>, … — j-й элемент в каждой строке.'},
+];
+function mxZone(){
+  const Z = K.pick(MZ), n = K.rint(3, 4), m = Z.sq ? n : K.rint(3, 4), a = mxRand(n, m);
+  if (Z.row){ const r = K.rint(0, n - 1); return {a, n, m, title:`строку <code>a[${r}]</code>`, f:(i) => i === r, why:Z.why, code:`${mxLit(a)}\nprint(a[${r}])`, out:pyRepr(a[r])}; }
+  if (Z.col){ const c = K.rint(0, m - 1); return {a, n, m, title:`столбец с индексом ${c}`, f:(i, j) => j === c, why:Z.why, code:`${mxLit(a)}\nprint([row[${c}] for row in a])`, out:pyRepr(a.map(r => r[c]))}; }
+  const cells = []; a.forEach((r, i) => r.forEach((x, j) => { if (Z.f(i, j, n)) cells.push(x); }));
+  return {a, n, m, title:Z.t, f:(i, j) => Z.f(i, j, n), why:Z.why, code:`${mxLit(a)}\nn = ${n}\nprint([a[i][j] for i in range(n) for j in range(n) if ${Z.t === 'главную диагональ' ? 'i == j' : Z.t === 'побочную диагональ' ? 'i + j == n - 1' : /выше/.test(Z.t) ? 'j > i' : 'i > j'}])`, out:pyRepr(cells)};
+}
+const MC = [
+  (a, n, m) => { const r = n === m ? K.rint(0, 1) : 0; if (n !== m) return null; const cells = span(0, n).map(i => [i, r ? n - 1 - i : i]), s = cells.reduce((p, [i, j]) => p + a[i][j], 0);
+    return {code:`s = 0\nfor i in range(${n}):\n    s += a[i][${r ? `${n - 1} - i` : 'i'}]\nprint(s)`, cells, out:s, near:[cells.reduce((p, [i]) => p + a[i][r ? i : n - 1 - i], 0), s + a[0][0], a.flat().reduce((p, q) => p + q, 0)], acc:'s', why:r ? 'Побочная диагональ: a[0][n−1], a[1][n−2], …' : 'Главная диагональ: a[0][0], a[1][1], a[2][2], …'}; },
+  (a, n, m) => { const r = K.rint(0, n - 1), s = a[r].reduce((p, q) => p + q, 0); return {code:`print(sum(a[${r}]))`, cells:span(0, m).map(j => [r, j]), out:s, near:[a.map(x => x[r] ?? 0).reduce((p, q) => p + q, 0), r + 1 < n ? a[r + 1].reduce((p, q) => p + q, 0) : s + 1, s - a[r][0]], acc:null, why:`<code>a[${r}]</code> — строка с индексом ${r}, sum складывает её элементы.`}; },
+  (a, n, m) => { const c = K.rint(0, m - 1), cells = span(0, n).map(i => [i, c]), s = cells.reduce((p, [i, j]) => p + a[i][j], 0); return {code:`s = 0\nfor i in range(${n}):\n    s += a[i][${c}]\nprint(s)`, cells, out:s, near:[a[Math.min(c, n - 1)].reduce((p, q) => p + q, 0), c + 1 < m ? cells.reduce((p, [i]) => p + a[i][c + 1], 0) : s + 2, s + 1], acc:'s', why:`Перебираются строки i, а столбец всё время ${c}.`}; },
+  (a, n, m) => { const t = K.rint(4, 7), cells = []; a.forEach((r, i) => r.forEach((x, j) => { if (x > t) cells.push([i, j]); })); const k = cells.length;
+    return {code:`k = 0\nfor row in a:\n    for x in row:\n        if x > ${t}:\n            k += 1\nprint(k)`, cells, all:true, out:k, near:[n * m - k, k + 1, a.flat().filter(x => x >= t).length], acc:'k', why:`Два цикла проходят все ${n * m} мест; считаются числа больше ${t}.`}; },
+  (a, n, m) => { const i = K.rint(0, Math.min(n, m) - 1), j = K.rint(0, Math.min(n, m) - 1), v = a[i][j] + a[j][i]; return {code:`print(a[${i}][${j}] + a[${j}][${i}])`, cells:[[i, j], [j, i]], out:v, near:[2 * a[i][j], a[i][j] * a[j][i] === v ? v + 1 : a[i][j] * a[j][i], v + 1], acc:null, why:'Сначала индекс строки, потом столбца: a[строка][столбец].'}; },
+  (a, n, m) => ({code:'print(len(a), len(a[0]))', cells:[], out:`${n} ${m}`, near:[`${m} ${n}`, `${n * m} ${m}`, `${n} ${n * m}`], acc:null, why:`len(a) — число строк (${n}), len(a[0]) — длина строки, то есть число столбцов (${m}).`}),
+];
+function mxCalc(){
+  for (;;){
+    const n = K.rint(3, 4), m = K.pick([n, n, K.rint(3, 4)]), a = mxRand(n, m), C = K.pick(MC)(a, n, m);
+    if (!C) continue;
+    return {a, n, m, ...C, code:`${mxLit(a)}\n${C.code}`, out:String(C.out), opts:fill4(C.out, C.near, () => K.rint(5, 40))};
+  }
+}
+PYT.matrix = [mxSeat, function mxZonePy(){ const T = mxZone(); return {code:T.code, out:T.out}; }, mxCalc];
+
+ENT.game('matrix', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-mx', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['seat', 'zone', 'calc', 'seat', 'zone', 'calc', 'zone', 'calc'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({seat, zone, calc})[kind](next); },
+      () => g.finish({say:'Матрица — список строк. <code>a[i][j]</code>: сначала номер строки (ряда), потом столбца (места). Главная диагональ — <code>i == j</code>, побочная — <code>i + j == n − 1</code>.'}));
+  }
+  function hall(a, labels = true){
+    const n = a.length, m = a[0].length, el = h('div', {class:'hall', style:`grid-template-columns:${labels ? '22px ' : ''}repeat(${m}, auto)`});
+    el.append(h('div', {class:'scr', title:'Экран'}));
+    if (labels){ el.append(h('span', {class:'lb'})); for (let j = 0; j < m; j++) el.append(h('span', {class:'lb'}, String(j))); }
+    const seats = a.map((r, i) => { if (labels) el.append(h('span', {class:'lb'}, String(i))); return r.map(x => { const s = h('button', {class:'seat', type:'button'}, String(x)); el.append(s); return s; }); });
+    return {el, seats};
+  }
+  async function sweep(H, cells, ms = 230){ for (const [i, j] of cells){ const s = H.seats[i][j]; s.classList.add('lit'); K.pop(s, 1.15); await K.wait(ms); } }
+  function seat(done){
+    const T = mxSeat(), H = hall(T.a);
+    F.ask.innerHTML = `Нажмите на элемент <code>${T.expr}</code>`;
+    F.scene.append(h('div', {class:'mxw'}, H.el));
+    H.seats.forEach((r, i) => r.forEach((s, j) => {
+      K.tt(s, i === T.i && j === T.j);
+      s.addEventListener('click', async () => {
+        if (st.busy) return; st.busy = true; g.clock();
+        const ok = i === T.i && j === T.j;
+        s.classList.add(ok ? 'ok' : 'no'); if (!ok) K.shake(s);
+        for (const x of H.seats[T.i]) { x.classList.add('cross'); await K.wait(70); }
+        for (const r2 of H.seats) { r2[T.j].classList.add('cross'); await K.wait(70); }
+        const r = H.seats[T.i][T.j]; r.classList.remove('cross'); r.classList.add('ok'); K.pop(r, 1.2);
+        F.note.innerHTML = `<code>${T.expr}</code> — ряд ${T.i}${T.expr.includes('-') ? ` (отрицательный индекс считает с конца)` : ''}, место ${T.j}: число <b>${T.out}</b>.`;
+        K.after(g, st, ok, 'Верно!', `Это ряд ${T.i}, место ${T.j}.`, done, 2000);
+      });
+    }));
+    g.say('Первый индекс — номер ряда (строки), второй — номер места (столбца). Счёт с нуля.');
+  }
+  function zone(done){
+    const T = mxZone(), H = hall(T.a);
+    F.ask.innerHTML = `Отметьте ${T.title} и нажмите «Проверить»`;
+    const go = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+    F.scene.append(h('div', {class:'mxw'}, H.el), h('div', {class:'chk'}, go));
+    const sel = new Set(), key = (i, j) => i * 10 + j;
+    H.seats.forEach((r, i) => r.forEach((s, j) => {
+      K.tt(s, !!T.f(i, j));
+      s.addEventListener('click', () => { if (st.busy) return; g.clock(); const k = key(i, j); sel.has(k) ? sel.delete(k) : sel.add(k); s.classList.toggle('sel', sel.has(k)); });
+    }));
+    go.addEventListener('click', async () => {
+      if (st.busy) return; st.busy = true; g.clock(); go.disabled = true;
+      let ok = true;
+      for (const [i, r] of H.seats.entries()) for (const [j, s] of r.entries()){
+        const need = !!T.f(i, j), got = sel.has(key(i, j));
+        s.classList.remove('sel');
+        if (need){ s.classList.add(got ? 'ok' : 'miss'); if (!got) ok = false; K.pop(s, 1.12); await K.wait(90); }
+        else if (got){ s.classList.add('no'); ok = false; K.shake(s); }
+      }
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Пунктиром — пропущенные места, красным — лишние.', done, 2000);
+    });
+    g.say('Нажимайте на места, чтобы отметить их. Слева — номер ряда i, сверху — номер места j.');
+  }
+  function calc(done){
+    const T = mxCalc(), H = hall(T.a), pre = pyCode(T.code), con = h('div', {class:'outbox'}), acc = T.acc ? h('span', {html:`${T.acc} = <b>0</b>`}) : null;
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(h('div', {class:'mxw'}, pre, H.el), ...(acc ? [h('div', {class:'acc'}, acc)] : []), con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const lines = T.code.split('\n'), body = lines.length > T.n + 1 ? lines.length - 2 : lines.length - 1;
+      markLn(pre, body);
+      if (T.all){
+        let k = 0;
+        for (const [i, r] of H.seats.entries()) for (const [j, s] of r.entries()){
+          s.classList.add('lit'); await K.wait(110);
+          if (T.cells.some(([a, b]) => a === i && b === j)){ s.classList.remove('lit'); s.classList.add('ok'); k++; acc.innerHTML = `k = <b>${k}</b>`; K.pop(acc, 1.1); }
+          else s.classList.remove('lit');
+        }
+      } else {
+        let s = 0;
+        for (const [i, j] of T.cells){ const x = H.seats[i][j]; x.classList.add('lit'); K.pop(x, 1.15); s += T.a[i][j]; if (acc){ acc.innerHTML = `${T.acc} = <b>${s}</b>`; K.pop(acc, 1.1); } await K.wait(330); }
+      }
+      markLn(pre, lines.length - 1); await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на подсвеченные места.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Подсвеченные места — элементы, которые берёт программа.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-15 Телепорт вызова (процедуры) ===================== */
+K.css('kg-pr-css', `
+.kg-pr .prw{display:flex;gap:16px;justify-content:center;align-items:stretch;flex-wrap:wrap}
+.kg-pr .prw pre.pc{flex:0 1 330px;margin:0}
+.kg-pr .stk{flex:0 0 160px;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:6px;padding:8px;border-radius:14px;border:2px dashed var(--line);min-height:120px}
+.kg-pr .stk .cap{order:99;font-size:12px;color:var(--mut);text-align:center;margin-bottom:auto}
+.kg-pr .fr{padding:6px 10px;border-radius:10px;font:700 13.5px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:var(--acc2);border:2px solid var(--acc);text-align:center;overflow-wrap:anywhere}
+.kg-pr .fr.main{background:var(--card);border-color:var(--line);color:var(--mut)}
+.kg-py pre.pc .ln.call{background:rgba(168,85,247,.35);box-shadow:inset 3px 0 0 #a855f7}
+.kg-py pre.pc .ln.err{background:rgba(239,68,68,.35);box-shadow:inset 3px 0 0 #ef4444}
+.kg-pr .spark{display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#f0abfc,#a855f7);box-shadow:0 0 12px #a855f7;vertical-align:middle;margin-right:4px}
+@container (max-width:520px){ .kg-pr .stk{flex:1 1 100%;min-height:0} }
+`);
+const PRW = [['Привет', 'Как дела?', 'Начало', 'Конец'], ['Тук-тук', 'Кто там?', 'Старт', 'Финиш'], ['Раз', 'Два', 'Ура', 'Пока']];
+const PRN = ['Аня', 'Ерлан', 'Дана', 'Тимур', 'Алия'];
+function prOrder(){
+  const W = K.pick(PRW), out = [W[2], W[0], W[1], W[3]].join('\n');
+  return {code:`def hello():\n    print("${W[0]}")\n    print("${W[1]}")\n\nprint("${W[2]}")\nhello()\nprint("${W[3]}")`,
+    trace:[{ln:0}, {ln:4, out:W[2]}, {ln:5, call:'hello()'}, {ln:1, out:W[0]}, {ln:2, out:W[1]}, {ret:5}, {ln:6, out:W[3]}],
+    out, opts:shuffle([out, [W[0], W[1], W[2], W[3]].join('\n'), [W[2], W[3]].join('\n'), [W[2], W[3], W[0], W[1]].join('\n')]),
+    why:'Тело процедуры выполняется не там, где она описана (def), а там, где её <b>вызвали</b>.'};
+}
+function prStars(){
+  const v = [K.rint(1, 4), K.rint(1, 4), K.rint(1, 4)], st = x => '*'.repeat(x), out = v.map(st).join('\n');
+  return {code:`def line(n):\n    print("*" * n)\n\n${v.map(x => `line(${x})`).join('\n')}`,
+    trace:[{ln:0}, ...v.flatMap((x, k) => [{ln:3 + k, call:`line(${x})`, args:`n = ${x}`}, {ln:1, out:st(x)}, {ret:3 + k}])],
+    out, opts:fill4(out, [[...v].sort((a, b) => a - b).map(st).join('\n'), v.map(x => st(x + 1)).join('\n'), [...v].reverse().map(st).join('\n'), v.map(x => String(x)).join('\n')]),
+    why:'Каждый вызов — отдельный запуск процедуры со своим значением параметра n.'};
+}
+function prGreet(){
+  const N = K.pick(PRN), t = K.rint(2, 3), line = `Привет, ${N}`, out = Array(t).fill(line).join('\n');
+  return {code:`def greet(name, times):\n    for i in range(times):\n        print("Привет,", name)\n\ngreet("${N}", ${t})`,
+    trace:[{ln:0}, {ln:4, call:`greet("${N}", ${t})`, args:`name = "${N}"\ntimes = ${t}`}, ...span(0, t).flatMap(() => [{ln:1}, {ln:2, out:line}]), {ln:1}, {ret:4}],
+    out, opts:fill4(out, [Array(t + 1).fill(line).join('\n'), line, Array(t).fill(`Привет,${N}`).join('\n'), Array(t).fill('Привет, name').join('\n')]),
+    why:'Аргументы подставляются в параметры: name = "' + N + '", times = ' + t + '. print через запятую ставит пробел.'};
+}
+function prLocal(){
+  const a = K.rint(1, 9), b = K.rint(10, 30), out = `${b}\n${a}`;
+  return {code:`x = ${a}\ndef change():\n    x = ${b}\n    print(x)\n\nchange()\nprint(x)`,
+    trace:[{ln:0}, {ln:1}, {ln:5, call:'change()', args:`x = ${b} (своя)`}, {ln:2}, {ln:3, out:String(b)}, {ret:5}, {ln:6, out:String(a)}],
+    out, opts:shuffle([out, `${b}\n${b}`, `${a}\n${a}`, `${a}\n${b}`]),
+    why:'Присваивание внутри процедуры создаёт <b>локальную</b> переменную x. Глобальная x не меняется.'};
+}
+function prNested(){
+  const out = 'A\nB\nA2\nend';
+  return {code:'def a():\n    print("A")\n    b()\n    print("A2")\n\ndef b():\n    print("B")\n\na()\nprint("end")',
+    trace:[{ln:0}, {ln:5}, {ln:8, call:'a()'}, {ln:1, out:'A'}, {ln:2, call:'b()'}, {ln:6, out:'B'}, {ret:2}, {ln:3, out:'A2'}, {ret:8}, {ln:9, out:'end'}],
+    out, opts:shuffle([out, 'A\nA2\nB\nend', 'B\nA\nA2\nend', 'A\nB\nend']),
+    why:'Процедура a() вызывает b(): Python запоминает, где остановился (стек вызовов), и после b() продолжает a() со следующей строки.'};
+}
+function prSecret(){
+  const W = K.pick(PRW), out = W[2];
+  return {code:`def secret():\n    print("${W[0]}")\n\nprint("${W[2]}")`, trace:[{ln:0}, {ln:3, out:W[2]}],
+    out, opts:shuffle([out, `${W[0]}\n${W[2]}`, `${W[2]}\n${W[0]}`, W[0]]), why:'Процедуру описали, но ни разу не вызвали — её тело не выполняется.'};
+}
+function prEarly(){
+  const W = K.pick(PRW);
+  return {code:`hello()\ndef hello():\n    print("${W[0]}")`, trace:[{ln:0, err:'NameError'}], out:'!!NameError', disp:'Ошибка NameError',
+    opts:shuffle(['Ошибка NameError', W[0], 'Ничего не выведется', `${W[0]}\n${W[0]}`]), why:'Процедуру вызвали раньше, чем описали: в строке 1 Python ещё не знает имени hello — NameError.'};
+}
+const PRS = [prOrder, prStars, prGreet, prLocal, prNested, prSecret, prEarly];
+PYT.proc = PRS.map(f => function(){ const T = f(); return {code:T.code, out:T.out, opts:T.disp ? null : T.opts}; });
+
+ENT.game('proc', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-pr', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = [prOrder, prStars, prLocal, prGreet, prNested, ...K.sample([prSecret, prEarly, prStars, prLocal], 3)];
+    K.seq(g, plan, (gen, next) => { st.busy = false; F.clear(); task(gen(), next); },
+      () => g.finish({say:'<code>def</code> только описывает процедуру. Её тело выполняется при каждом <b>вызове</b>, а потом программа возвращается туда, откуда вызвали.'}));
+  }
+  function task(T, done){
+    F.ask.textContent = T.disp ? 'Что произойдёт?' : 'Что выведет программа?';
+    const pre = pyCode(T.code), stk = h('div', {class:'stk'}, h('div', {class:'fr main'}, 'программа'), h('div', {class:'cap'}, 'стек вызовов')), con = h('div', {class:'outbox'});
+    F.scene.append(h('div', {class:'prw'}, pre, stk), con);
+    const lines = T.code.split('\n'), right = T.disp || T.out;
+    const box = K.choose(g, st, T.opts, right, async ok => {
+      const frames = [];
+      for (const s of T.trace){
+        if (s.err){ markLn(pre, s.ln); pre.children[s.ln].classList.add('err'); K.shake(pre.children[s.ln]); await typeAdd(con, `${s.err}: name 'hello' is not defined`); await K.wait(400); break; }
+        if (s.call){
+          markLn(pre, s.ln); const ln = pre.children[s.ln]; ln.classList.add('call'); await K.wait(350);
+          const name = s.call.split('(')[0], defLn = lines.findIndex(l => l.startsWith(`def ${name}(`));
+          const dot = h('i', {class:'spark'}); ln.prepend(dot);
+          await K.fly(dot, pre.children[defLn], g.root, {scale:1.6, duration:520, arc:10}); dot.remove(); ln.classList.remove('call');
+          const fr = h('div', {class:'fr'}, s.call + (s.args ? '\n' : ''), s.args ? h('div', {class:'small muted', style:'white-space:pre-line;font-weight:600'}, s.args) : null);
+          stk.append(fr); frames.push(fr); K.appear(fr);
+          markLn(pre, defLn); await K.wait(300);
+          continue;
+        }
+        if (s.ret != null){
+          const fr = frames.pop(); if (fr){ await K.anim(fr, [{transform:'none', opacity:1}, {transform:'translateX(40px)', opacity:0}], {duration:300, fill:'forwards'}); fr.remove(); }
+          markLn(pre, s.ret); await K.wait(250); continue;
+        }
+        markLn(pre, s.ln);
+        if (s.out != null) await typeAdd(con, (con.textContent ? '\n' : '') + s.out);
+        await K.wait(380);
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Следите, куда телепортируется выполнение.', done, 2400);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('При вызове выполнение «телепортируется» в процедуру, а после неё возвращается обратно.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-16 Машина-функция ===================== */
+K.css('kg-fn-css', `
+.kg-fn .fnw{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap}
+.kg-fn .fnw pre.pc{flex:0 1 300px;margin:0}
+.kg-fn .mach{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:0;min-width:230px}
+.kg-fn .inrow,.kg-fn .outrow{display:flex;gap:8px;justify-content:center;min-height:46px;align-items:center}
+.kg-fn .funnel{width:90px;height:26px;background:linear-gradient(#94a3b8,#64748b);clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
+.kg-fn .box{position:relative;display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:16px;background:linear-gradient(#6366f1,#4338ca);color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.2),0 8px 18px rgba(67,56,202,.3)}
+.kg-fn .box code{font:700 14px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:rgba(255,255,255,.14);padding:4px 8px;border-radius:8px;color:#fff;white-space:pre}
+.kg-fn .gear{font-size:22px;display:inline-block}
+.kg-fn .box.run .gear{animation:kgx-spin .6s linear infinite}
+.kg-fn .box.run .gear.g2{animation-direction:reverse}
+@keyframes kgx-spin{to{transform:rotate(360deg)}}
+.kg-fn .chute{width:34px;height:16px;background:#64748b;border-radius:0 0 8px 8px}
+.kg-fn .ball{min-width:40px;height:40px;padding:0 8px;border-radius:20px;display:grid;place-items:center;font:800 16px "JetBrains Mono",ui-monospace,monospace;background:#fbbf24;color:#1f2937;box-shadow:inset -3px -5px 0 rgba(0,0,0,.15)}
+.kg-fn .ball.out{background:#34d399}
+.kg-fn .ball.none{background:#cbd5e1;color:#475569}
+.kg-fn .ball.bad{background:#fca5a5}
+.kg-fn .pairs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.kg-fn .pair{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;border:2px solid var(--line);font:700 15px "JetBrains Mono",ui-monospace,monospace}
+.kg-fn .pair.ok{border-color:#16a34a;background:var(--okbg)} .kg-fn .pair.no{border-color:var(--bad);background:var(--badbg)}
+.kg-fn .pair i{font-style:normal;color:var(--mut)}
+`);
+const FB = [
+  ['2 * x + 1', x => 2 * x + 1], ['x * x - 1', x => x * x - 1], ['x // 2 + 3', x => Math.floor(x / 2) + 3], ['(x + 1) * 3', x => (x + 1) * 3],
+  ['x % 3 + x', x => x % 3 + x], ['10 - x', x => 10 - x], ['3 * x - 2', x => 3 * x - 2], ['x * 2', x => x * 2], ['x + 3', x => x + 3], ['x * x', x => x * x],
+];
+const fnDef = b => `def f(x):\n    return ${b}`;
+function fnCalc(){
+  const [b, f] = K.pick(FB), v = K.rint(2, 7), r = f(v), others = FB.filter(x => x[0] !== b).map(x => x[1](v));
+  return {b, f, v, steps:[[v, r]], code:`${fnDef(b)}\n\nprint(f(${v}))`, out:String(r), opts:fill4(r, [...K.sample(others, 2), v, r + 1])};
+}
+function fnCompose(){
+  const [b, f] = K.pick(FB.filter(x => !/x \* x/.test(x[0]))), v = K.rint(1, 4), kind = K.pick(['ff', 'sum']);
+  if (kind === 'ff'){ const r1 = f(v), r = f(r1); return {b, f, v, steps:[[v, r1], [r1, r]], chain:true, code:`${fnDef(b)}\n\nprint(f(f(${v})))`, out:String(r), opts:fill4(r, [r1, f(v) * 2, f(v + 1)], () => r + K.rint(1, 6))}; }
+  const w = v + K.rint(1, 3), r = f(v) + f(w);
+  return {b, f, v, steps:[[v, f(v)], [w, f(w)]], code:`${fnDef(b)}\n\nprint(f(${v}) + f(${w}))`, out:String(r), opts:fill4(r, [f(v + w), f(v) * f(w), f(v)], () => r + K.rint(1, 6))};
+}
+function fnGuess(){
+  for (;;){
+    const R = K.pick(FB), xs = K.sample([1, 2, 3, 4, 5], 3).sort((a, b) => a - b), ys = xs.map(R[1]);
+    const bad = shuffle(FB.filter(c => c[0] !== R[0] && xs.some((x, i) => c[1](x) !== ys[i])));
+    const near = bad.filter(c => c[1](xs[0]) === ys[0]), pick3 = uniq([...near, ...bad]).slice(0, 3);
+    if (pick3.length < 3) continue;
+    return {R, xs, ys, opts:shuffle([R[0], ...pick3.map(c => c[0])]), right:R[0], F:Object.fromEntries(FB)};
+  }
+}
+function fnNone(){
+  const v = K.rint(2, 9), out = `${v * 2}\nNone`;
+  return {v, code:`def f(x):\n    print(x * 2)\n\ny = f(${v})\nprint(y)`, out, opts:shuffle([out, `${v * 2}\n${v * 2}`, 'None', String(v * 2)])};
+}
+function fnDefault(){
+  const a = K.rint(2, 5), c = K.rint(2, 3), d = K.rint(2, 3), out = `${a ** 2} ${c ** d}`;
+  return {a, c, d, code:`def p(a, b=2):\n    return a ** b\n\nprint(p(${a}), p(${c}, ${d}))`, out, opts:fill4(out, [`${a * 2} ${c * d}`, `${a ** 2} ${c ** 2}`, `${a} ${c ** d}`, `${a ** 2} ${d ** c}`])};
+}
+function fnMulti(){
+  const a = K.rint(2, 6), b = K.rint(2, 6), tup = Math.random() < .5, out = tup ? `(${a + b}, ${a * b})` : `${a + b} ${a * b}`;
+  return {a, b2:b, tup, code:`def calc(a, b):\n    return a + b, a * b\n\n${tup ? `print(calc(${a}, ${b}))` : `s, m = calc(${a}, ${b})\nprint(s, m)`}`, out,
+    opts:fill4(out, tup ? [`${a + b} ${a * b}`, `[${a + b}, ${a * b}]`, String(a + b)] : [`(${a + b}, ${a * b})`, String(a + b), `${a * b} ${a + b}`])};
+}
+PYT.pyfunc = [fnCalc, fnCompose, fnNone, fnDefault, fnMulti, function fnGuessPy(){ const T = fnGuess(); return {code:'def f(x):\n    pass\n' + T.opts.map((o, k) => `def g${k}(x):\n    return ${o}`).join('\n') + `\nxs = ${pyRepr(T.xs)}\nprint([[g(x) for x in xs] for g in [${T.opts.map((_, k) => 'g' + k).join(', ')}]].count(${pyRepr(T.ys)}))`, out:'1'}; }];
+
+ENT.game('pyfunc', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-fn', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['calc', 'guess', 'none', 'compose', 'default', 'guess', 'multi', 'compose'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); (kind === 'guess' ? guess : task)(kind, next); },
+      () => g.finish({say:'Функция получает аргументы и <code>return</code> возвращает результат. Без return функция возвращает <code>None</code>. Параметр со значением по умолчанию можно не передавать.'}));
+  }
+  function machine(label){
+    const inrow = h('div', {class:'inrow'}), outrow = h('div', {class:'outrow'}), bx = h('div', {class:'box'}, h('span', {class:'gear'}, '⚙️'), h('code', {}, label), h('span', {class:'gear g2'}, '⚙️'));
+    const el = h('div', {class:'mach'}, inrow, h('div', {class:'funnel'}), bx, h('div', {class:'chute'}), outrow);
+    return {el, inrow, outrow, bx};
+  }
+  /* шарик со входом падает в машину, выходит результат */
+  async function run(M, x, y, cls = 'out', keep = false){
+    const b = h('span', {class:'ball'}, String(x));
+    M.inrow.replaceChildren(b); K.appear(b); await K.wait(300);
+    await K.anim(b, [{transform:'none', opacity:1}, {transform:'translateY(40px) scale(.4)', opacity:0}], {duration:420, easing:'ease-in', fill:'forwards'});
+    M.bx.classList.add('run'); K.shake(M.bx); await K.wait(650); M.bx.classList.remove('run');
+    const o = h('span', {class:'ball ' + cls}, String(y));
+    if (!keep) M.outrow.replaceChildren(o); else M.outrow.append(o);
+    await K.anim(o, [{transform:'translateY(-30px) scale(.3)', opacity:0}, {transform:'none', opacity:1}], {duration:420, easing:'cubic-bezier(.3,1.5,.6,1)'});
+    return o;
+  }
+  function task(kind, done){
+    const T = {calc:fnCalc, compose:fnCompose, none:fnNone, default:fnDefault, multi:fnMulti}[kind]();
+    F.ask.textContent = 'Что выведет программа?';
+    const lbl = T.b ? `return ${T.b}` : kind === 'none' ? 'print(x * 2)' : kind === 'default' ? 'return a ** b' : 'return a + b, a * b';
+    const pre = pyCode(T.code), M = machine(lbl), con = h('div', {class:'outbox'});
+    F.scene.append(h('div', {class:'fnw'}, pre, M.el), con);
+    const lines = T.code.split('\n');
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      markLn(pre, 0); await K.wait(250);
+      const callLn = lines.length - 1;
+      if (T.steps){
+        markLn(pre, callLn);
+        for (const [x, y] of T.steps){ markLn(pre, 1); await run(M, x, y, 'out', !T.chain && T.steps.length > 1); markLn(pre, callLn); await K.wait(250); }
+      } else if (kind === 'none'){
+        markLn(pre, lines.length - 2); await K.wait(200); markLn(pre, 1);
+        const b = h('span', {class:'ball'}, String(T.v)); M.inrow.replaceChildren(b); K.appear(b); await K.wait(300);
+        await K.anim(b, [{transform:'none', opacity:1}, {transform:'translateY(40px) scale(.4)', opacity:0}], {duration:420, fill:'forwards'});
+        M.bx.classList.add('run'); await K.wait(400); await typeAdd(con, String(T.v * 2)); await K.wait(300); M.bx.classList.remove('run');
+        const o = h('span', {class:'ball none'}, 'None'); M.outrow.replaceChildren(o); K.appear(o); await K.wait(400);
+        markLn(pre, lines.length - 1); await typeAdd(con, '\nNone'); markLn(pre, -1);
+        F.note.innerHTML = 'Функция только <b>печатает</b>, но ничего не возвращает (нет <code>return</code>), поэтому <code>y = None</code>.';
+        return K.after(g, st, ok, 'Верно!', 'Без return функция возвращает None.', done, 2400);
+      } else if (kind === 'default'){
+        markLn(pre, callLn);
+        await run(M, `${T.a}`, T.a ** 2, 'out', true); await run(M, `${T.c}, ${T.d}`, T.c ** T.d, 'out', true);
+      } else {
+        markLn(pre, lines.findIndex(l => /= calc\(|print\(calc\(/.test(l))); await run(M, `${T.a}, ${T.b2}`, `${T.a + T.b2}, ${T.a * T.b2}`);
+      }
+      markLn(pre, callLn); await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = kind === 'calc' ? `f(${T.v}) = ${T.b.replace(/x/g, T.v)} = <b>${T.out}</b>` : kind === 'compose' ? (T.chain ? `Сначала внутренняя f(${T.v}) = ${T.steps[0][1]}, потом f(${T.steps[0][1]}) = ${T.out}.` : `f(${T.steps[0][0]}) + f(${T.steps[1][0]}) = ${T.steps[0][1]} + ${T.steps[1][1]} = ${T.out}`)
+        : kind === 'default' ? `p(${T.a}) — b не передали, берётся b = 2: ${T.a}² = ${T.a ** 2}. p(${T.c}, ${T.d}) = ${T.c}<sup>${T.d}</sup> = ${T.c ** T.d}.`
+        : T.tup ? 'return a + b, a * b возвращает кортеж — print показывает его в скобках.' : 'Кортеж из двух значений распаковывается в две переменные: s, m = …';
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, что выдала машина.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Аргумент падает в машину, а <code>return</code> выдаёт результат.');
+  }
+  function guess(_, done){
+    const T = fnGuess(), M = machine('return ???');
+    F.ask.textContent = 'Какая функция так превращает числа?';
+    const pairs = h('div', {class:'pairs'}, ...T.xs.map((x, i) => h('div', {class:'pair'}, h('span', {}, `f(${x})`), h('i', {}, '→'), h('b', {}, String(T.ys[i])))));
+    F.scene.append(h('div', {class:'fnw'}, M.el), pairs);
+    const box = K.choose(g, st, T.opts, T.right, async (ok, b) => {
+      const c = T.opts[[...box.children].indexOf(b)], f = T.F[c];
+      M.bx.querySelector('code').textContent = `return ${c}`; K.pop(M.bx, 1.05);
+      for (let i = 0; i < T.xs.length; i++){
+        const y = f(T.xs[i]), good = y === T.ys[i];
+        await run(M, T.xs[i], y, good ? 'out' : 'bad');
+        const p = pairs.children[i]; p.classList.add(good ? 'ok' : 'no'); p.append(h('i', {}, good ? ' ✓' : ` ✗ ${y}`)); K.pop(p, 1.08);
+      }
+      F.note.innerHTML = ok ? `<code>return ${esc(T.right)}</code> подходит ко всем парам.` : `С <code>${esc(c)}</code> не все пары совпали. Нужно <code>return ${esc(T.right)}</code>.`;
+      K.after(g, st, ok, 'Верно!', 'Не все пары совпали.', done, 2200);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Подставьте каждое число в формулу и сравните с ответом.');
+  }
+  g.start();
+}});
+
+
+/* ===================== 5-17 Матрёшки рекурсии ===================== */
+K.css('kg-rc-css', `
+.kg-rc .rcw{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+.kg-rc .rcw pre.pc{flex:0 1 300px;margin:0}
+.kg-rc .dolls{display:flex;align-items:flex-end;justify-content:center;gap:4px;min-height:150px;flex-wrap:nowrap;padding:6px 0}
+.kg-rc .doll{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border-radius:48% 48% 42% 42%/38% 38% 62% 62%;background:var(--dc,#ef4444);box-shadow:inset -6px -8px 0 rgba(0,0,0,.15);color:#fff;flex:0 0 auto}
+.kg-rc .doll .face{margin-top:12%;width:56%;aspect-ratio:1;border-radius:50%;background:#fde7d3;display:grid;place-items:center;font-size:.55em;color:#7c2d12}
+.kg-rc .doll .lab{margin-top:6%;font:800 .42em "JetBrains Mono",ui-monospace,monospace;background:rgba(255,255,255,.9);color:#1f2937;padding:1px 5px;border-radius:6px;white-space:nowrap;font-variant-ligatures:none}
+.kg-rc .doll .ret{position:absolute;top:100%;margin-top:6px;font:800 13px "JetBrains Mono",ui-monospace,monospace;white-space:nowrap;color:var(--ok);font-variant-ligatures:none}
+.kg-rc .doll.base{outline:3px solid #facc15;outline-offset:3px}
+.kg-rc .rets{min-height:24px}
+@container (max-width:520px){ .kg-rc .dolls{gap:2px} .kg-rc .doll .ret{font-size:11px} }
+`);
+const DOLLC = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
+const RCV = [
+  () => { const n = K.rint(3, 5); return {code:'def f(n):\n    if n == 1:\n        return 1\n    return n * f(n - 1)\n\nprint(f(' + n + '))', args:span(1, n + 1).reverse(), base:1, val:k => span(1, k + 1).reduce((a, b) => a * b, 1), how:(k, sub) => `${k} * ${sub}`, why:'Это факториал: f(n) = n · f(n − 1), а f(1) = 1.', near:v => [v / 1, v * (n + 1), span(1, n + 1).reduce((a, b) => a + b, 0)]}; },
+  () => { const n = K.rint(3, 6); return {code:'def s(n):\n    if n == 0:\n        return 0\n    return n + s(n - 1)\n\nprint(s(' + n + '))', args:span(0, n + 1).reverse(), base:0, val:k => k * (k + 1) / 2, how:(k, sub) => `${k} + ${sub}`, why:'s(n) = n + s(n − 1), s(0) = 0 — сумма чисел от 1 до n.', near:v => [v + n + 1, v - n, n * n]}; },
+  () => { const n = K.rint(2, 5); return {code:'def p(n):\n    if n == 0:\n        return 1\n    return 2 * p(n - 1)\n\nprint(p(' + n + '))', args:span(0, n + 1).reverse(), base:0, val:k => 2 ** k, how:(k, sub) => `2 * ${sub}`, why:'p(n) = 2 · p(n − 1), p(0) = 1 — это 2 в степени n.', near:v => [2 * n, v * 2, v / 2]}; },
+  () => { const x = K.rint(102, 987), ds = String(x); return {code:'def d(n):\n    if n < 10:\n        return n\n    return n % 10 + d(n // 10)\n\nprint(d(' + x + '))', args:span(0, ds.length).map(k => Math.floor(x / 10 ** k)), base:null, val:k => String(k).split('').reduce((a, b) => a + +b, 0), how:(k, sub) => `${k % 10} + ${sub}`, why:'Каждый вызов отрезает последнюю цифру: n % 10 + d(n // 10). Это сумма цифр.', near:v => [ds.length, v + 1, +ds[0] + +ds[ds.length - 1]]}; },
+];
+function rcValue(){
+  const R = K.pick(RCV)(), top = R.args[0], v = R.val(top);
+  return {...R, out:String(v), opts:fill4(v, R.near(v).map(x => Math.round(x)), () => v + K.rint(1, 9))};
+}
+function rcOrder(){
+  const n = K.rint(3, 4), kind = K.pick(['before', 'after', 'both']), seq = span(1, n + 1).reverse(), up = seq.slice().reverse();
+  const body = kind === 'before' ? '        print(n, end=" ")\n        f(n - 1)' : kind === 'after' ? '        f(n - 1)\n        print(n, end=" ")' : '        print(n, end=" ")\n        f(n - 1)\n        print(n, end=" ")';
+  const outA = kind === 'before' ? seq : kind === 'after' ? up : [...seq, ...up];
+  const j = a => a.join(' ') + ' ';
+  return {kind, n, code:`def f(n):\n    if n > 0:\n${body}\n\nf(${n})`, out:j(outA), opts:fill4(j(outA), [j(seq), j(up), j([...seq, ...up]), j([...seq, 0]), j([...up, ...seq])]),
+    why:kind === 'before' ? 'print стоит до рекурсивного вызова — числа печатаются по пути «вниз»: n, n−1, …' : kind === 'after' ? 'print стоит после вызова — сначала все вызовы доходят до дна, а печать идёт на обратном пути: 1, 2, …' : 'Первый print работает по пути вниз, второй — на обратном пути.'};
+}
+function rcCalls(){
+  const n = K.rint(3, 6), base = K.pick([0, 1]), k = n - base + 1;
+  return {n, base, code:`def f(n):\n    print("*", end="")\n    if n == ${base}:\n        return\n    f(n - 1)\n\nf(${n})`, out:'*'.repeat(k), cnt:k, opts:fill4(String(k), [n, n + 1, k + 1, k - 1].map(String)), vcode:`c = 0\ndef f(n):\n    global c\n    c += 1\n    if n == ${base}:\n        return\n    f(n - 1)\n\nf(${n})\nprint(c)`, vout:String(k)};
+}
+PYT.rec = [rcValue, rcOrder, function rcCallsPy(){ const T = rcCalls(); return [{code:T.code, out:T.out}, {code:T.vcode, out:T.vout, opts:T.opts}]; }];
+
+ENT.game('rec', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-rc', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['value', 'order', 'calls', 'value', 'order', 'value', 'calls', 'order'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({value, order, calls})[kind](next); },
+      () => g.finish({say:'Рекурсия — функция вызывает саму себя с меньшим аргументом, пока не дойдёт до <b>базового случая</b>. Потом ответы возвращаются обратно, как матрёшки собираются в одну.'}));
+  }
+  const DOLL = [96, 84, 74, 66, 58, 52, 46];
+  function doll(i, label){
+    const size = DOLL[Math.min(i, DOLL.length - 1)];
+    return h('div', {class:'doll', style:`--dc:${DOLLC[i % DOLLC.length]};width:${size * .72}px;height:${size}px;font-size:${size * .32}px`}, h('span', {class:'face'}, '•ᴗ•'), h('span', {class:'lab'}, label), h('span', {class:'ret'}));
+  }
+  /* матрёшки открываются одна за другой: вызовы вниз */
+  async function down(box, labels, pre, ln){
+    const ds = [];
+    for (let i = 0; i < labels.length; i++){
+      const d = doll(i, labels[i]); box.append(d); ds.push(d);
+      if (pre) markLn(pre, ln(i));
+      await K.anim(d, [{transform:'translateX(-30px) scale(.3)', opacity:0}, {transform:'none', opacity:1}], {duration:380, easing:'cubic-bezier(.3,1.4,.6,1)'});
+      await K.wait(160);
+    }
+    return ds;
+  }
+  function value(done){
+    const T = rcValue(), name = T.code.split('\n')[0].slice(4, 5), con = h('div', {class:'outbox'}), box = h('div', {class:'dolls'});
+    F.ask.textContent = 'Что выведет программа?';
+    const pre = pyCode(T.code);
+    F.scene.append(h('div', {class:'rcw'}, pre, box), con);
+    const opt = K.choose(g, st, T.opts, T.out, async ok => {
+      const ds = await down(box, T.args.map(a => `${name}(${a})`), pre, i => i === T.args.length - 1 ? 2 : 3);
+      const last = ds[ds.length - 1]; last.classList.add('base'); K.pop(last, 1.1);
+      for (let i = ds.length - 1; i >= 0; i--){
+        const a = T.args[i], v = T.val(a), r = ds[i].querySelector('.ret');
+        r.textContent = i === ds.length - 1 ? `= ${v}` : `= ${v}`;
+        r.title = i === ds.length - 1 ? '' : T.how(a, T.val(T.args[i + 1]));
+        K.pop(ds[i], 1.08); markLn(pre, i === ds.length - 1 ? 2 : 3); await K.wait(420);
+      }
+      markLn(pre, T.code.split('\n').length - 1); await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = `${T.why} ` + T.args.slice(0, -1).map((a, i) => `${name}(${a}) = ${T.how(a, T.val(T.args[i + 1]))} = ${T.val(a)}`).slice(0, 3).join('; ') + '.';
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, как ответы вернулись из маленьких матрёшек.', done, 2600);
+    }, o => `<code>${esc(o)}</code>`);
+    opt.classList.add('mono');
+    F.area.append(opt);
+    g.say('Каждый вызов — матрёшка поменьше. Самая маленькая — базовый случай, он отвечает сразу.');
+  }
+  function order(done){
+    const T = rcOrder(), con = h('div', {class:'outbox'}), box = h('div', {class:'dolls'}), pre = pyCode(T.code);
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(h('div', {class:'rcw'}, pre, box), con);
+    const lines = T.code.split('\n'), pl = lines.map((l, i) => /print/.test(l) ? i : -1).filter(i => i >= 0), cl = lines.findIndex(l => /^ {8}f\(/.test(l));
+    const opt = K.choose(g, st, T.opts, T.out, async ok => {
+      const ds = [];
+      for (let k = T.n; k >= 0; k--){
+        const d = doll(T.n - k, `f(${k})`); box.append(d); ds.push(d); markLn(pre, 1);
+        await K.anim(d, [{transform:'translateX(-30px) scale(.3)', opacity:0}, {transform:'none', opacity:1}], {duration:340, easing:'cubic-bezier(.3,1.4,.6,1)'});
+        if (k === 0){ d.classList.add('base'); await K.wait(350); break; }
+        if (T.kind !== 'after'){ markLn(pre, pl[0]); await typeAdd(con, k + ' '); K.pop(d, 1.1); }
+        markLn(pre, cl); await K.wait(200);
+      }
+      for (let k = 1; k <= T.n; k++){
+        const d = ds[T.n - k];
+        if (T.kind !== 'before'){ markLn(pre, pl[pl.length - 1]); await typeAdd(con, k + ' '); K.pop(d, 1.1); d.querySelector('.ret').textContent = '↩'; await K.wait(200); }
+        else { d.querySelector('.ret').textContent = '↩'; await K.wait(160); }
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Смотрите, когда печатала каждая матрёшка.', done, 2400);
+    }, o => `<code>${esc(o)}</code>`);
+    opt.classList.add('mono');
+    F.area.append(opt);
+    g.say('Важно, где стоит print: до вызова f(n − 1) или после него.');
+  }
+  function calls(done){
+    const T = rcCalls(), con = h('div', {class:'outbox'}), box = h('div', {class:'dolls'}), pre = pyCode(T.code);
+    F.ask.innerHTML = `Сколько раз будет вызвана функция <code>f</code> (вместе с первым вызовом <code>f(${T.n})</code>)?`;
+    F.scene.append(h('div', {class:'rcw'}, pre, box), con);
+    const opt = K.choose(g, st, T.opts, String(T.cnt), async ok => {
+      for (let k = T.n, i = 0; k >= T.base; k--, i++){
+        const d = doll(i, `f(${k})`); box.append(d); markLn(pre, 1); await typeAdd(con, '*');
+        await K.anim(d, [{transform:'translateX(-30px) scale(.3)', opacity:0}, {transform:'none', opacity:1}], {duration:320, easing:'cubic-bezier(.3,1.4,.6,1)'});
+        d.querySelector('.ret').textContent = `№${i + 1}`;
+        if (k === T.base){ d.classList.add('base'); markLn(pre, 3); }
+        else markLn(pre, 4);
+        await K.wait(220);
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = `Вызовы: ${span(T.base, T.n + 1).reverse().map(k => `f(${k})`).join(', ')} — всего ${T.cnt}. Остановка на базовом случае n == ${T.base}.`;
+      K.after(g, st, ok, 'Верно!', `Функция вызвана ${T.cnt} раз.`, done, 2300);
+    });
+    opt.classList.add('k2');
+    F.area.append(opt);
+    g.say('Каждая звёздочка — один вызов функции.');
+  }
+  g.start();
+}});
+
+
+/* ===================== 5-19 Ножницы срезов (строки) ===================== */
+K.css('kg-st-css', `
+.kg-st .rib{display:flex;justify-content:center;align-items:stretch;margin:22px auto 26px;width:max-content;max-width:100%}
+.kg-st .tl{position:relative;width:32px;height:40px;display:grid;place-items:center;font:800 19px "JetBrains Mono",ui-monospace,monospace;background:#fef3c7;border-top:3px solid #f59e0b;border-bottom:3px solid #f59e0b;color:#1f2937;transition:background .2s,transform .3s}
+.kg-st .tl .ix,.kg-st .tl .nx{position:absolute;left:0;right:0;text-align:center;font:700 11px "JetBrains Mono",ui-monospace,monospace;color:var(--mut)}
+.kg-st .tl i{font-style:normal} .kg-st .tl .ix{top:-19px} .kg-st .tl .nx{bottom:-21px;color:#a855f7}
+.kg-st .tl.lit{background:#fde047}
+.kg-st .tl.up{background:#86efac;transform:translateY(-10px)}
+.kg-st .tl.hit{background:#93c5fd}
+.kg-st .gp{position:relative;width:12px;cursor:pointer;background:#fef3c7;border-top:3px solid #f59e0b;border-bottom:3px solid #f59e0b}
+.kg-st .gp::after{content:"";position:absolute;left:50%;top:6px;bottom:6px;border-left:2px dotted #d97706;opacity:.5}
+.kg-st .gp:first-child{border-radius:8px 0 0 8px} .kg-st .gp:last-child{border-radius:0 8px 8px 0}
+.kg-st .gp:hover::after{opacity:1}
+.kg-st .gp.cut::after{border-left:3px dashed #dc2626;opacity:1;top:-6px;bottom:-6px}
+.kg-st .gp.cut::before{content:"✂";position:absolute;left:50%;top:-30px;transform:translateX(-50%) rotate(90deg);font-size:18px;color:#dc2626}
+.kg-st .gp.ok::after{border-left-color:#16a34a}
+.kg-st .gp.ok::before{color:#16a34a}
+.kg-st .res{display:flex;justify-content:center;gap:3px;min-height:44px;flex-wrap:wrap}
+.kg-st .res span{width:30px;height:38px;display:grid;place-items:center;font:800 18px "JetBrains Mono",ui-monospace,monospace;border-radius:8px;background:#86efac;color:#14532d}
+.kg-st .chk{display:flex;justify-content:center;margin-top:6px}
+@container (max-width:520px){ .kg-st .tl{width:24px;font-size:16px} .kg-st .gp{width:9px} .kg-st .tl .ix,.kg-st .tl .nx{font-size:9.5px} .kg-st .res span{width:24px;font-size:15px} }
+`);
+const SWORDS = ['алгоритм', 'программа', 'компьютер', 'python', 'banana', 'Астана', 'Казахстан', 'монитор', 'процессор', 'клавиши'];
+const qs = s => `"${s}"`;
+function stCut(){
+  const s = K.pick(SWORDS), n = s.length;
+  for (;;){
+    const a = K.rint(0, n - 2), b = K.rint(a + 2, n), kind = K.pick(['ab', 'ab', 'neg', 'from', 'to']);
+    let expr;
+    if (kind === 'ab') expr = `s[${a}:${b}]`;
+    else if (kind === 'neg'){ if (a === 0 || b === n) continue; expr = `s[${a - n}:${b - n}]`; }
+    else if (kind === 'from'){ if (b !== n) continue; expr = `s[${a}:]`; }
+    else { if (a !== 0) continue; expr = `s[:${b}]`; }
+    return {s, a, b, expr, code:`s = ${qs(s)}\nprint(${expr})`, out:s.slice(a, b)};
+  }
+}
+const pySlice = (s, a, b, c) => {
+  const n = s.length, r = [];
+  c = c ?? 1;
+  const norm = (x, def) => x == null ? def : x < 0 ? Math.max(x + n, c < 0 ? -1 : 0) : Math.min(x, c < 0 ? n - 1 : n);
+  const i0 = norm(a, c > 0 ? 0 : n - 1), i1 = norm(b, c > 0 ? n : -1);
+  if (c > 0) for (let i = i0; i < i1; i += c) r.push(i); else for (let i = i0; i > i1; i += c) r.push(i);
+  return r;
+};
+const SLC = [['::-1', null, null, -1], ['::2', null, null, 2], ['1::2', 1, null, 2], ['-3:', -3, null, 1], [':3', null, 3, 1], ['2:-1', 2, -1, 1], ['::-2', null, null, -2], ['1:-1', 1, -1, 1], ['-1', 'one', -1], ['len', 'len']];
+function stSlice(){
+  const s = K.pick(SWORDS), S = K.pick(SLC.filter(x => x[1] !== 'len' && x[1] !== 'one'));
+  const idx = pySlice(s, S[1], S[2], S[3]), r = idx.map(i => s[i]).join(''), cands = SLC.filter(x => x !== S && x[1] !== 'len' && x[1] !== 'one').map(x => pySlice(s, x[1], x[2], x[3]).map(i => s[i]).join(''));
+  return {s, expr:`s[${S[0]}]`, idx, code:`s = ${qs(s)}\nprint(s[${S[0]}])`, out:r, opts:fill4(r, [...K.sample(cands, 3), s.slice(0, -1)])};
+}
+const SMETH = [
+  s => ['s.upper()', s.toUpperCase(), [s, s[0].toUpperCase() + s.slice(1), s.toLowerCase()], [...s].map((_, i) => i), 'upper() — все буквы заглавные.'],
+  s => { const c = K.pick([...new Set(s)]), k = [...s].filter(x => x === c).length; return [`s.count("${c}")`, k, [k + 1, s.indexOf(c), s.length], [...s].map((x, i) => x === c ? i : -1).filter(i => i >= 0), `count считает, сколько раз встречается «${c}».`]; },
+  s => { const c = K.pick([...new Set(s)]), i = s.indexOf(c); return [`s.find("${c}")`, i, [i + 1, s.lastIndexOf(c) === i ? -1 : s.lastIndexOf(c), s.length - i], [i], 'find возвращает индекс первого вхождения (счёт с 0).']; },
+  s => { const c = K.pick(['ы', 'z', 'q', 'щ']); return [`s.find("${c}")`, -1, [0, s.length, 'Ошибка'], [], `Буквы «${c}» нет в строке — find возвращает −1.`]; },
+  s => { const c = K.pick([...new Set(s)]), r = s.split(c).join('*'); return [`s.replace("${c}", "*")`, r, [s.replace(c, '*'), s, s.split(c).join('')], [...s].map((x, i) => x === c ? i : -1).filter(i => i >= 0), 'replace заменяет все вхождения.']; },
+  s => [`len(s)`, s.length, [s.length - 1, s.length + 1, s.length * 2], [...s].map((_, i) => i), 'len — количество символов.'],
+  s => [`s[0] + s[-1]`, s[0] + s[s.length - 1], [s[0] + s[s.length - 2], s[1] + s[s.length - 1], s.slice(0, 2)], [0, s.length - 1], 's[0] — первый символ, s[-1] — последний.'],
+  s => [`s * 2`, s + s, [s, s + ' ' + s, [...s].map(x => x + x).join('')], [...s].map((_, i) => i), 'Умножение строки на число повторяет её.'],
+];
+function stMethod(){
+  const s = K.pick(SWORDS), [expr, r, near, idx, why] = K.pick(SMETH)(s);
+  const shown = typeof r === 'string' ? r : String(r);
+  return {s, expr, idx, why, code:`s = ${qs(s)}\nprint(${expr})`, out:shown, opts:fill4(shown, near.map(String), () => K.rint(0, 9))};
+}
+PYT.strs = [stCut, stSlice, stMethod];
+
+ENT.game('strs', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-st', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['cut', 'slice', 'method', 'cut', 'method', 'slice', 'cut', 'method'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({cut, slice, method})[kind](next); },
+      () => g.finish({say:'<code>s[a:b]</code> режет строку между позициями a и b: символ с индексом b <b>не входит</b>. <code>s[::-1]</code> — строка наоборот, отрицательные индексы считают с конца.'}));
+  }
+  function ribbon(s, labels = true){
+    const el = h('div', {class:'rib'}), tiles = [], gaps = [];
+    const gap = i => { const x = h('span', {class:'gp', 'data-i':i, title:'Разрез ' + i}); gaps.push(x); return x; };
+    el.append(gap(0));
+    [...s].forEach((ch, i) => { const t = h('span', {class:'tl'}, labels ? h('i', {class:'ix'}, String(i)) : null, ch, labels ? h('i', {class:'nx'}, String(i - s.length)) : null); tiles.push(t); el.append(t, gap(i + 1)); });
+    return {el, tiles, gaps};
+  }
+  function cut(done){
+    const T = stCut(), R = ribbon(T.s), res = h('div', {class:'res'});
+    F.ask.innerHTML = `Отрежьте <code>${T.expr}</code>: нажмите на два места разреза`;
+    const go = K.tt(h('button', {class:'btn pri', type:'button'}, 'Резать ✂'), 'go');
+    F.scene.append(h('div', {class:'xn', html:`<code>s = ${esc(qs(T.s))}</code>`}), R.el, res, h('div', {class:'chk'}, go));
+    const marks = [];
+    R.gaps.forEach((gp, i) => {
+      K.tt(gp, i === T.a || i === T.b);
+      gp.addEventListener('click', () => {
+        if (st.busy) return; g.clock();
+        const k = marks.indexOf(i);
+        if (k >= 0) marks.splice(k, 1); else { marks.push(i); if (marks.length > 2) marks.shift(); }
+        R.gaps.forEach((x, j) => x.classList.toggle('cut', marks.includes(j)));
+      });
+    });
+    go.addEventListener('click', async () => {
+      if (st.busy) return; st.busy = true; g.clock(); go.disabled = true;
+      const ok = marks.length === 2 && Math.min(...marks) === T.a && Math.max(...marks) === T.b;
+      R.gaps.forEach((x, j) => x.classList.toggle('cut', j === T.a || j === T.b));
+      [R.gaps[T.a], R.gaps[T.b]].forEach(x => { x.classList.add('ok'); K.pop(x, 1.3); });
+      await K.wait(400);
+      for (let i = T.a; i < T.b; i++){ R.tiles[i].classList.add('up'); const c = h('span', {}, T.s[i]); res.append(c); K.appear(c); await K.wait(160); }
+      F.note.innerHTML = `<code>${T.expr}</code> = <b>${esc(qs(T.out))}</b> — символы с индексами ${T.a}…${T.b - 1}, а символ с индексом ${T.b} уже не входит.`;
+      K.after(g, st, ok, 'Ровно отрезано!', 'Разрезы были не там — правильные показаны зелёным.', done, 2300);
+    });
+    g.say('Разрезы делаются <b>между</b> буквами. Номер разреза совпадает с индексом буквы справа от него.');
+  }
+  function slice(done){
+    const T = stSlice(), R = ribbon(T.s), res = h('div', {class:'res'}), pre = pyCode(T.code);
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(pre, R.el, res);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      markLn(pre, 1);
+      for (const i of T.idx){ R.tiles[i].classList.add('lit'); K.pop(R.tiles[i], 1.2); const c = h('span', {}, T.s[i]); res.append(c); K.appear(c); await K.wait(260); }
+      if (!T.idx.length) res.append(h('span', {class:'muted', style:'width:auto;background:none'}, 'пустая строка'));
+      markLn(pre, -1);
+      F.note.innerHTML = `<code>${T.expr}</code>: ` + (/-1\]$|-2\]$/.test(T.expr) && /::/.test(T.expr) ? 'отрицательный шаг идёт справа налево.' : /::2|1::2/.test(T.expr) ? 'шаг 2 — через одну букву.' : 'правая граница не входит, отрицательные индексы считают с конца.');
+      K.after(g, st, ok, 'Верно!', 'Смотрите, какие буквы подсветились.', done, 2200);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('<code>s[начало:конец:шаг]</code>. Пропущенное начало — с края, пропущенный конец — до края.');
+  }
+  function method(done){
+    const T = stMethod(), R = ribbon(T.s), pre = pyCode(T.code), con = h('div', {class:'outbox'});
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(pre, R.el, con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      markLn(pre, 1);
+      for (const i of T.idx){ R.tiles[i].classList.add('hit'); K.pop(R.tiles[i], 1.15); await K.wait(160); }
+      await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на подсвеченные буквы.', done, 2200);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Методы строк: upper, count, find, replace, len. Строку они не меняют, а возвращают новую.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-20 Сундуки коллекций: кортеж, множество, словарь ===================== */
+K.css('kg-cl-css', `
+.kg-cl .lits{display:flex;justify-content:center;align-items:center;min-height:74px;margin:2px 0 14px}
+.kg-cl .lit{display:inline-block;padding:10px 18px;border-radius:14px;background:var(--card);border:2px solid var(--line);font:800 21px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;box-shadow:0 6px 16px rgba(15,23,42,.1);white-space:nowrap;color:var(--ink)}
+.kg-cl .lits .lit{animation:kcl-bob 1.8s ease-in-out infinite}
+@keyframes kcl-bob{50%{transform:translateY(-7px)}}
+.kg-cl .chests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:600px;margin:0 auto}
+.kg-cl .cst{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border:2px solid transparent;border-radius:16px;background:none;cursor:pointer;color:var(--ink);transition:border-color .2s,background .2s}
+.kg-cl .cst:hover{border-color:var(--line);background:var(--bg2)}
+.kg-cl .chb{position:relative;width:86px;height:70px;margin-bottom:2px}
+.kg-cl .chb .lid{position:absolute;left:0;right:0;top:0;height:26px;border-radius:16px 16px 4px 4px;background:var(--cc);filter:brightness(1.15);transform-origin:6% 100%;transition:transform .35s cubic-bezier(.3,1.4,.6,1);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
+.kg-cl .chb .bd{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:4px 4px 12px 12px;background:var(--cc);box-shadow:inset 0 -6px 0 rgba(0,0,0,.16);display:grid;place-items:center;color:#fff;font:800 16px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.kg-cl .chb .lk{position:absolute;left:50%;top:19px;width:14px;height:13px;margin-left:-7px;border-radius:4px;background:#fde68a;box-shadow:0 0 0 2px rgba(0,0,0,.18);z-index:1}
+.kg-cl .cst.open .lid{transform:rotate(-34deg) translate(-4px,-8px)}
+.kg-cl .cst .nm{font:800 15px "JetBrains Mono",ui-monospace,monospace;line-height:1.1}
+.kg-cl .cst .sb{font-size:12.5px;color:var(--mut);line-height:1.25;text-align:center}
+.kg-cl .cst.ok{border-color:var(--ok);background:var(--okbg)}
+.kg-cl .cst.no{border-color:var(--bad);background:var(--badbg)}
+.kg-cl .vw,.kg-cl .sw,.kg-cl .dw,.kg-cl .tw{display:flex;justify-content:center;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.kg-cl .vw pre.pc{flex:0 1 260px;margin:0}
+.kg-cl .sw pre.pc,.kg-cl .dw pre.pc,.kg-cl .tw pre.pc{flex:0 1 330px;margin:0}
+.kg-cl svg.venn{display:block;width:100%;max-width:370px;height:auto;flex:1 1 300px;user-select:none;-webkit-user-select:none}
+.kg-cl .venn .rg{cursor:pointer;transition:fill .25s}
+.kg-cl .venn .rA{fill:rgba(59,130,246,.15)} .kg-cl .venn .rB{fill:rgba(236,72,153,.15)} .kg-cl .venn .rI{fill:rgba(139,92,246,.25)}
+@media (hover:hover){ .kg-cl .venn .rg:hover{fill:rgba(250,204,21,.3)} }
+.kg-cl .venn .rg.sel{fill:rgba(250,204,21,.62)}
+.kg-cl .venn .rg.ok{fill:rgba(34,197,94,.5)}
+.kg-cl .venn .rg.miss{fill:rgba(34,197,94,.2);stroke:#16a34a;stroke-width:3;stroke-dasharray:7 5}
+.kg-cl .venn .rg.no{fill:rgba(239,68,68,.42)}
+.kg-cl .venn .ring{fill:none;stroke:var(--ink);stroke-width:2.5;opacity:.7;pointer-events:none}
+.kg-cl .venn text{pointer-events:none;font:800 21px "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.kg-cl .venn text.lb{font:italic 800 24px "JetBrains Mono",ui-monospace,monospace;fill:var(--mut)}
+.kg-cl .resb{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;min-height:48px;margin-top:8px;font:800 18px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-cl .bl{display:inline-grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:#fde047;color:#422006;font:800 17px "JetBrains Mono",ui-monospace,monospace;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14);transition:background .25s}
+.kg-cl .bl.on{background:#38bdf8;color:#082f49}
+.kg-cl .bl.fl{position:absolute;z-index:3;margin:0}
+.kg-cl .sbox{position:relative;width:270px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:18px}
+.kg-cl .src{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:36px}
+.kg-cl .sbin{position:relative;align-self:stretch;min-height:100px;margin-top:8px;border-radius:6px 6px 24px 24px;background:linear-gradient(#34d399,#059669);box-shadow:inset 0 -8px 0 rgba(0,0,0,.16);padding:14px 10px 18px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-end;justify-content:center}
+.kg-cl .sbin::before{content:"";position:absolute;left:-7px;right:-7px;top:-11px;height:13px;border-radius:8px;background:#10b981;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.kg-cl .slab{font:700 14px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);margin-top:-10px}
+.kg-cl .slab b{color:var(--ink)}
+.kg-cl .word{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.kg-cl .word span{width:30px;height:36px;display:grid;place-items:center;border-radius:8px;background:var(--bg2);font:800 18px "JetBrains Mono",ui-monospace,monospace;transition:background .2s,transform .2s}
+.kg-cl .word span.on{background:#fde047;color:#111;transform:translateY(-4px)}
+.kg-cl .dcol{display:flex;flex-direction:column;align-items:center;gap:12px}
+.kg-cl .cab{display:flex;flex-direction:column;gap:7px;padding:10px 10px 14px;border-radius:14px;background:linear-gradient(#b45309,#78350f);box-shadow:inset 0 -6px 0 rgba(0,0,0,.22);min-width:230px;min-height:60px}
+.kg-cl .cab .cap{font:700 12.5px "JetBrains Mono",ui-monospace,monospace;color:#fde68a;text-align:center;margin-bottom:-2px}
+.kg-cl .drw{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:#fef3c7;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.3,1.4,.6,1),background .3s;color:#78350f}
+.kg-cl .drw.on{transform:translateX(18px);background:#fde047}
+.kg-cl .drw .hd{flex:0 0 auto;width:20px;height:6px;border-radius:3px;background:#92400e}
+.kg-cl .drw .ky{flex:1;font:800 15px "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.kg-cl .drw .vl{min-width:44px;text-align:center;padding:3px 8px;border-radius:7px;background:#fff;color:#111;font:800 16px "JetBrains Mono",ui-monospace,monospace}
+.kg-cl .acc{font:700 15px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);min-height:22px}
+.kg-cl .acc b{color:var(--ink);font-size:17px}
+.kg-cl .outbox .er{color:#f87171}
+.kg-cl .tcol{display:flex;flex-direction:column;align-items:center;gap:22px;min-width:220px}
+.kg-cl .tr2{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.kg-cl .case{position:relative;display:inline-flex;gap:6px;padding:12px 14px 26px;border-radius:14px;border:3px solid #38bdf8;background:rgba(125,211,252,.16);box-shadow:inset 0 0 0 4px rgba(255,255,255,.25);transition:border-color .3s,background .3s,opacity .4s}
+.kg-cl .case::after{content:"🔒";position:absolute;right:-13px;top:-15px;font-size:20px}
+.kg-cl .case.crack{border-color:#ef4444;background:rgba(239,68,68,.14)}
+.kg-cl .case.old{opacity:.38}
+.kg-cl .case .it{position:relative;min-width:38px;height:40px;padding:0 6px;display:grid;place-items:center;border-radius:9px;background:#fef9c3;color:#713f12;font:800 18px "JetBrains Mono",ui-monospace,monospace;transition:background .25s}
+.kg-cl .case .it.on{background:#86efac;color:#14532d}
+.kg-cl .case .it .ix{position:absolute;bottom:-21px;left:0;right:0;text-align:center;font:700 11px "JetBrains Mono",ui-monospace,monospace;color:var(--mut)}
+.kg-cl .case .it .ix.ng{color:#a855f7}
+.kg-cl .tlab{font:700 13px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);text-align:center;margin-top:6px}
+.kg-cl .num{display:inline-grid;place-items:center;min-width:46px;height:46px;padding:0 8px;border-radius:12px;background:#e0e7ff;color:#312e81;font:800 20px "JetBrains Mono",ui-monospace,monospace}
+.kg-cl .vb2{display:flex;flex-direction:column;align-items:center;gap:4px}
+.kg-cl .vb2 .bx2{min-width:52px;height:48px;display:grid;place-items:center;border-radius:6px 6px 14px 14px;background:linear-gradient(#fbbf24,#d97706);color:#fff;font:800 20px "JetBrains Mono",ui-monospace,monospace;text-shadow:0 1px 2px rgba(0,0,0,.25);box-shadow:inset 0 -5px 0 rgba(0,0,0,.15)}
+.kg-cl .vb2 .tg{font:800 15px "JetBrains Mono",ui-monospace,monospace}
+.kg-cl .hammer{position:absolute;right:-6px;top:-44px;font-size:34px;transform-origin:80% 80%;z-index:2}
+@container (max-width:520px){
+  .kg-cl .chests{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-cl .lit{font-size:18px}
+  .kg-cl .case{gap:4px;padding:10px 10px 24px}
+  .kg-cl .case .it{min-width:32px;font-size:16px}
+  .kg-cl .cab{min-width:0;width:100%}
+}
+`);
+const CHESTS = [
+  {t:'list', nm:'список', br:'[ ]', c:'#3b82f6', sb:'изменяемый'},
+  {t:'tuple', nm:'кортеж', br:'( )', c:'#f59e0b', sb:'неизменяемый'},
+  {t:'set', nm:'множество', br:'{ }', c:'#16a34a', sb:'без повторов'},
+  {t:'dict', nm:'словарь', br:'{k:v}', c:'#9333ea', sb:'ключ → значение'},
+];
+/* литерал, тип, пояснение, «ловушка» */
+const CHL = [
+  ['[3, 1, 4]', 'list', 'Квадратные скобки — это список.'],
+  ['["a", "b"]', 'list', 'Квадратные скобки — список, даже если внутри строки.'],
+  ['list("abc")', 'list', '<code>list(...)</code> создаёт список: <code>[\'a\', \'b\', \'c\']</code>.'],
+  ['(3, 1, 4)', 'tuple', 'Круглые скобки и запятые — кортеж.'],
+  ['tuple([1, 2])', 'tuple', '<code>tuple(...)</code> превращает список в кортеж <code>(1, 2)</code>.'],
+  ['{3, 1, 4}', 'set', 'Фигурные скобки без двоеточий — множество.'],
+  ['{"a": 1, "b": 2}', 'dict', 'Пары «ключ: значение» в фигурных скобках — словарь.'],
+  ['dict(x=5)', 'dict', '<code>dict(...)</code> создаёт словарь <code>{\'x\': 5}</code>.'],
+  ['{}', 'dict', '<code>{}</code> — это пустой <b>словарь</b>, а не множество! Пустое множество пишут <code>set()</code>.', 1],
+  ['set()', 'set', 'Пустое множество пишут только так: <code>set()</code>, ведь <code>{}</code> — это словарь.', 1],
+  ['(7,)', 'tuple', 'Запятая делает кортеж из одного элемента. Без запятой <code>(7)</code> — просто число 7.', 1],
+  ['1, 2', 'tuple', 'Значения через запятую без скобок — тоже кортеж: <code>x = 1, 2</code> даёт <code>(1, 2)</code>.', 1],
+  ['()', 'tuple', 'Пустые круглые скобки — пустой кортеж.', 1],
+  ['set("мама")', 'set', '<code>set("мама")</code> — множество разных букв: <code>{\'м\', \'а\'}</code>.', 1],
+  ['[]', 'list', 'Пустые квадратные скобки — пустой список.', 1],
+];
+const VNEED = {'|':'AIB', '&':'I', '-':'A', 'b - a':'B', '^':'AB'};
+const VWHY = {'|':'<code>a | b</code> — объединение: все элементы a и b, общие — один раз.', '&':'<code>a &amp; b</code> — пересечение: только общие элементы.', '-':'<code>a - b</code> — разность: элементы a, которых нет в b.', 'b - a':'<code>b - a</code> — элементы b, которых нет в a.', '^':'<code>a ^ b</code> — симметрическая разность: элементы, которые есть только в одном из множеств.'};
+const nsort = a => a.slice().sort((x, y) => x - y);
+const plist = a => '[' + a.join(', ') + ']';
+function clVenn(){
+  const nums = K.sample(span(1, 16), 9), nA = K.rint(1, 3), nI = K.rint(1, 3), nB = K.rint(1, 3);
+  const A = nums.slice(0, nA), I = nums.slice(nA, nA + nI), B = nums.slice(nA + nI, nA + nI + nB);
+  const op = K.pick(Object.keys(VNEED)), need = VNEED[op], ex = op === 'b - a' ? 'b - a' : `a ${op} b`;
+  const res = nsort([...(need.includes('A') ? A : []), ...(need.includes('I') ? I : []), ...(need.includes('B') ? B : [])]);
+  return {A, I, B, op, ex, need, res, code:`a = {${nsort([...A, ...I]).join(', ')}}\nb = {${nsort([...I, ...B]).join(', ')}}\nprint(sorted(${ex}))`, out:plist(res)};
+}
+const SETW = ['банан', 'колобок', 'мама', 'шалаш', 'кукуруза', 'молоко', 'ананас', 'барабан', 'карандаш'];
+function clSet(kind = K.pick(['list', 'word', 'add', 'dup'])){
+  if (kind === 'list' || kind === 'dup'){
+    let xs;
+    do xs = Array.from({length:K.rint(6, 8)}, () => K.rint(1, 6)); while (new Set(xs).size > xs.length - 2 || new Set(xs).size < 3);
+    const n = xs.length, u = new Set(xs).size;
+    if (kind === 'list') return {kind, src:xs, lab:'s', code:`nums = [${xs.join(', ')}]\ns = set(nums)\nprint(len(s))`, ln:1, out:String(u), opts:fill4(u, [n, u + 1, u - 1, n - u]),
+      why:`В множестве каждое значение хранится один раз: из ${n} чисел осталось ${u} разных.`};
+    return {kind, src:xs, lab:'set(nums)', code:`nums = [${xs.join(', ')}]\nprint(len(nums) - len(set(nums)))`, ln:1, out:String(n - u), opts:fill4(n - u, [u, n, n - u + 1, n - u - 1]),
+      why:`<code>len(nums)</code> = ${n}, <code>len(set(nums))</code> = ${u}. Разность ${n - u} — столько лишних повторов.`};
+  }
+  if (kind === 'word'){
+    const w = K.pick(SETW), u = new Set(w).size;
+    return {kind, src:[...w], lab:'s', code:`s = set("${w}")\nprint(len(s))`, ln:0, out:String(u), opts:fill4(u, [w.length, u + 1, u - 1]),
+      why:`Разные буквы слова «${w}»: ${[...new Set(w)].join(', ')} — всего ${u}.`};
+  }
+  const base = nsort(K.sample(span(1, 10), 3)), ex = K.pick(base), nw = K.pick(span(1, 10).filter(x => !base.includes(x))), rm = K.pick(base.filter(x => x !== ex));
+  const ops = shuffle([['add', ex], ['add', nw], ['remove', rm]]), s = new Set(base);
+  for (const [o, v] of ops) o === 'add' ? s.add(v) : s.delete(v);
+  const res = nsort([...s]);
+  return {kind, base, ops, lab:'s', code:`s = {${base.join(', ')}}\n` + ops.map(([o, v]) => `s.${o}(${v})`).join('\n') + '\nprint(sorted(s))', out:plist(res),
+    opts:fill4(plist(res), [plist(nsort([...res, ex])), plist(nsort([...res, rm])), plist(res.filter(x => x !== nw)), plist(nsort([...res, ex, rm]))]),
+    why:`<code>add(${ex})</code> ничего не меняет — ${ex} уже есть в множестве. <code>add(${nw})</code> добавляет, <code>remove(${rm})</code> удаляет.`};
+}
+const DKEYS = [['яблоко', 'груша', 'слива', 'вишня', 'киви'], ['Алматы', 'Астана', 'Шымкент', 'Тараз', 'Актобе'], ['кот', 'пёс', 'ёж', 'лис', 'бобр']];
+const dlit = pairs => '{' + pairs.map(([k, v]) => `"${k}": ${v}`).join(', ') + '}';
+/* ключи и значения словаря так, чтобы строка d = {...} помещалась на телефоне */
+function dPairs(n){
+  for (;;){ const p = K.sample(K.pick(DKEYS), n + 1), pairs = p.slice(0, n).map(k => [k, K.rint(1, 9)]); if (('d = ' + dlit(pairs)).length <= 38) return {pairs, spare:p[n]}; }
+}
+const CW = ['банан', 'кукуруза', 'молоко', 'шалаш', 'ананас', 'колокол', 'барабан', 'карандаш'];
+function clDict(kind = K.pick(['set', 'get', 'count', 'sum'])){
+  if (kind === 'set'){
+    const n0 = K.rint(2, 3), {pairs, spare} = dPairs(n0), [ek, ev0] = K.pick(pairs), v1 = K.rint(1, 9), v2 = K.rint(10, 30), q = K.pick(['len', 'both']);
+    const ops = shuffle([[spare, v1], [ek, v2]]);
+    const out = q === 'len' ? String(n0 + 1) : `${n0 + 1} ${v2}`;
+    return {kind, q, pairs, ops, code:`d = ${dlit(pairs)}\n` + ops.map(([k, v]) => `d["${k}"] = ${v}`).join('\n') + (q === 'len' ? '\nprint(len(d))' : `\nprint(len(d), d["${ek}"])`), out, ek,
+      opts:q === 'len' ? fill4(out, [n0 + 2, n0, n0 + 3]) : fill4(out, [`${n0 + 2} ${v2}`, `${n0 + 1} ${ev0}`, `${n0 + 2} ${ev0}`]),
+      why:`<code>d["${spare}"] = ${v1}</code> добавляет новый ключ, а <code>d["${ek}"] = ${v2}</code> заменяет старое значение ${ev0}: ключи в словаре не повторяются. Ключей стало ${n0 + 1}.`};
+  }
+  if (kind === 'get'){
+    const {pairs, spare} = dPairs(2), [k, v] = K.pick(pairs), q = K.pick(['getm', 'getp', 'in', 'err']), head = `d = ${dlit(pairs)}\n`;
+    if (q === 'getm') return {kind, q, pairs, miss:spare, code:head + `print(d.get("${spare}", 0))`, out:'0', opts:fill4('0', ['None', 'Ошибка KeyError', String(pairs[0][1])]),
+      why:`Ключа «${spare}» нет, поэтому <code>get</code> возвращает значение по умолчанию — 0. Ошибки не будет.`};
+    if (q === 'getp') return {kind, q, pairs, k, code:head + `print(d.get("${k}", 0))`, out:String(v), opts:fill4(v, ['0', k, 'None']),
+      why:`Ключ «${k}» есть, <code>get</code> возвращает его значение ${v}. Число 0 понадобилось бы, только если бы ключа не было.`};
+    if (q === 'in') return {kind, q, pairs, k, v, code:head + `print("${k}" in d, ${v} in d)`, out:'True False', opts:shuffle(['True False', 'True True', 'False True', 'False False']),
+      why:`Оператор <code>in</code> ищет среди <b>ключей</b> словаря: «${k}» — ключ (True), а ${v} — только значение (False).`};
+    return {kind, q, pairs, miss:spare, code:head + `print(d["${spare}"])`, out:'!!KeyError', disp:'Ошибка KeyError', opts:fill4('Ошибка KeyError', ['0', 'None', 'Ошибка NameError']),
+      why:`Обращение <code>d["${spare}"]</code> к несуществующему ключу вызывает <b>KeyError</b>. Безопасный способ — <code>d.get("${spare}", 0)</code>.`};
+  }
+  if (kind === 'count'){
+    const w = K.pick(CW), cnt = {};
+    for (const ch of w) cnt[ch] = (cnt[ch] || 0) + 1;
+    const keys = Object.keys(cnt), q = K.pick(['one', 'len']), c = K.pick(keys.filter(x => cnt[x] > 1));
+    const head = `cnt = {}\nfor ch in "${w}":\n    cnt[ch] = cnt.get(ch, 0) + 1\n`;
+    if (q === 'one') return {kind, q, w, c, code:head + `print(cnt["${c}"])`, out:String(cnt[c]), opts:fill4(cnt[c], [cnt[c] + 1, cnt[c] - 1, w.length, 1].filter(x => x > 0)),
+      why:`Для каждой буквы <code>cnt.get(ch, 0)</code> берёт старый счёт (0 для новой буквы) и прибавляет 1. Буква «${c}» встречается ${cnt[c]} раза.`};
+    return {kind, q, w, code:head + 'print(len(cnt))', out:String(keys.length), opts:fill4(keys.length, [w.length, keys.length + 1, keys.length - 1]),
+      why:`<code>len(cnt)</code> — число ключей, то есть разных букв: ${keys.join(', ')}.`};
+  }
+  const {pairs} = dPairs(3), s = pairs.reduce((a, [, v]) => a + v, 0), q = K.pick(['sum', 'loop', 'keys']), head = `d = ${dlit(pairs)}\n`;
+  if (q === 'sum') return {kind, q, pairs, code:head + 'print(sum(d.values()))', out:String(s), opts:fill4(s, [pairs.length, s + pairs[0][1], s - pairs[0][1]]),
+    why:`<code>d.values()</code> — значения ${pairs.map(p => p[1]).join(', ')}; их сумма ${s}.`};
+  if (q === 'loop') return {kind, q, pairs, code:head + 's = 0\nfor k in d:\n    s = s + d[k]\nprint(s)', out:String(s), opts:fill4(s, [pairs.length, s + pairs[0][1], s - pairs[pairs.length - 1][1]]),
+    why:`Цикл <code>for k in d</code> перебирает ключи, а <code>d[k]</code> даёт значение. Сумма ${pairs.map(p => p[1]).join(' + ')} = ${s}.`};
+  const ks = pairs.map(p => p[0]).join(' ') + ' ';
+  return {kind, q, pairs, code:head + 'for k in d:\n    print(k, end=" ")', out:ks, opts:fill4(ks, [pairs.map(p => p[1]).join(' ') + ' ', pairs.map(p => p[0] + ' ' + p[1]).join(' ') + ' ', '0 1 2 ']),
+    why:'Цикл <code>for k in d</code> перебирает <b>ключи</b> словаря в порядке добавления. Значения дал бы <code>d.values()</code>, пары — <code>d.items()</code>.'};
+}
+function clTup(kind = K.pick(['idx', 'one', 'swap', 'cat', 'lock'])){
+  if (kind === 'idx'){
+    const t = K.sample(span(1, 10), 4), i = K.rint(0, 2), j = -K.rint(1, 2), J = t.length + j, r = t[i] + t[J];
+    return {kind, t, i, J, code:`t = (${t.join(', ')})\nprint(t[${i}] + t[${j}])`, out:String(r), opts:fill4(r, [t[i + 1] + t[J], t[i] + t[-j], t[i] + t[J - 1]], () => r + K.rint(-4, 4)),
+      why:`<code>t[${i}]</code> = ${t[i]}, <code>t[${j}]</code> = ${t[J]} (счёт с конца), сумма ${r}. Индексы у кортежа такие же, как у списка.`};
+  }
+  if (kind === 'one'){
+    const n = K.rint(2, 9), out = `${2 * n} (${n}, ${n})`;
+    return {kind, n, code:`a = (${n})\nb = (${n},)\nprint(a * 2, b * 2)`, out, opts:shuffle([out, `(${n}, ${n}) (${n}, ${n})`, `${2 * n} ${2 * n}`, `(${n}, ${n}) ${2 * n}`]),
+      why:`<code>(${n})</code> — просто число в скобках, поэтому <code>a * 2</code> = ${2 * n}. <code>(${n},)</code> — кортеж из одного элемента, умножение повторяет его: <code>(${n}, ${n})</code>.`};
+  }
+  if (kind === 'swap'){
+    if (Math.random() < .5){
+      const [x, y] = K.sample(span(1, 10), 2), out = `${y} ${x}`;
+      return {kind, sub:'swap', x, y, code:`a, b = ${x}, ${y}\na, b = b, a\nprint(a, b)`, out, opts:shuffle([out, `${x} ${y}`, `${y} ${y}`, `${x} ${x}`]),
+        why:'Справа сначала собирается кортеж <code>(b, a)</code>, потом он распаковывается в a и b — значения меняются местами.'};
+    }
+    const v = K.sample(span(1, 10), 3), out = `${v[2]} ${v[0]}`;
+    return {kind, sub:'unpack', v, code:`x, y, z = (${v.join(', ')})\nprint(z, x)`, out, opts:shuffle([out, `${v[0]} ${v[2]}`, `${v[1]} ${v[0]}`, `${v[2]} ${v[1]}`]),
+      why:'Распаковка: x получает первый элемент кортежа, y — второй, z — третий.'};
+  }
+  const [a, b, c] = K.sample(span(1, 10), 3);
+  if (kind === 'cat'){
+    if (Math.random() < .5){
+      const out = `(${a}, ${b}, ${c})`;
+      return {kind, sub:'add', a, b, c, code:`t = (${a}, ${b}) + (${c},)\nprint(t)`, out, opts:shuffle([out, `(${a}, ${b}, (${c},))`, `(${a + c}, ${b})`, 'Ошибка TypeError']),
+        why:'Сложение кортежей склеивает их в новый кортеж.'};
+    }
+    const out = `(${a}, ${b}, ${a}, ${b})`;
+    return {kind, sub:'mul', a, b, code:`t = (${a}, ${b}) * 2\nprint(t)`, out, opts:shuffle([out, `(${2 * a}, ${2 * b})`, `((${a}, ${b}), (${a}, ${b}))`, `(${a}, ${a}, ${b}, ${b})`]),
+      why:'Умножение на 2 повторяет кортеж два раза подряд.'};
+  }
+  const t = [a, b, c], x = K.rint(11, 20), i = K.rint(0, 2);
+  if (Math.random() < .55){
+    const ch = t.slice(); ch[i] = x;
+    return {kind, sub:'assign', t, x, i, code:`t = (${t.join(', ')})\nt[${i}] = ${x}\nprint(t)`, out:'!!TypeError', disp:'Ошибка TypeError', opts:shuffle(['Ошибка TypeError', `(${ch.join(', ')})`, `(${t.join(', ')})`, `(${[x, ...t].join(', ')})`]),
+      why:'Кортеж <b>неизменяемый</b>: изменить <code>t[' + i + ']</code> нельзя — TypeError, и до print программа не доходит.'};
+  }
+  const out = `(${[...t, x].join(', ')})`;
+  return {kind, sub:'new', t, x, code:`t = (${t.join(', ')})\nt = t + (${x},)\nprint(t)`, out, opts:shuffle([out, 'Ошибка TypeError', `(${t.join(', ')})`, `(${t.join(', ')}, (${x},))`]),
+    why:'Старый кортеж не меняется: <code>t + (' + x + ',)</code> создаёт <b>новый</b> кортеж, и имя t теперь указывает на него.'};
+}
+/* для проверки в Python: «Ошибка X» = исключение X */
+const vopts = T => T.opts && T.opts.map(o => o.replace(/^Ошибка (\w+)$/, '!!$1'));
+PYT.colls = [clVenn, ...['list', 'word', 'add', 'dup'].map(k => function clSetPy(){ return clSet(k); }),
+  ...['set', 'get', 'count', 'sum'].map(k => function clDictPy(){ const T = clDict(k); return {code:T.code, out:T.out, opts:vopts(T)}; }),
+  ...['idx', 'one', 'swap', 'cat', 'lock'].map(k => function clTupPy(){ const T = clTup(k); return {code:T.code, out:T.out, opts:vopts(T)}; })];
+
+ENT.game('colls', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-cl', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.used = []; st.chN = 0;
+    st.sq = shuffle(['list', 'word', 'add', 'dup']); st.dq = shuffle(['set', 'get', 'count', 'sum']); st.tq = shuffle(['idx', 'one', 'swap', 'cat', 'lock']);
+    const plan = ['chest', 'venn', 'set', 'dict', 'chest', 'tuple', 'venn', 'dict'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({chest, venn, set:setTask, dict, tuple})[kind](next); },
+      () => g.finish({say:'Кортеж <code>( )</code> не меняется, множество <code>{ }</code> хранит только разные значения, словарь <code>{ключ: значение}</code> ищет по ключу. И помните: <code>{}</code> — пустой словарь.'}));
+  }
+  /* полёт элемента из точки from на своё место (FLIP) */
+  async function flyFrom(elm, from, dur = 560){
+    const a = from.getBoundingClientRect(), b = elm.getBoundingClientRect();
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    await K.anim(elm, [{transform:`translate(${dx}px, ${dy}px) scale(1.15)`, opacity:.4}, {transform:`translate(${dx * .5}px, ${dy * .5 - 34}px) scale(1.12)`, opacity:1, offset:.5}, {transform:'none', opacity:1}],
+      {duration:dur, easing:'cubic-bezier(.45,0,.55,1)', fill:'backwards'});
+  }
+  const ball = v => h('span', {class:'bl'}, String(v));
+  const out = async (con, text, err) => { if (err){ const s = h('span', {class:'er'}); con.append(s); await typeAdd(s, text, 16); } else await typeAdd(con, text); };
+
+  /* ---------- в какой сундук ---------- */
+  function chest(done){
+    const trap = st.chN++ % 2 === 1, pool = CHL.filter(x => !!x[3] === trap && !st.used.includes(x[0]));
+    const [lit, type, why] = K.pick(pool); st.used.push(lit);
+    F.ask.innerHTML = 'Какого типа значение <code>x</code>? Положите карточку в нужный сундук';
+    const card = h('span', {class:'lit'}, 'x = ' + lit), grid = h('div', {class:'chests'});
+    const cs = CHESTS.map(C => {
+      const b = h('button', {class:'cst', type:'button', style:`--cc:${C.c}`},
+        h('span', {class:'chb'}, h('span', {class:'lid'}), h('span', {class:'lk'}), h('span', {class:'bd'}, C.br)),
+        h('span', {class:'nm'}, C.t), h('span', {class:'sb'}, C.nm + ' · ' + C.sb));
+      K.tt(b, C.t === type);
+      b.addEventListener('click', () => drop(C, b));
+      grid.append(b);
+      return b;
+    });
+    F.scene.append(h('div', {class:'lits'}, card), grid);
+    async function drop(C, b){
+      if (st.busy) return; st.busy = true; g.clock();
+      const ok = C.t === type, rb = cs[CHESTS.findIndex(x => x.t === type)];
+      b.classList.add(ok ? 'ok' : 'no'); if (!ok){ K.shake(b); rb.classList.add('ok'); }
+      rb.classList.add('open');
+      await K.wait(260);
+      const fl = K.fly(card, rb.querySelector('.bd'), g.root, {scale:.32, duration:640, arc:70});
+      card.style.visibility = 'hidden';
+      await fl;
+      rb.classList.remove('open'); K.pop(rb, 1.08); if (ok) K.burst(rb.querySelector('.chb'), 12);
+      F.note.innerHTML = why;
+      K.after(g, st, ok, 'Верно!', `Это ${CHESTS.find(x => x.t === type).nm} (${type}).`, done, 2100);
+    }
+    g.say(trap ? 'Осторожно, тут ловушка! Смотрите на скобки и запятые.' : 'Смотрите на скобки: <code>[ ]</code> список, <code>( )</code> кортеж, <code>{ }</code> множество, <code>{ключ: значение}</code> словарь.');
+  }
+
+  /* ---------- круги Эйлера ---------- */
+  const VR = {A:'M180 37.55 A80 80 0 1 0 180 162.45 A80 80 0 0 1 180 37.55 Z', I:'M180 37.55 A80 80 0 0 1 180 162.45 A80 80 0 0 1 180 37.55 Z', B:'M180 37.55 A80 80 0 1 1 180 162.45 A80 80 0 0 0 180 37.55 Z'};
+  const slots = (reg, n) => {
+    const x = reg === 'I' ? 180 : 95, ys = n === 1 ? [[0, 100]] : n === 2 ? [[0, 78], [0, 122]] : reg === 'I' ? [[0, 64], [0, 100], [0, 136]] : [[-7, 68], [-7, 132], [17, 100]];
+    return ys.map(([dx, y]) => [reg === 'B' ? 360 - (x + dx) : x + dx, y]);
+  };
+  function venn(done){
+    const T = clVenn(), pre = pyCode(T.code), con = h('div', {class:'outbox'}), resb = h('div', {class:'resb'});
+    F.ask.innerHTML = `Закрасьте область <code>${esc(T.ex)}</code> и нажмите «Проверить»`;
+    const svg = K.s('svg', {class:'venn', viewBox:'0 0 360 200', role:'img', 'aria-label':'Круги Эйлера для множеств a и b'});
+    const regs = {}, sel = new Set(), texts = {A:[], I:[], B:[]};
+    for (const r of ['A', 'I', 'B']){
+      const p = K.s('path', {d:VR[r], class:'rg r' + r});
+      K.tt(p, T.need.includes(r));
+      p.addEventListener('click', () => { if (st.busy) return; g.clock(); sel.has(r) ? sel.delete(r) : sel.add(r); p.classList.toggle('sel', sel.has(r)); });
+      regs[r] = p; svg.append(p);
+    }
+    svg.append(K.s('circle', {cx:130, cy:100, r:80, class:'ring'}), K.s('circle', {cx:230, cy:100, r:80, class:'ring'}), K.s('text', {x:44, y:28, class:'lb', text:'a'}), K.s('text', {x:316, y:28, class:'lb', text:'b'}));
+    for (const r of ['A', 'I', 'B']) T[r].forEach((v, k) => { const [x, y] = slots(r, T[r].length)[k]; const t = K.s('text', {x, y, text:String(v)}); t._v = v; texts[r].push(t); svg.append(t); });
+    const go = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+    F.scene.append(h('div', {class:'vw'}, pre, svg), h('div', {class:'chk', style:'display:flex;justify-content:center;margin-top:6px'}, go), resb, con);
+    go.addEventListener('click', async () => {
+      if (st.busy) return; st.busy = true; g.clock(); go.disabled = true;
+      let ok = true;
+      for (const r of ['A', 'I', 'B']){
+        const need = T.need.includes(r), got = sel.has(r);
+        regs[r].classList.remove('sel');
+        if (need) regs[r].classList.add(got ? 'ok' : 'miss');
+        else if (got) regs[r].classList.add('no');
+        if (need !== got) ok = false;
+      }
+      go.parentNode.remove();
+      markLn(pre, 2);
+      await K.wait(350);
+      resb.append(h('span', {}, T.ex + ' →'));
+      const src = ['A', 'I', 'B'].filter(r => T.need.includes(r)).flatMap(r => texts[r]).sort((p, q) => p._v - q._v);
+      for (const t of src){ const b = ball(t._v); resb.append(b); await flyFrom(b, t, 480); }
+      await out(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = VWHY[T.op];
+      K.after(g, st, ok, 'Верно!', 'Зелёным — нужная область, пунктиром — пропущенная, красным — лишняя.', done, 2400);
+    });
+    g.say('Нажимайте на части кругов, чтобы закрасить их. Середина — общие элементы a и b.');
+  }
+
+  /* ---------- множество: повторы отскакивают ---------- */
+  function setTask(done){
+    const T = clSet(st.sq.pop()), pre = pyCode(T.code), con = h('div', {class:'outbox'});
+    const chips = T.src ? T.src.map(v => h('span', {class:'bl'}, String(v))) : [];
+    const src = T.src ? h('div', {class:'src'}, ...chips) : null, bin = h('div', {class:'sbin'}), lab = h('div', {class:'slab'});
+    const sbox = h('div', {class:'sbox'}, src, bin, lab), have = new Map();
+    const count = () => { lab.innerHTML = `len(${T.lab}) = <b>${have.size}</b>`; };
+    if (T.base) T.base.forEach(v => { const b = ball(v); bin.append(b); have.set(String(v), b); });
+    count();
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(h('div', {class:'sw'}, pre, sbox), con);
+    async function put(v, from){
+      const key = String(v);
+      if (have.has(key)){
+        const box = sbox.getBoundingClientRect(), r = from.getBoundingClientRect(), bn = bin.getBoundingClientRect();
+        const b = ball(v); b.classList.add('fl'); b.style.left = (r.left - box.left + r.width / 2 - 18) + 'px'; b.style.top = (r.top - box.top + r.height / 2 - 18) + 'px'; sbox.append(b);
+        const tx = bn.left + bn.width / 2 - r.left - r.width / 2, ty = bn.top - 24 - r.top - r.height / 2, side = Math.random() < .5 ? -1 : 1;
+        await K.anim(b, [{transform:'none'}, {transform:`translate(${tx}px, ${ty}px)`, offset:.5}, {transform:`translate(${tx + side * 80}px, ${ty - 46}px) rotate(${side * 120}deg)`, opacity:0}], {duration:820, easing:'ease-in-out', fill:'forwards'});
+        b.remove(); K.pop(have.get(key), 1.3);
+      } else {
+        const b = ball(v); bin.append(b); have.set(key, b); count();
+        await flyFrom(b, from, 520); K.pop(b, 1.1);
+      }
+    }
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      if (T.src){
+        markLn(pre, T.ln);
+        for (const c of chips){ c.classList.add('on'); await put(c.textContent, c); c.classList.remove('on'); c.style.opacity = .35; await K.wait(60); }
+      } else {
+        for (const [k, [o, v]] of T.ops.entries()){
+          markLn(pre, k + 1); await K.wait(250);
+          if (o === 'add') await put(v, pre.children[k + 1]);
+          else { const b = have.get(String(v)); have.delete(String(v)); count(); await K.anim(b, [{transform:'none'}, {transform:'translateY(-70px) scale(.5)', opacity:0}], {duration:520, fill:'forwards'}); b.remove(); }
+          await K.wait(200);
+        }
+      }
+      markLn(pre, pre.children.length - 1); await out(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Смотрите: повторы отскакивают от сундука.', done, 2600);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Множество — сундук, в который каждое значение попадает только один раз.');
+  }
+
+  /* ---------- словарь: шкаф с ящиками ---------- */
+  function drawer(k, v){ return h('div', {class:'drw'}, h('span', {class:'hd'}), h('span', {class:'ky'}, `"${k}"`), h('span', {class:'vl'}, String(v))); }
+  function dict(done){
+    const T = clDict(st.dq.pop()), pre = pyCode(T.code), con = h('div', {class:'outbox'});
+    const cab = h('div', {class:'cab'}, h('div', {class:'cap'}, T.kind === 'count' ? 'cnt' : 'd')), dr = new Map(), acc = h('div', {class:'acc'});
+    const add = (k, v) => { const d = drawer(k, v); cab.append(d); dr.set(k, d); return d; };
+    if (T.pairs) T.pairs.forEach(([k, v]) => add(k, v));
+    const word = T.w ? h('div', {class:'word'}, ...[...T.w].map(c => h('span', {}, c))) : null;
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(h('div', {class:'dw'}, pre, h('div', {class:'dcol'}, word, cab, acc)), con);
+    const lines = T.code.split('\n'), last = lines.length - 1;
+    const pull = async (k, on = true) => { const d = dr.get(k); d.classList.toggle('on', on); if (on){ K.pop(d.querySelector('.vl'), 1.25); await K.wait(420); } };
+    const box = K.choose(g, st, T.opts, T.disp || T.out, async ok => {
+      if (T.kind === 'set'){
+        for (const [i, [k, v]] of T.ops.entries()){
+          markLn(pre, i + 1); await K.wait(200);
+          if (dr.has(k)){
+            const vl = dr.get(k).querySelector('.vl'); dr.get(k).classList.add('on');
+            await K.anim(vl, [{transform:'none'}, {transform:'translateY(-16px) scale(.4)', opacity:0}], {duration:260});
+            vl.textContent = String(v);
+            await K.anim(vl, [{transform:'translateY(-16px) scale(.4)', opacity:0}, {transform:'none', opacity:1}], {duration:300, easing:'cubic-bezier(.3,1.4,.6,1)'});
+            K.float(vl, 'заменили', '#d97706'); await K.wait(350); dr.get(k).classList.remove('on');
+          } else { const d = add(k, v); await flyFrom(d, pre.children[i + 1], 560); K.float(d, 'новый ключ'); await K.wait(300); }
+        }
+        markLn(pre, last); if (T.q === 'both') await pull(T.ek);
+        acc.innerHTML = `len(d) = <b>${dr.size}</b>`; K.pop(acc, 1.1);
+      } else if (T.kind === 'get'){
+        markLn(pre, last); await K.wait(250);
+        if (T.q === 'getp') await pull(T.k);
+        else if (T.q === 'in'){ await pull(T.k); acc.innerHTML = `"${esc(T.k)}" in d → <b>True</b>`; await K.wait(500); dr.get(T.k).classList.remove('on');
+          for (const d of dr.values()){ d.classList.add('on'); await K.wait(260); d.classList.remove('on'); }
+          acc.innerHTML += ` · ${T.v} in d → <b>False</b>`; K.float(cab, 'ищем только среди ключей', '#d97706'); await K.wait(400); }
+        else { for (const d of dr.values()){ d.classList.add('on'); await K.wait(240); d.classList.remove('on'); } K.shake(cab); K.float(cab, `нет ключа «${T.miss}»`, 'var(--bad)'); await K.wait(450); }
+      } else if (T.kind === 'count'){
+        const ls = [...word.children];
+        for (const [i, c] of [...T.w].entries()){
+          ls.forEach((x, j) => x.classList.toggle('on', j === i)); markLn(pre, 2);
+          if (dr.has(c)){ const vl = dr.get(c).querySelector('.vl'); vl.textContent = String(+vl.textContent + 1); dr.get(c).classList.add('on'); K.pop(vl, 1.35); await K.wait(330); dr.get(c).classList.remove('on'); }
+          else { const d = add(c, 1); await flyFrom(d, ls[i], 440); }
+          await K.wait(90);
+        }
+        ls.forEach(x => x.classList.remove('on')); markLn(pre, last);
+        if (T.q === 'one') await pull(T.c); else { acc.innerHTML = `len(cnt) = <b>${dr.size}</b>`; K.pop(acc, 1.1); }
+      } else {
+        if (T.q === 'keys'){ markLn(pre, 2); for (const [k] of T.pairs){ await pull(k); await out(con, k + ' '); dr.get(k).classList.remove('on'); } }
+        else {
+          let s = 0; markLn(pre, T.q === 'loop' ? 3 : last);
+          for (const [k, v] of T.pairs){ await pull(k); s += v; acc.innerHTML = `${T.q === 'loop' ? 's' : 'сумма'} = <b>${s}</b>`; K.pop(acc, 1.1); dr.get(k).classList.remove('on'); }
+        }
+      }
+      markLn(pre, last);
+      if (T.q !== 'keys') await out(con, T.out.startsWith('!!') ? `KeyError: '${T.miss}'` : T.out, T.out.startsWith('!!'));
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, какие ящики открывались.', done, 2600);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Словарь — шкаф: на каждом ящике ключ, внутри значение. Двух ящиков с одним ключом не бывает.');
+  }
+
+  /* ---------- кортеж: витрина под замком ---------- */
+  function vitrine(items, neg){
+    const c = h('div', {class:'case'}), its = items.map((v, i) => h('span', {class:'it'}, String(v), h('i', {class:'ix' + (neg ? ' ng' : '')}, String(neg ? i - items.length : i))));
+    c.append(...its); return {c, its};
+  }
+  const vbox = (name, v) => { const x = h('div', {class:'bx2'}, v == null ? '' : String(v)); return {el:h('div', {class:'vb2'}, x, h('span', {class:'tg'}, name)), x}; };
+  function tuple(done){
+    const T = clTup(st.tq.pop()), pre = pyCode(T.code), con = h('div', {class:'outbox'}), col = h('div', {class:'tcol'});
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(h('div', {class:'tw'}, pre, col), con);
+    let run;
+    if (T.kind === 'idx'){
+      const V = vitrine(T.t), N = vitrine(T.t, true);
+      col.append(h('div', {}, V.c, h('div', {class:'tlab'}, 't')));
+      run = async () => {
+        markLn(pre, 1);
+        V.its[T.i].classList.add('on'); K.pop(V.its[T.i], 1.2); await K.wait(500);
+        V.its[T.J].querySelector('.ix').replaceWith(N.its[T.J].querySelector('.ix')); V.its[T.J].classList.add('on'); K.pop(V.its[T.J], 1.2); await K.wait(500);
+      };
+    } else if (T.kind === 'one'){
+      const a = h('span', {class:'num'}, String(T.n)), B = vitrine([T.n]);
+      col.append(h('div', {class:'tr2'}, h('div', {}, a, h('div', {class:'tlab'}, 'a — int')), h('div', {}, B.c, h('div', {class:'tlab'}, 'b — tuple'))));
+      run = async () => {
+        markLn(pre, 2);
+        a.textContent = String(2 * T.n); K.pop(a, 1.3); await K.wait(450);
+        const it = vitrine([T.n]).its[0]; it.querySelector('.ix').textContent = '1'; B.c.append(it); K.appear(it); await K.wait(500);
+      };
+    } else if (T.kind === 'swap'){
+      if (T.sub === 'swap'){
+        const A = vbox('a', T.x), Bx = vbox('b', T.y);
+        col.append(h('div', {class:'tr2'}, A.el, Bx.el));
+        run = async () => {
+          markLn(pre, 1); await K.wait(250);
+          const ra = A.x.getBoundingClientRect(), rb = Bx.x.getBoundingClientRect(), d = rb.left - ra.left;
+          A.x.textContent = String(T.y); Bx.x.textContent = String(T.x);
+          await Promise.all([K.anim(A.x, [{transform:`translateX(${d}px)`}, {transform:`translate(${d / 2}px, -40px)`}, {transform:'none'}], {duration:700, easing:'ease-in-out'}),
+            K.anim(Bx.x, [{transform:`translateX(${-d}px)`}, {transform:`translate(${-d / 2}px, 40px)`}, {transform:'none'}], {duration:700, easing:'ease-in-out'})]);
+          markLn(pre, 2);
+        };
+      } else {
+        const V = vitrine(T.v), bs = ['x', 'y', 'z'].map(n => vbox(n));
+        col.append(V.c, h('div', {class:'tr2'}, ...bs.map(b => b.el)));
+        run = async () => {
+          markLn(pre, 0);
+          for (let i = 0; i < 3; i++){ bs[i].x.textContent = String(T.v[i]); V.its[i].classList.add('on'); await flyFrom(bs[i].x, V.its[i], 480); }
+          markLn(pre, 1); K.pop(bs[2].x, 1.2); await K.wait(300); K.pop(bs[0].x, 1.2); await K.wait(300);
+        };
+      }
+    } else if (T.kind === 'cat'){
+      if (T.sub === 'add'){
+        const V = vitrine([T.a, T.b]), W = vitrine([T.c]);
+        col.append(h('div', {class:'tr2'}, V.c, h('b', {style:'font-size:22px'}, '+'), W.c));
+        run = async () => {
+          markLn(pre, 0);
+          const it = vitrine([T.a, T.b, T.c]).its[2]; V.c.append(it); await flyFrom(it, W.its[0], 560);
+          W.c.style.opacity = .25; K.pop(V.c, 1.06); await K.wait(400);
+        };
+      } else {
+        const V = vitrine([T.a, T.b]);
+        col.append(h('div', {class:'tr2'}, V.c, h('b', {style:'font-size:22px'}, '× 2')));
+        run = async () => {
+          markLn(pre, 0);
+          const W = vitrine([T.a, T.b, T.a, T.b]);
+          for (const k of [2, 3]){ V.c.append(W.its[k]); await flyFrom(W.its[k], V.its[k - 2], 460); }
+          K.pop(V.c, 1.06); await K.wait(350);
+        };
+      }
+    } else {
+      const V = vitrine(T.t);
+      col.append(h('div', {style:'position:relative'}, V.c, h('div', {class:'tlab'}, 't')));
+      run = async () => {
+        markLn(pre, 1); await K.wait(200);
+        if (T.sub === 'assign'){
+          const hm = h('span', {class:'hammer'}, '🔨'); V.c.append(hm);
+          for (let k = 0; k < 2; k++){ await K.anim(hm, [{transform:'rotate(0)'}, {transform:'rotate(-50deg)'}, {transform:'rotate(10deg)'}], {duration:300}); K.shake(V.c); }
+          V.c.classList.add('crack'); hm.remove();
+          pre.children[1].classList.add('err');
+          await out(con, "TypeError: 'tuple' object does not support item assignment", true);
+          for (const c of pre.children) if (c !== pre.children[0] && c !== pre.children[1]) c.style.opacity = .4;
+        } else {
+          const W = vitrine([...T.t, T.x]);
+          V.c.classList.add('old');
+          const row = h('div', {}, W.c, h('div', {class:'tlab'}, 't (новый кортеж)'));
+          col.append(row); K.appear(row); await K.wait(300);
+          await flyFrom(W.its[3], pre.children[1], 520); K.pop(W.c, 1.05); await K.wait(300);
+        }
+      };
+    }
+    const box = K.choose(g, st, T.opts, T.disp || T.out, async ok => {
+      await run();
+      if (T.out !== '!!TypeError'){ markLn(pre, pre.children.length - 1); await out(con, T.out); }
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на витрину-кортеж.', done, 2600);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Кортеж — витрина под замком: смотреть можно, менять нельзя.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-21 Охотник за багами (исключения) ===================== */
+K.css('kg-ex-css', `
+.kg-ex .cw{position:relative;max-width:520px;margin:0 auto}
+.kg-ex .cw pre.pc{margin:0 auto}
+.kg-ex pre.pc.tap .ln{cursor:pointer}
+@media (hover:hover){ .kg-ex pre.pc.tap .ln:hover{background:rgba(56,189,248,.2)} }
+.kg-ex pre.pc .ln.bad{background:rgba(239,68,68,.36);box-shadow:inset 3px 0 0 #ef4444}
+.kg-ex pre.pc .ln.miss{box-shadow:inset 0 0 0 2px #f87171}
+.kg-ex pre.pc .ln.catch{background:rgba(34,197,94,.3);box-shadow:inset 3px 0 0 #22c55e}
+.kg-ex pre.pc .ln.pass{background:rgba(148,163,184,.25)}
+.kg-ex pre.pc .ln.dead{opacity:.35}
+.kg-ex .bug{position:absolute;left:0;top:0;font-size:24px;line-height:1;z-index:3;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.kg-ex .bug i{display:inline-block;font-style:normal}
+.kg-ex .stk{position:absolute;left:0;top:0;z-index:2;padding:3px 9px;border-radius:8px;background:#ef4444;color:#fff;font:800 13px "JetBrains Mono",ui-monospace,monospace;white-space:nowrap;box-shadow:0 4px 10px rgba(239,68,68,.35);pointer-events:none}
+.kg-ex .stk.ok{background:#16a34a;box-shadow:0 4px 10px rgba(22,163,74,.35)}
+.kg-ex .outbox .er{color:#f87171}
+.kg-ex .outbox .mt{color:#94a3b8}
+@container (max-width:520px){ .kg-ex .stk{font-size:11.5px;padding:2px 7px} .kg-ex .bug{font-size:20px} .kg-ex .kg-btns.k2 .kg-opt code{font-size:12px} }
+`);
+/* «В какой строке упадёт?»: код, строка ошибки, исключение, сообщение, ход выполнения [строка, вывод] */
+const EXL = [
+  () => { const a = K.rint(3, 9); return {code:`a = ${a}\nb = a - ${a}\nprint("a =", a)\nprint(a / b)\nprint("конец")`, eln:3, err:'ZeroDivisionError', msg:'division by zero', trace:[[0], [1], [2, `a = ${a}`], [3]], why:`b = ${a} − ${a} = 0, а делить на ноль нельзя.`}; },
+  () => { const n = K.rint(2, 9), [v, V] = K.pick([['count', 'Count'], ['total', 'Total'], ['score', 'Score']]); return {code:`${v} = ${n}\nprint(${v} * 2)\nprint(${V} + 1)\nprint("готово")`, eln:2, err:'NameError', msg:`name '${V}' is not defined`, trace:[[0], [1, String(2 * n)], [2]], why:`Python различает большие и маленькие буквы: <code>${v}</code> и <code>${V}</code> — разные имена, а <code>${V}</code> никто не создал.`}; },
+  () => { const nm = K.pick(['Ali', 'Aru', 'Dana', 'Erlan']), ag = K.rint(15, 17); return {code:`name = "${nm}"\nage = ${ag}\nprint(name, age)\nprint(name + age)`, eln:3, err:'TypeError', msg:'can only concatenate str (not "int") to str', trace:[[0], [1], [2, `${nm} ${ag}`], [3]], why:'Строку нельзя сложить с числом. Можно <code>name + str(age)</code> или <code>print(name, age)</code>.'}; },
+  () => { const s = K.pick(['12a', '3.5', 'abc', '7 8']); return {code:`s = "${s}"\nprint(len(s))\nx = int(s)\nprint(x + 1)`, eln:2, err:'ValueError', msg:`invalid literal for int() with base 10: '${s}'`, trace:[[0], [1, String(s.length)], [2]], why:`Строку <code>"${s}"</code> нельзя превратить в целое число — ValueError.`}; },
+  () => { const a = K.sample(span(1, 10), 3); return {code:`a = [${a.join(', ')}]\nfor i in range(4):\n    print(a[i])\nprint("конец")`, eln:2, err:'IndexError', msg:'list index out of range', trace:[[0], [1], [2, String(a[0])], [1], [2, String(a[1])], [1], [2, String(a[2])], [1], [2]], why:'В списке 3 элемента (индексы 0–2), а <code>range(4)</code> доходит до индекса 3. Три числа успеют напечататься.'}; },
+  () => { const [x, y] = K.sample(span(1, 10), 2); return {code:`d = {"a": ${x}, "b": ${y}}\nprint(d["a"])\nprint(d["c"])\nprint(d["b"])`, eln:2, err:'KeyError', msg:"'c'", trace:[[0], [1, String(x)], [2]], why:'Ключа <code>"c"</code> в словаре нет — KeyError. Строка ниже уже не выполнится.'}; },
+  () => { const t = K.sample(span(1, 10), 3); return {code:`t = (${t.join(', ')})\nprint(t[0])\nt[0] = ${K.rint(11, 20)}\nprint(t)`, eln:2, err:'TypeError', msg:"'tuple' object does not support item assignment", trace:[[0], [1, String(t[0])], [2]], why:'Кортеж менять нельзя — TypeError.'}; },
+  () => ({code:'a = []\nprint(len(a))\nprint(sum(a) / len(a))', eln:2, err:'ZeroDivisionError', msg:'division by zero', trace:[[0], [1, '0'], [2]], why:'Список пустой: <code>len(a)</code> = 0, получается деление на ноль.'}),
+];
+/* «Какая ошибка?»: код, исключение, строка, пояснение, сообщение (для ошибок во время работы) */
+const EXT = [
+  ['x = 5\nif x = 5:\n    print("да")', 'SyntaxError', 1, 'В условии нужно <code>==</code> (сравнение), а не <code>=</code> (присваивание). Программа даже не запустится.'],
+  ['print("привет"', 'SyntaxError', 0, 'Не закрыта скобка — нарушен синтаксис, программа не запустится.'],
+  ['for i in range(3)\n    print(i)', 'SyntaxError', 0, 'После <code>for ...</code> нужно двоеточие.'],
+  ['if 5 > 3:\nprint("да")', 'IndentationError', 1, 'Тело if должно быть с отступом — IndentationError.'],
+  ['x = 10\nprint(X)', 'NameError', 1, 'Переменной <code>X</code> (с большой буквы) нет.', "name 'X' is not defined"],
+  ['print("5" + 3)', 'TypeError', 0, 'Строку нельзя сложить с числом — неподходящий тип.', 'can only concatenate str (not "int") to str'],
+  ['n = len(2024)', 'TypeError', 0, 'У числа нет длины: <code>len()</code> работает со строками и списками.', "object of type 'int' has no len()"],
+  ['x = int("abc")', 'ValueError', 0, 'Тип правильный (строка), но значение не похоже на число — ValueError.', "invalid literal for int() with base 10: 'abc'"],
+  ['x = int("3.5")', 'ValueError', 0, '<code>int()</code> не понимает строку с дробью — ValueError. Сначала <code>float()</code>, потом <code>int()</code>.', "invalid literal for int() with base 10: '3.5'"],
+  ['x = 0\nprint(10 / x)', 'ZeroDivisionError', 1, 'Деление на ноль.', 'division by zero'],
+  ['print(7 % 0)', 'ZeroDivisionError', 0, 'Остаток от деления на 0 тоже даёт ZeroDivisionError.', 'integer modulo by zero'],
+  ['a = [1, 2]\nprint(a[2])', 'IndexError', 1, 'У списка из двух элементов индексы 0 и 1.', 'list index out of range'],
+  ['s = "кот"\nprint(s[3])', 'IndexError', 1, 'В строке «кот» индексы 0–2.', 'string index out of range'],
+  ['d = {"a": 1}\nprint(d["b"])', 'KeyError', 1, 'Ключа <code>"b"</code> в словаре нет.', "'b'"],
+  ['f = open("nofile.txt")', 'FileNotFoundError', 0, 'Режим чтения требует, чтобы файл существовал.', "[Errno 2] No such file or directory: 'nofile.txt'"],
+  ['def f(n):\n    return f(n + 1)\n\nf(1)', 'RecursionError', 1, 'Нет базового случая — рекурсия не заканчивается, и Python её останавливает.', 'maximum recursion depth exceeded'],
+];
+const ENEAR = {SyntaxError:['IndentationError', 'NameError', 'ValueError'], IndentationError:['SyntaxError', 'NameError', 'TypeError'], NameError:['SyntaxError', 'ValueError', 'TypeError'],
+  TypeError:['ValueError', 'SyntaxError', 'NameError'], ValueError:['TypeError', 'SyntaxError', 'NameError'], ZeroDivisionError:['ValueError', 'TypeError', 'IndexError'],
+  IndexError:['KeyError', 'ValueError', 'TypeError'], KeyError:['IndexError', 'NameError', 'ValueError'], FileNotFoundError:['NameError', 'ValueError', 'KeyError'], RecursionError:['SyntaxError', 'NameError', 'IndexError']};
+function exLine(){ const T = K.pick(EXL)(), outs = T.trace.filter(x => x[1] != null).map(x => x[1]); return {...T, outs, out:(outs.length ? outs.join('\n') + '\n' : '') + '!!' + T.err}; }
+function exType(){ const [code, err, ln, why, msg] = K.pick(EXT); return {code, err, ln, why, msg, out:'!!' + err, opts:shuffle([err, ...ENEAR[err]])}; }
+const EXE = [['x = 10 / 0', 'ZeroDivisionError'], ['x = int("abc")', 'ValueError'], ['x = [1, 2][5]', 'IndexError'], ['x = {"a": 1}["b"]', 'KeyError']];
+const lines = a => a.filter(x => x != null).join('\n');
+/* try/except: код, ход выполнения [строка, вывод, метка], вывод, варианты */
+function exTry(kind = K.pick(['caught', 'noerr', 'two', 'loop', 'raise'])){
+  const J = a => a.filter(x => x != null).join('\n');
+  if (kind === 'caught'){
+    const [stmt, err] = K.pick(EXE), fin = Math.random() < .6, after = !fin || Math.random() < .5;
+    const code = lines(['try:', '    print("A")', '    ' + stmt, '    print("B")', `except ${err}:`, '    print("C")', fin ? 'finally:' : null, fin ? '    print("D")' : null, after ? 'print("E")' : null]);
+    const f = fin ? 'D' : null, e = after ? 'E' : null, ae = fin ? 8 : 6;
+    const trace = [[0], [1, 'A'], [2, null, 'err'], [4, null, 'catch'], [5, 'C'], ...(fin ? [[6], [7, 'D']] : []), ...(after ? [[ae, 'E']] : [])];
+    return {kind, code, trace, err, out:J(['A', 'C', f, e]), opts:fill4(J(['A', 'C', f, e]), [J(['A', 'B', 'C', f, e]), J(['C', f, e]), J(['A', 'B', f, e]), J(['A', f, e])]),
+      why:`В строке 3 возникает ${err}: строка <code>print("B")</code> пропускается, выполняется except.` + (fin ? ' Блок finally выполняется всегда.' : ' После обработки программа идёт дальше.')};
+  }
+  if (kind === 'noerr'){
+    const q = K.rint(2, 5), m = K.rint(2, 9), fin = Math.random() < .5, v = m + '.0';
+    const code = lines(['try:', '    print("A")', `    x = ${q * m} / ${q}`, '    print(x)', 'except ZeroDivisionError:', '    print("C")', 'else:', '    print("B")', fin ? 'finally:' : null, fin ? '    print("D")' : null]);
+    const f = fin ? 'D' : null;
+    const trace = [[0], [1, 'A'], [2], [3, v], [4, null, 'pass'], [6], [7, 'B'], ...(fin ? [[8], [9, 'D']] : [])];
+    return {kind, code, trace, out:J(['A', v, 'B', f]), opts:fill4(J(['A', v, 'B', f]), [J(['A', v, 'C', 'B', f]), J(['A', v, f]), J(['A', String(m), 'B', f]), J(['A', v, 'C', f])]),
+      why:'Ошибки не было, поэтому except пропускается, а <b>else</b> выполняется. <code>/</code> всегда даёт дробное число: ' + v + '.' + (fin ? ' finally выполняется всегда.' : '')};
+  }
+  if (kind === 'two'){
+    const [stmt, err] = K.pick(EXE.filter(x => x[1] !== 'ZeroDivisionError')), other = K.pick(['ZeroDivisionError', 'TypeError', 'NameError']);
+    const code = lines(['try:', '    print("A")', '    ' + stmt, '    print("B")', `except ${other}:`, '    print("C")', `except ${err}:`, '    print("D")', 'print("E")']);
+    const trace = [[0], [1, 'A'], [2, null, 'err'], [4, null, 'skip'], [6, null, 'catch'], [7, 'D'], [8, 'E']];
+    return {kind, code, trace, err, out:J(['A', 'D', 'E']), opts:fill4(J(['A', 'D', 'E']), [J(['A', 'C', 'E']), J(['A', 'C', 'D', 'E']), J(['A', 'B', 'D', 'E']), J(['A', 'E'])]),
+      why:`Возникает ${err}. Python проверяет блоки except сверху вниз: ${other} не подходит, а <code>except ${err}</code> подходит — печатается D.`};
+  }
+  if (kind === 'loop'){
+    const xs = K.sample([1, 2, 4, 5, 10], 3), z = K.rint(1, 2); xs.splice(z, 0, 0);
+    const code = `a = [${xs.join(', ')}]\nfor x in a:\n    try:\n        print(20 // x)\n    except ZeroDivisionError:\n        print("ноль")`;
+    const res = xs.map(x => x ? String(20 / x) : 'ноль'), trace = [[0]];
+    for (const x of xs){ trace.push([1], [2]); if (x) trace.push([3, String(20 / x)]); else trace.push([3, null, 'err'], [4, null, 'catch'], [5, 'ноль']); }
+    return {kind, code, trace, err:'ZeroDivisionError', out:res.join('\n'), opts:fill4(res.join('\n'), [res.slice(0, z + 1).join('\n'), res.filter(x => x !== 'ноль').join('\n'), res.slice(0, z).join('\n') + '\nОшибка'], () => res.map(x => x === 'ноль' ? '0' : x).join('\n')),
+      why:'Ошибка поймана внутри цикла: except печатает «ноль», и цикл <b>продолжается</b> со следующего числа.'};
+  }
+  const neg = Math.random() < .6, n = neg ? -K.rint(1, 9) : K.rint(1, 9), w = K.pick(['минус', 'n < 0']);
+  const code = `n = ${n}\ntry:\n    if n < 0:\n        raise ValueError("${w}")\n    print("ок")\nexcept ValueError as e:\n    print("Ошибка:", e)`;
+  const out = neg ? 'Ошибка: ' + w : 'ок';
+  const trace = neg ? [[0], [1], [2], [3, null, 'err'], [5, null, 'catch'], [6, out]] : [[0], [1], [2], [4, 'ок']];
+  return {kind, code, trace, err:'ValueError', out, opts:fill4(out, ['ок', 'Ошибка: ' + w, 'Ошибка: ValueError', `ValueError: ${w}`, 'ок\nОшибка: ' + w]),
+    why:neg ? '<code>raise</code> вызывает исключение вручную; <code>except ValueError as e</code> ловит его, а <code>e</code> — текст сообщения.' : 'n не меньше нуля — raise не выполняется, исключения нет, блок except пропускается.'};
+}
+const indent = s => s.split('\n').map(l => '    ' + l).join('\n');
+PYT.exc = [function exLinePy(){ const T = exLine(); return [{code:T.code, out:T.out}, {code:`try:\n${indent(T.code)}\nexcept Exception as e:\n    print(type(e).__name__ + ": " + str(e))`, out:(T.outs.length ? T.outs.join('\n') + '\n' : '') + `${T.err}: ${T.msg}`}]; },
+  function exTypePy(){ const T = exType(); return [{code:T.code, out:T.out, opts:T.opts.map(o => '!!' + o)}, T.msg ? {code:`try:\n${indent(T.code)}\nexcept Exception as e:\n    print(type(e).__name__ + ": " + str(e))`, out:`${T.err}: ${T.msg}`} : {skip:1}]; },
+  ...['caught', 'noerr', 'two', 'loop', 'raise'].map(k => function exTryPy(){ return exTry(k); })];
+
+ENT.game('exc', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-ex', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.lq = shuffle(EXL.map((_, i) => i)); st.tq = shuffle(EXT.map((_, i) => i)); st.yq = shuffle(['caught', 'noerr', 'two', 'loop', 'raise']);
+    const plan = ['line', 'type', 'try', 'line', 'try', 'type', 'line', 'try'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({line, type, tryTask})[kind === 'try' ? 'tryTask' : kind](next); },
+      () => g.finish({say:'Ошибка во время работы останавливает программу на своей строке. <code>try</code> / <code>except</code> ловит исключение, <code>else</code> работает, если ошибки не было, а <code>finally</code> — всегда.'}));
+  }
+  /* место справа от текста строки внутри обёртки */
+  function spot(cw, ln){
+    const a = cw.getBoundingClientRect(), b = ln.getBoundingClientRect(), r = document.createRange();
+    r.selectNodeContents(ln);
+    const t = r.getBoundingClientRect(), right = t.width ? Math.min(t.right, b.right - 34) : b.left + 24;
+    return [right - a.left + 8, b.top - a.top + b.height / 2];
+  }
+  function bugAt(cw, ln){
+    const [x0, y] = spot(cw, ln), x = Math.min(x0, cw.clientWidth - 28), b = h('span', {class:'bug'}, h('i', {}, '🐞'));
+    b.style.transform = `translate(${x}px, ${y - 13}px)`; cw.append(b);
+    K.anim(b.firstChild, [{transform:'scale(0) rotate(-90deg)'}, {transform:'scale(1.4) rotate(15deg)'}, {transform:'none'}], {duration:420, easing:'ease-out'});
+    return b;
+  }
+  async function bugMove(cw, b, ln){
+    const [x0, y] = spot(cw, ln), x = Math.min(x0, cw.clientWidth - 28), from = b.style.transform, to = `translate(${x}px, ${y - 13}px)`;
+    await K.anim(b, [{transform:from}, {transform:to}], {duration:620, easing:'cubic-bezier(.5,0,.3,1.3)'});
+    b.style.transform = to;
+  }
+  function sticker(cw, ln, text, ok){
+    const [x, y] = spot(cw, ln), s = h('span', {class:'stk' + (ok ? ' ok' : '')}, text);
+    cw.append(s);
+    let sx = x + 30, sy = y - 12;
+    const W = cw.clientWidth, sw = s.offsetWidth;
+    if (sx + sw > W){ sx = Math.max(0, W - sw); sy = y + 14; }
+    s.style.transform = `translate(${sx}px, ${sy}px)`;
+    K.anim(s, [{opacity:0, transform:s.style.transform + ' scale(.5)'}, {opacity:1, transform:s.style.transform}], {duration:300, easing:'cubic-bezier(.3,1.4,.6,1)'});
+    return s;
+  }
+  const say = async (con, text, cls) => { const s = h('span', {class:cls || ''}); con.append(s); await typeAdd(s, text, cls ? 14 : 24); };
+
+  /* ---------- в какой строке упадёт ---------- */
+  function line(done){
+    const T = EXL[st.lq.pop()](), pre = pyCode(T.code), cw = h('div', {class:'cw'}, pre), con = h('div', {class:'outbox'});
+    pre.classList.add('tap');
+    F.ask.textContent = 'В какой строке программа остановится с ошибкой? Нажмите на эту строку';
+    F.scene.append(cw, con);
+    const L = [...pre.children];
+    L.forEach((ln, i) => {
+      K.tt(ln, i === T.eln);
+      ln.addEventListener('click', async () => {
+        if (st.busy) return; st.busy = true; g.clock(); pre.classList.remove('tap');
+        const ok = i === T.eln;
+        if (!ok){ ln.classList.add('miss'); K.shake(ln); }
+        for (const [k, o] of T.trace){ markLn(pre, k); await K.wait(330); if (o != null) await say(con, o + '\n'); }
+        markLn(pre, -1); L[T.eln].classList.add('bad'); K.shake(L[T.eln]);
+        const b = bugAt(cw, L[T.eln]); sticker(cw, L[T.eln], T.err);
+        await K.wait(300);
+        await say(con, `${T.err}: ${T.msg}`, 'er');
+        L.forEach((x, j) => { if (j > T.eln && !(T.trace.some(t => t[0] === j))) x.classList.add('dead'); });
+        K.pop(b, 1.2);
+        F.note.innerHTML = `Строка ${T.eln + 1}: <b>${T.err}</b>. ${T.why}` + (L.length > T.eln + 1 ? ' После ошибки программа останавливается — строки ниже не выполняются.' : '');
+        K.after(g, st, ok, 'Баг найден!', `Ошибка в строке ${T.eln + 1}.`, done, 2600);
+      });
+    });
+    g.say('Мысленно выполняйте программу сверху вниз. Где Python споткнётся первым?');
+  }
+
+  /* ---------- какая ошибка ---------- */
+  function type(done){
+    const [code, err, ln, why, msg] = EXT[st.tq.pop()], pre = pyCode(code), cw = h('div', {class:'cw'}, pre), con = h('div', {class:'outbox'});
+    F.ask.textContent = 'Какая ошибка возникнет?';
+    F.scene.append(cw, con);
+    const opts = shuffle([err, ...ENEAR[err]]);
+    const box = K.choose(g, st, opts, err, async ok => {
+      const L = [...pre.children], syn = !msg;
+      if (!syn && err !== 'RecursionError') for (let k = 0; k < ln; k++){ markLn(pre, k); await K.wait(330); }
+      if (err === 'RecursionError'){ markLn(pre, 3); await K.wait(330); }
+      markLn(pre, -1); L[ln].classList.add('bad');
+      const b = bugAt(cw, L[ln]); sticker(cw, L[ln], err); K.shake(L[ln]);
+      await K.wait(300);
+      await say(con, syn ? `${err}: программа не запустилась\n` : `${err}: ${msg}`, 'er');
+      if (syn) await say(con, 'Python проверяет синтаксис до запуска — не выполнилась ни одна строка.', 'mt');
+      K.pop(b, 1.2);
+      F.note.innerHTML = why;
+      K.after(g, st, ok, 'Верно!', `Это ${err}.`, done, 2400);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono', 'k2');
+    F.area.append(box);
+    g.say(K.pick(['SyntaxError — ошибка в записи, программа не запустится. Остальные возникают во время работы.', 'TypeError — не тот тип, ValueError — тип тот, но значение не подходит.']));
+  }
+
+  /* ---------- try / except ---------- */
+  function tryTask(done){
+    const T = exTry(st.yq.pop()), pre = pyCode(T.code), cw = h('div', {class:'cw'}, pre), con = h('div', {class:'outbox'});
+    F.ask.textContent = 'Что выведет программа?';
+    F.scene.append(cw, con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const L = [...pre.children];
+      let bug = null, tag = null;
+      for (const [k, o, t] of T.trace){
+        markLn(pre, k); await K.wait(t ? 260 : 360);
+        if (t === 'err'){ L[k].classList.add('bad'); bug = bugAt(cw, L[k]); tag = sticker(cw, L[k], T.err); K.shake(L[k]); await K.wait(650); }
+        else if (t === 'skip'){ L[k].classList.add('pass'); K.shake(L[k]); await K.wait(450); }
+        else if (t === 'catch'){
+          L[k].classList.add('catch');
+          if (tag) tag.remove();
+          if (bug){ await bugMove(cw, bug, L[k]); tag = sticker(cw, L[k], 'поймано!', true); }
+          await K.wait(380);
+        } else if (t === 'pass'){ L[k].classList.add('pass'); await K.wait(250); }
+        if (o != null) await say(con, o + '\n');
+        if (t === 'catch' && T.kind === 'loop'){ await K.wait(250); bug.remove(); bug = null; tag.remove(); tag = null; L.forEach(x => x.classList.remove('bad', 'catch')); }
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Проследите путь выполнения: красная строка — ошибка, зелёная — где её поймали.', done, 2800);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('После ошибки в try оставшиеся строки try пропускаются, и Python ищет подходящий except.');
+  }
+  g.start();
+}});
+
 })();
