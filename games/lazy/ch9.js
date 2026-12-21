@@ -1254,4 +1254,692 @@ ENT.game('bigdata', {mount(el, ctx){
   g.start();
 }});
 
+/* ===================== 9-2 Нейрон-ученик: взвешенная сумма, активация, слои, задачи сетей ===================== */
+K.css('kg-nr-css', `
+.kg-nr svg *{transform-box:fill-box;transform-origin:center}
+.kg-nr .nr9{width:400px;max-width:100%;display:block;margin:0 auto 6px;overflow:visible}
+.kg-nr .nr9 text{font-family:Arial,Helvetica,sans-serif;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.kg-nr .nr9 .xin circle{fill:var(--card);stroke:var(--ink);stroke-width:2;transition:fill .25s}
+.kg-nr .nr9 .xin.on circle{fill:#7c3aed}
+.kg-nr .nr9 .xin.on text{fill:#fff}
+.kg-nr .nr9 .syn{stroke-linecap:round;transition:stroke-width .25s,opacity .25s}
+.kg-nr .nr9 .wl rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.kg-nr .nr9 .wl text{font-size:14.5px}
+.kg-nr .nr9 .bd{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.kg-nr .nr9 .lvl{fill:rgba(124,58,237,.32)}
+.kg-nr .nr9 .thl{stroke:#f59e0b;stroke-width:2.5;stroke-dasharray:5 4}
+.kg-nr .nr9 .tht{font-size:14px;fill:#d97706;text-anchor:start}
+.kg-nr .nr9 .sg{font-size:20px}
+.kg-nr .nr9 .nt{font-size:15px}
+.kg-nr .nr9 .act rect{fill:rgba(245,158,11,.16);stroke:#f59e0b;stroke-width:2}
+.kg-nr .nr9 .act text{font-size:17px}
+.kg-nr .nr9 .ol{stroke:var(--line);stroke-width:4;stroke-linecap:round;transition:stroke .25s}
+.kg-nr .nr9 .ol.on{stroke:#f59e0b}
+.kg-nr .nr9 .lamp{fill:var(--bg);stroke:var(--ink);stroke-width:2;transition:fill .25s}
+.kg-nr .nr9 .lamp.on{fill:#fde047;filter:drop-shadow(0 0 8px #facc15)}
+.kg-nr .nr9 .dot{fill:#a855f7}
+.kg-nr .nr9 .dot.neg{fill:#ef4444}
+.kg-nr .nr9 .mul{font-size:14px;fill:#7c3aed}
+.kg-nr .nr9 [data-tap]{cursor:pointer}
+.kg-nr .nr9 .pt.ok rect,.kg-nr .nr9 .pt.ok circle{stroke:#16a34a;stroke-width:3}
+.kg-nr .nr9 .pt.bad rect,.kg-nr .nr9 .pt.bad circle{stroke:#dc2626;stroke-width:3}
+.kg-nr .hit{fill:transparent;stroke:none}
+.kg-nr .tt9{margin:6px auto 0;border-collapse:collapse;font:700 14px Arial,Helvetica,sans-serif;text-align:center}
+.kg-nr .tt9 th,.kg-nr .tt9 td{border:1px solid var(--line);padding:3px 10px;min-width:34px}
+.kg-nr .tt9 th{color:var(--mut);font-size:12.5px}
+.kg-nr .tt9 tr.cur td{background:rgba(245,158,11,.16)}
+.kg-nr .tt9 td.okc{background:rgba(34,197,94,.2);color:#15803d}
+.kg-nr .tt9 td.badc{background:rgba(239,68,68,.18);color:#b91c1c}
+.kg-nr .sls9{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:0 auto}
+.kg-nr .sls9 label{display:grid;justify-items:center;font-size:13.5px;font-weight:700}
+.kg-nr .sls9 input{width:130px}
+.kg-nr .ly9{width:320px;max-width:100%;display:block;margin:0 auto}
+.kg-nr .ly9 .ed{stroke:var(--line);stroke-width:1.5;transition:stroke .3s}
+.kg-nr .ly9 .ed.on{stroke:#a855f7}
+.kg-nr .ly9 .nd{fill:var(--card);stroke:var(--ink);stroke-width:2;transition:fill .3s}
+.kg-nr .ly9 .nd.on{fill:#c4b5fd}
+.kg-nr .ly9 .rc{fill:none;stroke:#f59e0b;stroke-width:2.5;stroke-dasharray:6 4}
+.kg-nr .ly9 .lb{font:800 11px Arial,Helvetica,sans-serif;fill:var(--mut);text-anchor:middle}
+.kg-nr .ly9 .ly{cursor:default}
+.kg-nr .ly9 .ly[data-tap]{cursor:pointer}
+.kg-nr .ly9 .ly.ok .nd{stroke:#16a34a;stroke-width:3.5}
+.kg-nr .ly9 .ly.bad .nd{stroke:#dc2626;stroke-width:3.5}
+.kg-nr .scn9{position:relative;height:110px;max-width:400px;margin:0 auto 8px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(124,58,237,.07),transparent);overflow:hidden}
+.kg-nr .scn9 .e9{position:absolute;transform:translate(-50%,-50%);font-size:30px;line-height:1}
+.kg-nr .scn9 .e9.sm{font-size:20px}
+.kg-nr .scn9 .tg9{position:absolute;transform:translate(-50%,-50%);padding:1px 7px;border-radius:8px;background:#7c3aed;color:#fff;font:800 11.5px/17px Arial,Helvetica,sans-serif;white-space:nowrap}
+.kg-nr .scn9 svg{position:absolute;inset:0;width:100%;height:100%}
+.kg-nr .bio9{width:320px;max-width:100%;display:block;margin:0 auto}
+.kg-nr .bio9 .cell{fill:rgba(244,114,182,.25);stroke:#db2777;stroke-width:2.5}
+.kg-nr .bio9 .br{stroke:#db2777;stroke-width:2.5;fill:none;stroke-linecap:round}
+.kg-nr .bio9 .sp{fill:#facc15;filter:drop-shadow(0 0 5px #facc15)}
+.kg-nr .bio9 text{font:800 12px Arial,Helvetica,sans-serif;fill:var(--ink);text-anchor:middle}
+@container (max-width:520px){
+  .kg-nr .sls9 input{width:110px}
+  .kg-nr .tt9 th,.kg-nr .tt9 td{padding:2px 7px}
+}
+`);
+const fmt9 = v => String(Math.round(v * 100) / 100).replace('.', ',');
+/* плавная смена: f(p) от 0 до 1 */
+function tw9(ms, f){
+  return new Promise(res => {
+    if (K.calm()){ f(1); res(); return; }
+    const t0 = performance.now();
+    const st = now => { const p = Math.min(1, (now - t0) / ms); f(p); if (p < 1) requestAnimationFrame(st); else res(); };
+    requestAnimationFrame(st);
+  });
+}
+let NRID = 0;
+/* схема нейрона: входы, синапсы с весами, сумматор с уровнем, порог, функция активации, лампа */
+function neuron9(){
+  const S = K.s, id = 'nrc' + (++NRID);
+  const svg = S('svg', {class:'nr9', viewBox:'0 0 330 170', role:'img', 'aria-label':'Искусственный нейрон'});
+  const X = [[30, 42], [30, 128]], BX = 170, BY = 85, R = 38;
+  const syn = X.map(([x, y]) => S('line', {class:'syn', x1:x + 20, y1:y, x2:BX - R + 2, y2:BY + (y < BY ? -14 : 14)}));
+  const wl = X.map(([x, y], i) => { const g = S('g', {class:'wl pt'}); const yy = y < BY ? 42 : 106;
+    g.append(S('rect', {x:62, y:yy, width:72, height:24, rx:6}), S('text', {x:98, y:yy + 17}, '')); return g; });
+  const xin = X.map(([x, y], i) => { const g = S('g', {class:'xin pt'}); g.append(S('circle', {cx:x, cy:y, r:22}), S('text', {x, y:y + 5, style:'font-size:13.5px'}, '')); return g; });
+  const clip = S('clipPath', {id}, S('circle', {cx:BX, cy:BY, r:R - 2}));
+  const lvl = S('rect', {class:'lvl', x:BX - R, width:2 * R, y:BY + R, height:0, 'clip-path':`url(#${id})`});
+  const thl = S('line', {class:'thl', x1:BX - R + 2, x2:BX + R - 2, y1:BY, y2:BY}), tht = S('text', {class:'tht', x:BX + R + 4, y:BY - 4}, 'θ');
+  const net = S('text', {class:'nt', x:BX, y:BY + 22}, '');
+  const body = S('g', {class:'pt bdg'}, S('circle', {class:'bd', cx:BX, cy:BY, r:R}), lvl, thl, S('text', {class:'sg', x:BX, y:BY + 2}, 'Σ'), net);
+  const act = S('g', {class:'act pt'}, S('rect', {x:BX + R + 36, y:BY - 15, width:30, height:30, rx:8}), S('text', {x:BX + R + 51, y:BY + 6}, 'φ'));
+  const ol1 = S('line', {class:'ol', x1:BX + R, y1:BY, x2:BX + R + 36, y2:BY}), ol2 = S('line', {class:'ol', x1:BX + R + 66, y1:BY, x2:BX + R + 75, y2:BY});
+  const lamp = S('circle', {class:'lamp', cx:BX + R + 92, cy:BY, r:17});
+  const outg = S('g', {class:'pt outg'}, lamp, S('text', {x:BX + R + 92, y:BY + 40}, 'y'));
+  const fx = S('g');
+  svg.append(S('defs', {}, clip), ...syn, ...wl, ...xin, body, tht, ol1, act, ol2, outg, fx);
+  const N = {svg, syn, wl, xin, body, act, outg, lamp, x:[0, 0], w:[0, 0], th:.5, cur:0};
+  const yOf = v => BY + R - Math.max(0, Math.min(1, v / 2)) * 2 * R;
+  N.set = (x, w, th, o = {}) => {
+    N.x = x.slice(); N.w = w.slice(); N.th = th;
+    xin.forEach((g, i) => { g.classList.toggle('on', !!x[i]); g.lastChild.textContent = `x${'₁₂'[i]}=${fmt9(x[i])}`; });
+    syn.forEach((l, i) => { l.setAttribute('stroke', w[i] >= 0 ? '#7c3aed' : '#ef4444'); l.style.strokeWidth = 2 + Math.abs(w[i]) * 6; l.style.opacity = x[i] ? 1 : .35; });
+    wl.forEach((g, i) => { g.lastChild.textContent = o.hideW ? `w${'₁₂'[i]} = ?` : `w${'₁₂'[i]}=${fmt9(w[i])}`; });
+    thl.setAttribute('y1', yOf(th)); thl.setAttribute('y2', yOf(th)); tht.setAttribute('y', yOf(th) - 4); tht.textContent = o.hideT ? '' : 'θ=' + fmt9(th);
+    thl.style.display = o.hideT ? 'none' : '';
+    N.reset();
+  };
+  N.reset = () => { N.cur = 0; lvl.setAttribute('y', BY + R); lvl.setAttribute('height', 0); net.textContent = ''; lamp.classList.remove('on'); ol1.classList.remove('on'); ol2.classList.remove('on'); fx.replaceChildren(); };
+  /* сигналы бегут по синапсам, сумматор наполняется, выход загорается */
+  N.run = async (o = {}) => {
+    N.reset();
+    const s = N.x[0] * N.w[0] + N.x[1] * N.w[1];
+    await Promise.all(syn.map(async (l, i) => {
+      if (!N.x[i]) return;
+      const d = S('circle', {class:'dot' + (N.w[i] < 0 ? ' neg' : ''), r:4 + Math.abs(N.w[i]) * 4});
+      fx.append(d);
+      const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(a => +l.getAttribute(a));
+      await tw9(650, p => { d.setAttribute('cx', x1 + (x2 - x1) * p); d.setAttribute('cy', y1 + (y2 - y1) * p); });
+      d.remove();
+      const m = S('text', {class:'mul', x:98, y:i ? 148 : 34}, `${fmt9(N.x[i])}·${fmt9(N.w[i])}`);
+      fx.append(m); K.pop(m);
+    }));
+    const a = N.cur; N.cur = s;
+    await tw9(450, p => { const v = a + (s - a) * p, y = yOf(v); lvl.setAttribute('y', y); lvl.setAttribute('height', BY + R - y); net.textContent = fmt9(v); });
+    net.textContent = fmt9(s);
+    if (o.noFire) return {s, y:null};
+    const y = s >= N.th - 1e-9 ? 1 : 0;
+    await K.wait(250);
+    ol1.classList.add('on'); K.pop(act);
+    await K.wait(250);
+    if (y){ ol2.classList.add('on'); lamp.classList.add('on'); K.pop(lamp, 1.3); }
+    return {s, y};
+  };
+  return N;
+}
+/* схема сети: layers — число нейронов в слоях; rec — обратная связь */
+function net9(layers, rec){
+  const S = K.s, n = layers.length, W = 320, H = 170;
+  const svg = S('svg', {class:'ly9', viewBox:`0 0 ${W} ${H + 18}`});
+  const cx = i => 40 + i * (W - 80) / (n - 1), cy = (k, m) => 18 + (k + .5) * (H - 30) / m;
+  const ed = [], gr = [];
+  for (let i = 0; i + 1 < n; i++){
+    const row = [];
+    for (let a = 0; a < layers[i]; a++) for (let b = 0; b < layers[i + 1]; b++){ const l = S('line', {class:'ed', x1:cx(i), y1:cy(a, layers[i]), x2:cx(i + 1), y2:cy(b, layers[i + 1])}); svg.append(l); row.push(l); }
+    ed.push(row);
+  }
+  let rc = null;
+  if (rec){ rc = S('path', {class:'rc', d:`M${cx(n - 1)} ${cy(0, layers[n - 1]) - 14} C ${cx(n - 1)} -6, ${cx(n - 2)} -6, ${cx(n - 2)} ${cy(0, layers[n - 2]) - 14}`}); svg.append(rc); }
+  layers.forEach((m, i) => {
+    const g = S('g', {class:'ly'});
+    g.append(S('rect', {class:'hit', x:cx(i) - 22, y:4, width:44, height:H - 6}));
+    for (let k = 0; k < m; k++) g.append(S('circle', {class:'nd', cx:cx(i), cy:cy(k, m), r:11}));
+    svg.append(g); gr.push(g);
+  });
+  const lab = (i, t) => { const x = S('text', {class:'lb', x:cx(i), y:H + 14}, t); svg.append(x); K.pop(x); };
+  const wave = async () => {
+    for (let i = 0; i < n; i++){
+      if (i) ed[i - 1].forEach(l => l.classList.add('on'));
+      gr[i].querySelectorAll('.nd').forEach(c => c.classList.add('on'));
+      await K.wait(300);
+    }
+    if (rc){ for (let t = 0; t < 2; t++){ await K.anim(rc, [{strokeDashoffset:0}, {strokeDashoffset:-40}], {duration:600}); } }
+  };
+  return {svg, gr, wave, lab, names:() => layers.forEach((m, i) => lab(i, i === 0 ? 'входной' : i === n - 1 ? 'выходной' : 'скрытый'))};
+}
+const NRPART = [
+  {k:'body', q:'Нажмите на сумматор — там входы умножаются на веса и складываются.', e:'<b>Сумматор</b> (Σ) складывает входы, умноженные на веса: получается взвешенная сумма net.'},
+  {k:'syn', q:'Нажмите на синапс — связь, вес которой усиливает или ослабляет сигнал.', e:'<b>Синапс</b> — связь между нейронами. Его главный параметр — <b>вес</b>.'},
+  {k:'act', q:'Нажмите на функцию активации — она по сумме решает, каким будет выход.', e:'<b>Функция активации</b> φ получает взвешенную сумму и выдаёт выход нейрона: out = φ(net).'},
+  {k:'in', q:'Нажмите на вход нейрона.', e:'На <b>входы</b> x подаются сигналы — числа. Каждый вход умножается на свой вес.'},
+  {k:'out', q:'Нажмите на выход нейрона.', e:'<b>Выход</b> y = φ(net) — результат работы нейрона; он может стать входом другого нейрона.'},
+];
+const NRLAY = [
+  {t:'tap', L:[3, 4, 2], r:1, q:'Нажмите на скрытый слой — там идут промежуточные вычисления.'},
+  {t:'tap', L:[3, 4, 2], r:0, q:'Нажмите на входной слой — он только принимает и распределяет сигналы.'},
+  {t:'tap', L:[2, 3, 1], r:2, q:'Нажмите на выходной слой — он выдаёт результат.'},
+  {t:'cnt', L:[3, 4, 4, 2], r:'2', o:['2', '4', '1', '3'], q:'Сколько скрытых слоёв у этой сети?'},
+  {t:'cnt', L:[2, 4, 3, 4, 2], r:'3', o:['3', '5', '2', '4'], q:'Сколько скрытых слоёв у этой сети?'},
+  {t:'type', L:[3, 2], r:'однослойная', o:['однослойная', 'многослойная', 'рекуррентная'], q:'После входного слоя сигнал сразу идёт на выходной. Какая это сеть?'},
+  {t:'type', L:[3, 4, 2], r:'многослойная', o:['однослойная', 'многослойная', 'рекуррентная'], q:'Между входным и выходным слоями есть скрытый слой. Какая это сеть?'},
+  {t:'type', L:[3, 4, 2], rec:1, r:'рекуррентная', o:['прямого распространения', 'рекуррентная'], q:'Сигнал может идти и назад — есть обратные связи и кратковременная память. Какая это сеть?'},
+  {t:'type', L:[3, 4, 2], r:'прямого распространения', o:['прямого распространения', 'рекуррентная'], q:'Сигнал идёт строго от входа к выходу. Какая это сеть по направлению сигнала?'},
+];
+const NRTASK = [
+  {q:'Банк решает, кому выдать кредит, а кому — нет.', r:'классификация', sc:'credit'},
+  {q:'Почта сама раскладывает письма: «спам» и «не спам».', r:'классификация', sc:'mail'},
+  {q:'Нейросеть предсказывает, вырастут или упадут акции завтра.', r:'прогнозирование', sc:'stock'},
+  {q:'Сервис предсказывает погоду на неделю вперёд.', r:'прогнозирование', sc:'weather'},
+  {q:'Телефон находит на фото лица и подписывает, кто это.', r:'распознавание образов', sc:'photo'},
+  {q:'Голосовой помощник понимает сказанные слова.', r:'распознавание образов', sc:'voice'},
+];
+const NRBIO = [
+  {q:'Как называется связь между двумя нейронами?', r:'синапс', o:['синапс', 'сумматор', 'аксон-сервер', 'выходной слой']},
+  {q:'Главный параметр синапса, который усиливает или ослабляет сигнал, —', r:'вес', o:['вес', 'порог', 'слой', 'заряд']},
+  {q:'Структурно-функциональная единица мозга, клетка, обрабатывающая информацию, —', r:'нейрон', o:['нейрон', 'синапс', 'байт', 'процессор']},
+  {q:'Компьютерная модель сети нейронов, построенная по принципу мозга, —', r:'искусственная нейронная сеть', o:['искусственная нейронная сеть', 'база данных', 'компилятор', 'блокчейн']},
+];
+const NRPRO = [{k:'fast', i:'⚡', b:'сверхбыстрая параллельная обработка', p:1}, {k:'noise', i:'🔊', b:'устойчивы к шумам в данных', p:1}, {k:'adapt', i:'🔄', b:'адаптируются к изменениям', p:1},
+  {k:'unk', i:'🧩', b:'решают задачи с неизвестными закономерностями', p:1}, {k:'fail', i:'🛡️', b:'отказоустойчивость', p:1},
+  {k:'box', i:'⬛', b:'«чёрный ящик»: не объясняют причину решения'}, {k:'appr', i:'≈', b:'ответ всегда приблизительный'}, {k:'once', i:'1️⃣', b:'решают задачу в один заход, а не в несколько этапов'}];
+
+ENT.game('neuron', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m9 kg-nr', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.part = shuffle(NRPART.slice()); st.lay = shuffle(NRLAY.slice()); st.task = shuffle(NRTASK.slice()); st.bio = shuffle(NRBIO.slice());
+    const plan = ['sum', 'parts', 'fire', 'train', 'layers', 'task', 'bio', 'pro'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({sum:calc, fire:calc, parts, train, layers, task, bio, pro})[kind](kind, next); },
+      () => g.finish({say:'Нейрон умножает каждый вход на вес синапса и складывает: net = x₁·w₁ + x₂·w₂. Функция активации по сумме даёт выход (например, 1, если net ≥ порога). Слои: входной, скрытые, выходной. Задачи сетей: классификация, прогнозирование, распознавание образов.'}));
+  }
+  const rw = () => K.rint(1, 9) / 10;
+  /* ---------- взвешенная сумма и выход ---------- */
+  function calc(kind, done){
+    const N = neuron9(), sum = kind === 'sum';
+    let x, w;
+    do { x = [K.rint(0, 1), K.rint(0, 1)]; if (Math.random() < .3) x[K.rint(0, 1)] = 2; w = [rw(), rw()]; } while (!x[0] && !x[1] || w[0] === w[1]);
+    const s = x[0] * w[0] + x[1] * w[1], th = sum ? .5 : Math.max(.1, Math.min(1.9, Math.round((s + (Math.random() < .5 ? -.2 : .2) * K.rint(1, 2)) * 10) / 10));
+    N.set(x, w, th, {hideT:sum});
+    F.scene.append(N.svg);
+    let right, opts;
+    if (sum){
+      F.ask.innerHTML = `Чему равна взвешенная сумма net = x₁·w₁ + x₂·w₂?`;
+      right = fmt9(s); opts = fill4(right, [fmt9(w[0] + w[1]), fmt9(x[0] * w[0]), fmt9(x[1] * w[1]), fmt9(w[0] * w[1]), fmt9(s + .1)], () => fmt9(K.rint(1, 25) / 10));
+    } else {
+      F.ask.innerHTML = `Порог θ = ${fmt9(th)}: если net ≥ θ, выход 1, иначе 0. Загорится ли лампа?`;
+      right = s >= th - 1e-9 ? 'да, y = 1' : 'нет, y = 0'; opts = ['да, y = 1', 'нет, y = 0'];
+    }
+    const box = choose(g, st, opts, right, async ok => {
+      const r = await N.run({noFire:sum});
+      F.note.innerHTML = sum ? `net = ${fmt9(x[0])}·${fmt9(w[0])} + ${fmt9(x[1])}·${fmt9(w[1])} = <b>${fmt9(s)}</b>. Вход, равный 0, ничего не добавляет к сумме.`
+        : `net = <b>${fmt9(s)}</b> ${r.y ? '≥' : '<'} θ = ${fmt9(th)}, поэтому y = <b>${r.y}</b>. Так работает пороговая функция активации.`;
+      K.after(g, st, ok, 'Верно!', `Правильно: ${right}.`, done, 2400);
+    });
+    F.area.append(box);
+    g.say(sum ? 'Каждый вход умножается на свой вес, потом всё складывается.' : 'Сравните взвешенную сумму с порогом.');
+  }
+  /* ---------- части нейрона ---------- */
+  function parts(kind, done){
+    const Q = st.part.pop(), N = neuron9();
+    N.set([1, 1], [.6, .3], .7);
+    F.ask.textContent = Q.q;
+    F.scene.append(N.svg);
+    const T = {in:N.xin[0], syn:N.wl[0], body:N.body, act:N.act, out:N.outg};
+    const list = Object.values(T);
+    tapPick(g, st, list, T[Q.k], async (ok, e) => {
+      e.classList.add(ok ? 'ok' : 'bad'); if (!ok) T[Q.k].classList.add('ok');
+      K.pop(T[Q.k]);
+      await N.run();
+      F.note.innerHTML = Q.e;
+      K.after(g, st, ok, 'Верно!', 'Нужная часть обведена зелёным.', done, 2300);
+    });
+    g.say('Входы → синапсы с весами → сумматор → функция активации → выход.');
+  }
+  /* ---------- обучение: подобрать веса и порог ---------- */
+  function train(kind, done){
+    const goal = K.pick(['И', 'ИЛИ']), f = goal === 'И' ? (a, b) => a & b : (a, b) => a | b;
+    const sol = goal === 'И' ? [.5, .5, .8] : [.6, .6, .5];
+    F.ask.innerHTML = `Научите нейрон работать как логическое <b>«${goal}»</b>: подберите веса и порог, затем нажмите «Проверить».`;
+    const N = neuron9(), w = [.2, -.3]; let th = .8;
+    N.set([1, 1], w, th);
+    const rows = [[0, 0], [0, 1], [1, 0], [1, 1]];
+    const tb = h('table', {class:'tt9'}, h('tr', {}, ...['x₁', 'x₂', 'нужно', 'нейрон'].map(t => h('th', {}, t))), ...rows.map(r => h('tr', {}, h('td', {}, r[0]), h('td', {}, r[1]), h('td', {}, f(...r)), h('td', {}, '?'))));
+    const sl = (lab, get, set, min, max, s) => {
+      const r = K.tt(h('input', {type:'range', min, max, step:.1, value:get(), 'aria-label':lab}), 'lab');
+      if (window.KGTEST){ r.dataset.sol = s; r.dataset.bad = get(); }
+      const v = h('b', {}, fmt9(get()));
+      r.addEventListener('input', () => { set(+r.value); v.textContent = fmt9(+r.value); N.set([1, 1], w, th); });
+      return h('label', {}, h('span', {}, lab, ' = ', v), r);
+    };
+    const sls = h('div', {class:'sls9'}, sl('w₁', () => w[0], v => w[0] = v, -1, 1, sol[0]), sl('w₂', () => w[1], v => w[1] = v, -1, 1, sol[1]), sl('порог θ', () => th, v => th = v, -1, 2, sol[2]));
+    F.scene.append(N.svg, sls, tb);
+    const btn = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+    btn.onclick = async () => {
+      if (st.busy) return; st.busy = true; g.clock(); btn.remove();
+      sls.querySelectorAll('input').forEach(i => { i.disabled = true; });
+      let all = true;
+      for (const [k, r] of rows.entries()){
+        if (!g.alive()) return;
+        const tr = tb.rows[k + 1]; tr.classList.add('cur');
+        N.set(r, w, th);
+        const res = await N.run();
+        const c = tr.cells[3], good = res.y === f(...r); all = all && good;
+        c.textContent = res.y; c.className = good ? 'okc' : 'badc'; K.pop(c);
+        tr.classList.remove('cur');
+        await K.wait(350);
+      }
+      if (all) K.confetti(N.svg, 30);
+      F.note.innerHTML = all ? `Нейрон обучен работать как «${goal}». Обучение нейросети — это и есть подбор весов!`
+        : `Например, для «${goal}» подойдут w₁ = ${fmt9(sol[0])}, w₂ = ${fmt9(sol[1])}, θ = ${fmt9(sol[2])}. Обучение нейросети — это подбор весов.`;
+      K.after(g, st, all, 'Нейрон обучен!', 'Не все строки совпали.', done, 2800);
+    };
+    F.go.append(btn);
+    g.say('Двигайте ползунки: красный синапс — отрицательный вес.');
+  }
+  /* ---------- слои и виды сетей ---------- */
+  function layers(kind, done){
+    const Q = st.lay.pop(), Nt = net9(Q.L, Q.rec);
+    F.ask.textContent = Q.q;
+    F.scene.append(Nt.svg);
+    const fin = async ok => {
+      await Nt.wave(); Nt.names();
+      F.note.innerHTML = 'Входной слой принимает сигналы, <b>скрытые</b> слои считают, выходной выдаёт результат. Однослойная сеть: вход → выход. Многослойная: есть скрытые слои. Рекуррентная: сигнал может идти назад.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.t === 'tap' ? 'отмеченный слой' : Q.r}.`, done, 2600);
+    };
+    if (Q.t === 'tap'){
+      tapPick(g, st, Nt.gr, Nt.gr[Q.r], (ok, e) => { e.classList.add(ok ? 'ok' : 'bad'); if (!ok) Nt.gr[Q.r].classList.add('ok'); fin(ok); });
+    } else {
+      F.area.append(choose(g, st, Q.t === 'cnt' ? shuffle(Q.o.slice()) : Q.o.slice(), Q.r, fin));
+    }
+    g.say('Сигнал идёт от слоя к слою.');
+  }
+  /* ---------- задачи нейросетей ---------- */
+  async function task(kind, done){
+    const Q = st.task.pop();
+    F.ask.textContent = 'Какую задачу решает нейросеть?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const sc = h('div', {class:'scn9'}); F.scene.append(sc);
+    const put = (t, x, y, c = '') => { const e = h('span', {class:'e9 ' + c, style:`left:${x}%;top:${y}%`}, t); sc.append(e); return e; };
+    const tag = (t, x, y) => { const e = h('span', {class:'tg9', style:`left:${x}%;top:${y}%`}, t); sc.append(e); K.pop(e); return e; };
+    if (Q.sc === 'credit' || Q.sc === 'mail'){
+      const yes = put(Q.sc === 'mail' ? '📥' : '✅', 82, 28), no = put(Q.sc === 'mail' ? '🗑️' : '❌', 82, 74), nn = put('🧠', 50, 50);
+      const items = Q.sc === 'mail' ? ['✉️', '📧', '✉️', '📧'] : ['🧑', '👩', '🧔', '👱'];
+      for (const [i, t] of items.entries()){ const e = put(t, 12, 20 + i * 20, 'sm'); await chipFly(g.root, e, nn, t, {ms:380, pop:false, color:'transparent'}); e.remove(); await chipFly(g.root, nn, i % 2 ? no : yes, t, {ms:380, pop:false, color:'transparent'}); K.pop(i % 2 ? no : yes); }
+    } else if (Q.sc === 'stock' || Q.sc === 'weather'){
+      const S = K.s, sv = S('svg', {viewBox:'0 0 400 110', preserveAspectRatio:'none'});
+      const pts = Q.sc === 'stock' ? [[20, 80], [70, 60], [120, 70], [170, 45], [220, 55], [270, 35]] : [[20, 60], [70, 50], [120, 65], [170, 40], [220, 50], [270, 45]];
+      const pl = S('polyline', {points:pts.map(p => p.join(',')).join(' '), fill:'none', stroke:'#7c3aed', 'stroke-width':4, 'stroke-linejoin':'round', 'stroke-dasharray':400, 'stroke-dashoffset':400});
+      sv.append(pl); sc.append(sv);
+      await K.anim(pl, [{strokeDashoffset:400}, {strokeDashoffset:0}], {duration:900, fill:'forwards'});
+      const fut = S('polyline', {points:`270,35 330,${Q.sc === 'stock' ? 18 : 30} 380,${Q.sc === 'stock' ? 12 : 42}`, fill:'none', stroke:'#f59e0b', 'stroke-width':4, 'stroke-dasharray':'8 6'});
+      sv.append(fut); K.appear(fut);
+      tag(Q.sc === 'stock' ? '📈 завтра: рост' : '☀️ 🌧️ ☀️ — на неделю', 72, 80);
+    } else if (Q.sc === 'photo'){
+      put('🖼️', 30, 50); const f = put('🙂', 70, 46); await K.wait(300);
+      f.style.outline = '3px solid #22c55e'; f.style.borderRadius = '8px'; K.pop(f); tag('Аружан 97%', 70, 82);
+    } else {
+      put('🎤', 18, 50); const w = put('〰️', 42, 50, 'sm'); K.pop(w); await K.wait(300);
+      const t = h('span', {class:'tg9', style:'left:72%;top:50%'}, ''); sc.append(t); await typeIn(t, '«Включи музыку»', 50);
+    }
+    if (!g.alive()) return;
+    const box = choose(g, st, ['классификация', 'прогнозирование', 'распознавание образов'], Q.r, ok => {
+      F.note.innerHTML = '<b>Классификация</b> — распределить данные по группам (кредит, спам). <b>Прогнозирование</b> — предсказать будущее (акции, погода). <b>Распознавание образов</b> — самая популярная задача: тексты, изображения, звуки.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Нейросети учатся на примерах и решают три главные задачи.');
+  }
+  /* ---------- биологический и искусственный нейрон ---------- */
+  async function bio(kind, done){
+    const Q = st.bio.pop(), S = K.s;
+    F.ask.textContent = Q.q;
+    const sv = S('svg', {class:'bio9', viewBox:'0 0 320 120'});
+    const cellA = S('circle', {class:'cell', cx:60, cy:60, r:24}), cellB = S('circle', {class:'cell', cx:262, cy:60, r:24});
+    sv.append(S('path', {class:'br', d:'M42 44 L22 24 M40 72 L18 92 M60 36 L58 12 M238 44 L222 26 M240 76 L220 96'}), S('path', {class:'br', d:'M84 60 L196 60 M196 60 L210 50 M196 60 L210 70'}), cellA, cellB);
+    const sp = S('circle', {class:'sp', cx:84, cy:60, r:6}); sv.append(sp);
+    F.scene.append(sv);
+    (async () => { for (let t = 0; t < 2 && sv.isConnected; t++){ await tw9(900, p => sp.setAttribute('cx', 84 + 128 * p)); K.pop(cellB); } })();
+    const box = choose(g, st, shuffle(Q.o.slice()), Q.r, async ok => {
+      sv.append(S('text', {x:60, y:110}, 'нейрон'), S('text', {x:224, y:40}, 'синапс'), S('text', {x:140, y:50}, 'сигнал →'));
+      K.pop(sv);
+      F.note.innerHTML = '<b>Нейрон</b> — клетка мозга, обрабатывающая информацию. <b>Синапс</b> — связь между нейронами, его главный параметр — <b>вес</b>. Искусственная нейронная сеть (ИНС) — компьютерная модель сети нейронов.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Искусственный нейрон придумали по образцу клеток мозга.');
+  }
+  /* ---------- преимущества и недостатки ---------- */
+  function pro(kind, done){
+    const want = Math.random() < .5;
+    F.ask.innerHTML = `Отметьте <b>все ${want ? 'преимущества' : 'недостатки'}</b> нейросетей и нажмите «Проверить».`;
+    const pick = shuffle([...K.sample(NRPRO.filter(x => x.p), 3), ...K.sample(NRPRO.filter(x => !x.p), 3)]);
+    const T = tiles(pick); F.scene.append(T.el);
+    const good = pick.filter(x => !!x.p === want).map(x => T.T[x.k]);
+    multiPick(g, st, F, Object.values(T.T), good, ok => {
+      pick.forEach(x => T.T[x.k].append(h('span', {class:'mk' + (x.p ? '' : ' r')}, x.p ? 'плюс' : 'минус')));
+      F.note.innerHTML = 'Плюсы: быстрая параллельная обработка, устойчивость к шумам, адаптация, решение задач с неизвестными закономерностями, отказоустойчивость. Минусы: «чёрный ящик», приблизительный ответ, задача решается в один заход.';
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на метки «плюс» и «минус».', done, 2800);
+    });
+    g.say('У нейросетей есть сильные и слабые стороны.');
+  }
+  g.start();
+}});
+
+/* ===================== 9-3 Цепочка блоков: хеши, подделка, майнинг, P2P-сеть ===================== */
+K.css('kg-bc-css', `
+.kg-bc .chn9{display:flex;align-items:center;justify-content:center;gap:2px;margin:0 auto 8px;flex-wrap:nowrap}
+.kg-bc .bk9{position:relative;width:142px;flex:none;padding:6px 7px;border:2.5px solid #16a34a;border-radius:12px;background:rgba(34,197,94,.1);text-align:left;font-size:12px;line-height:1.35;transition:border-color .3s,background .3s}
+.kg-bc .bk9.bad{border-color:#dc2626;background:rgba(239,68,68,.1)}
+.kg-bc .bk9.hide{border-color:var(--line);background:var(--card)}
+.kg-bc .bk9 .bh9{font-weight:800;font-size:12.5px;display:flex;justify-content:space-between}
+.kg-bc .bk9 .bd9{font-weight:700;padding:2px 4px;border-radius:6px;background:var(--bg);margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .3s}
+.kg-bc .bk9 .bd9.ch{background:#fde68a;color:#92400e}
+.kg-bc .bk9 .bf9{font:11.5px/1.4 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:var(--mut);white-space:nowrap}
+.kg-bc .bk9 .bf9 b{color:var(--ink)}
+.kg-bc .bk9 .bf9 b.z{color:#15803d}
+.kg-bc .bk9 .bf9 b.nz{color:#dc2626}
+.kg-bc .bk9 .pk9{position:absolute;right:-4px;top:-14px;font-size:20px;line-height:1}
+.kg-bc .bk9[data-tap]{cursor:pointer}
+.kg-bc .bk9.sel{box-shadow:0 0 0 3px #7c3aed}
+.kg-bc .bk9.ok{box-shadow:0 0 0 3px #16a34a}
+.kg-bc .bk9.no{box-shadow:0 0 0 3px #dc2626}
+.kg-bc .bk9.miss{box-shadow:0 0 0 3px #16a34a;outline:2px dashed #16a34a;outline-offset:3px}
+.kg-bc .lk9{flex:none;width:26px;height:26px;display:grid;place-items:center}
+.kg-bc .lk9 svg{width:26px;height:20px;overflow:visible}
+.kg-bc .lk9 rect{fill:none;stroke:#16a34a;stroke-width:3;transition:stroke .3s,transform .4s;transform-box:fill-box;transform-origin:center}
+.kg-bc .lk9.brk rect{stroke:#dc2626}
+.kg-bc .lk9.brk .r2{transform:translate(5px,6px) rotate(35deg)}
+.kg-bc .hk9{text-align:center;font-size:30px;line-height:1;min-height:32px}
+.kg-bc .p2p9{position:relative;height:170px;max-width:380px;margin:0 auto 8px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(59,130,246,.07),transparent);overflow:hidden}
+.kg-bc .p2p9 svg.ed9{position:absolute;inset:0;width:100%;height:100%}
+.kg-bc .p2p9 .ed9 line{stroke:var(--line);stroke-width:2;stroke-dasharray:4 4}
+.kg-bc .p2p9 .nd9{position:absolute;transform:translate(-50%,-50%);font-size:26px;line-height:1}
+.kg-bc .p2p9 .tg9{position:absolute;transform:translate(-50%,-50%);padding:0 6px;border-radius:8px;background:#7c3aed;color:#fff;font:800 11px/17px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-bc .p2p9 .tg9.g{background:#16a34a}
+.kg-bc .p2p9 .tg9.r{background:#dc2626}
+.kg-bc .p2p9 .mc9{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:16px;letter-spacing:-2px;white-space:nowrap}
+.kg-bc .p2p9 .cb9{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;line-height:1}
+.kg-bc .pts9{display:flex;justify-content:center;margin:0 auto 8px}
+.kg-bc .pts9 .bk9{width:170px}
+.kg-bc details.sb9{max-width:620px;margin:14px auto 0;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card)}
+.kg-bc details.sb9>summary{cursor:pointer;font-weight:800;padding:4px 0}
+.kg-bc .sb9 .bd9 input{width:100%;border:0;background:transparent;color:var(--ink);font:700 12px Arial,Helvetica,sans-serif;padding:0}
+.kg-bc .sb9 .mn9{margin-top:4px;min-height:30px;padding:2px 8px;font-size:12px}
+.kg-bc .sb9 .msg9{text-align:center;font-size:14px;margin-top:6px}
+@container (max-width:520px){
+  .kg-bc .chn9{flex-direction:column}
+  .kg-bc .lk9 svg{transform:rotate(90deg)}
+  .kg-bc .bk9{width:210px}
+  .kg-bc .p2p9{height:160px}
+}
+`);
+/* хеш (FNV-1a в две стороны), 12 шестнадцатеричных знаков */
+const bch9 = s => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++){ a ^= s.charCodeAt(i); a = Math.imul(a, 16777619) >>> 0; }
+  let b = a ^ 0x5bd1e995; for (let i = s.length - 1; i >= 0; i--){ b ^= s.charCodeAt(i); b = Math.imul(b, 2246822519) >>> 0; }
+  return (a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')).slice(0, 12); };
+const BCDATA = ['Генезис-блок', 'Арман → Дана: 5', 'Дана → Ерлан: 2', 'Ерлан → Аружан: 1'];
+/* модель цепочки */
+function ledger9(data){
+  const L = {b:data.map(d => ({d, n:0}))};
+  L.prev = i => i ? L.hash(i - 1) : '000000000000';
+  L.hash = i => bch9(i + '|' + L.prev(i) + '|' + L.b[i].d + '|' + L.b[i].n);
+  L.ok = i => L.hash(i).startsWith('00');
+  L.mine = i => { let n = 0; L.b[i].n = 0; while (!L.ok(i)) L.b[i].n = ++n; return n; };
+  L.b.forEach((_, i) => L.mine(i));
+  return L;
+}
+const linkSvg9 = () => K.s('svg', {viewBox:'0 0 26 20'}, K.s('rect', {x:1, y:5, width:14, height:10, rx:5}), K.s('rect', {class:'r2', x:11, y:5, width:14, height:10, rx:5}));
+/* вид цепочки: карточки блоков и звенья между ними */
+function chainView9(L, o = {}){
+  const row = h('div', {class:'chn9'}), cards = [], links = [];
+  L.b.forEach((b, i) => {
+    if (i){ const l = h('span', {class:'lk9'}, linkSvg9()); row.append(l); links.push(l); }
+    const data = o.edit ? h('input', {type:'text', value:b.d, maxlength:28, 'aria-label':`Данные блока ${i}`}) : h('span', {}, b.d);
+    const c = h('div', {class:'bk9'}, h('div', {class:'bh9'}, h('span', {}, `Блок #${i}`), h('span', {class:'st'})), h('div', {class:'bd9'}, data),
+      h('div', {class:'bf9'}, 'nonce: ', h('b', {class:'n'})), h('div', {class:'bf9'}, 'пред: ', h('b', {class:'p'})), h('div', {class:'bf9'}, 'хеш: ', h('b', {class:'x'})));
+    c._data = data;
+    row.append(c); cards.push(c);
+  });
+  const V = {el:row, cards, links, L};
+  V.paint = (i, hide) => {
+    const c = cards[i], x = L.hash(i), ok = x.startsWith('00');
+    c.classList.toggle('hide', !!hide); c.classList.toggle('bad', !hide && !ok);
+    c.querySelector('.n').textContent = L.b[i].n;
+    c.querySelector('.p').textContent = hide ? '??????' : L.prev(i).slice(0, 6);
+    const xb = c.querySelector('.x'); xb.textContent = hide ? '??????' : x.slice(0, 6); xb.className = 'x ' + (hide ? '' : ok ? 'z' : 'nz');
+    c.querySelector('.st').textContent = hide ? '' : ok ? '✓' : '✗';
+    if (i) links[i - 1].classList.toggle('brk', !hide && !ok);
+  };
+  V.all = hide => L.b.forEach((_, i) => V.paint(i, hide));
+  /* хеш «пересчитывается»: мелькают знаки */
+  V.flick = async i => {
+    const xb = cards[i].querySelector('.x'), pb = cards[i].querySelector('.p');
+    for (let t = 0; t < 6; t++){ xb.textContent = bch9(String(Math.random())).slice(0, 6); if (i) pb.textContent = bch9(String(Math.random())).slice(0, 6); await K.wait(55); }
+    V.paint(i);
+    if (!L.ok(i)){ K.shake(cards[i]); if (i) K.pop(links[i - 1]); }
+  };
+  /* майнинг: перебор nonce, пока хеш не начнётся с 00 */
+  V.mineAnim = async i => {
+    const c = cards[i], nb = c.querySelector('.n'), xb = c.querySelector('.x'), pk = h('span', {class:'pk9'}, '⛏️');
+    c.append(pk);
+    const swing = K.anim(pk, [{transform:'rotate(0)'}, {transform:'rotate(-40deg)'}, {transform:'rotate(0)'}], {duration:260, iterations:4});
+    const n = L.mine(i), t0 = performance.now();
+    await new Promise(res => {
+      const f = now => { const p = Math.min(1, (now - t0) / 900); nb.textContent = Math.round(n * p); xb.textContent = bch9(String(Math.random())).slice(0, 6); xb.className = 'x nz'; if (p < 1 && c.isConnected) requestAnimationFrame(f); else res(); };
+      requestAnimationFrame(f);
+    });
+    await swing; pk.remove();
+    V.paint(i); K.pop(c); K.burst(c, 8);
+    if (i){ links[i - 1].classList.remove('brk'); K.pop(links[i - 1]); }
+    return n;
+  };
+  V.all();
+  return V;
+}
+const BCPARTS = [{k:'data', i:'📝', b:'данные (транзакции)', ok:1}, {k:'time', i:'🕒', b:'временная метка', ok:1}, {k:'own', i:'#️⃣', b:'свой хеш', ok:1},
+  {k:'prev', i:'🔗', b:'хеш предыдущего блока', ok:1}, {k:'pass', i:'🔑', b:'пароль владельца'}, {k:'srv', i:'🏢', b:'адрес главного сервера'}, {k:'photo', i:'📷', b:'фото участников'}];
+const BCFLOW = ['создаётся транзакция', 'транзакция рассылается по узлам сети', 'узлы проверяют транзакцию', 'транзакции собираются в новый блок', 'блок добавляется в конец цепочки'];
+const BCADV = [
+  {q:'Главного сервера нет: копия всей цепочки хранится у каждого участника.', r:'децентрализация', sc:'copy'},
+  {q:'Любой участник может отследить все переводы в цепочке.', r:'полная прозрачность', sc:'eye'},
+  {q:'Хакер изменил свою копию цепочки — остальные участники её отклонили.', r:'надёжность', sc:'reject'},
+  {q:'Новый блок проверяют другие участники, пересчитывая хеш.', r:'компромисс (консенсус)', sc:'vote'},
+  {q:'Без номера кошелька нельзя узнать, кто отправил деньги.', r:'конфиденциальность', sc:'mask'},
+];
+const BCUSE = [{k:'coin', i:'🪙', b:'криптовалюты (Bitcoin)', ok:1}, {k:'vote', i:'🗳️', b:'онлайн-голосование', ok:1}, {k:'log', i:'🚚', b:'логистика', ok:1},
+  {k:'med', i:'🏥', b:'медицинские записи', ok:1}, {k:'own', i:'🏠', b:'защита права собственности', ok:1}, {k:'ins', i:'📄', b:'страховые полисы', ok:1},
+  {k:'paint', i:'🎨', b:'рисование в Paint'}, {k:'calc', i:'🧮', b:'калькулятор'}, {k:'mus', i:'🎵', b:'проигрывание музыки'}, {k:'clock', i:'⏰', b:'будильник'}];
+const BCNAME = [
+  {q:'block — «блок», chain — «…»?', r:'цепочка', o:['цепочка', 'сервер', 'ключ', 'сеть']},
+  {q:'Сеть, где все участники равны и обмениваются данными напрямую, без главного сервера, —', r:'одноранговая (P2P)', o:['одноранговая (P2P)', 'клиент-серверная', 'локальная (LAN)', 'кольцевая']},
+  {q:'Математические методы, которые держат данные в секрете и подтверждают личность, —', r:'криптография', o:['криптография', 'кодирование ASCII', 'архивация', 'сортировка']},
+  {q:'В какой сфере блокчейн применяют больше всего?', r:'в банковской сфере', o:['в банковской сфере', 'в сельском хозяйстве', 'в спорте', 'в кулинарии']},
+  {q:'Самая известная криптовалюта на блокчейне —', r:'Bitcoin', o:['Bitcoin', 'Python', 'Android', 'Wi-Fi']},
+];
+
+ENT.game('blockchain', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m9 kg-bc', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.adv = shuffle(BCADV.slice()); st.name = shuffle(BCNAME.slice());
+    const plan = ['tamper', 'parts', 'flow', 'fix', 'adv', 'use', 'name', 'adv'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({tamper, parts, flow, fix, adv, use, name})[kind](kind, next); },
+      () => g.finish({say:'Каждый блок хранит данные, временную метку, свой хеш и хеш предыдущего блока. Изменили блок — меняется его хеш, и вся цепочка после него «рвётся»: подделку видно сразу. Блок проверяют узлы P2P-сети, а добавляют только в конец цепочки. Плюсы: децентрализация, прозрачность, конфиденциальность, надёжность, консенсус.'}));
+  }
+  const fake = d => d.replace(/\d+/, m => m + '0');
+  /* ---------- подделка: какие блоки станут недействительными ---------- */
+  async function tamper(kind, done){
+    const L = ledger9(BCDATA), V = chainView9(L), k = K.rint(1, 2), hk = h('div', {class:'hk9'}, '😈');
+    F.ask.textContent = `Хакер подделывает перевод в блоке #${k}…`;
+    F.scene.append(hk, V.el);
+    await K.wait(500);
+    await chipFly(g.root, hk, V.cards[k], '✏️', {color:'transparent', pop:false});
+    const span = V.cards[k]._data, nd = fake(L.b[k].d);
+    await typeIn(span, nd, 45); L.b[k].d = nd;
+    span.parentNode.classList.add('ch'); K.pop(span.parentNode);
+    for (let i = k; i < L.b.length; i++) V.paint(i, true);
+    if (!g.alive()) return;
+    F.ask.innerHTML = 'Какие блоки станут <b>недействительными</b>? Отметьте и нажмите «Проверить».';
+    const good = V.cards.slice(k);
+    multiPick(g, st, F, V.cards.slice(1), good, async (ok, picked) => {
+      V.cards.forEach(c => c.classList.remove('ok', 'bad', 'miss'));
+      for (let i = k; i < L.b.length && g.alive(); i++){ await V.flick(i); await K.wait(250); }
+      V.cards.slice(1).forEach(c => { const p = picked.includes(c), gd = good.includes(c); if (p) c.classList.add(gd ? 'ok' : 'no'); else if (gd) c.classList.add('miss'); });
+      F.note.innerHTML = `Данные блока #${k} изменились — изменился и его <b>хеш</b>. Следующий блок хранит старый хеш предыдущего, поэтому «рвутся» все блоки после подделки. Подделку сразу видно!`;
+      K.after(g, st, ok, 'Верно!', `Недействительны блоки с #${k} до конца цепочки.`, done, 2800);
+    });
+    g.say('Блок хранит хеш предыдущего блока — как звено цепи.');
+  }
+  /* ---------- что хранит блок ---------- */
+  function parts(kind, done){
+    F.ask.innerHTML = 'Что хранит каждый блок цепочки? Отметьте <b>всё</b> и нажмите «Проверить».';
+    const pick = shuffle([...BCPARTS.filter(x => x.ok), ...K.sample(BCPARTS.filter(x => !x.ok), 2)]);
+    const T = tiles(pick);
+    const L = ledger9(BCDATA.slice(0, 2)), V = chainView9(L), blk = V.cards[1];
+    F.scene.append(T.el, h('div', {class:'pts9'}, blk));
+    const good = pick.filter(x => x.ok).map(x => T.T[x.k]);
+    multiPick(g, st, F, Object.values(T.T), good, async ok => {
+      for (const t of good){ await chipFly(g.root, t, blk, t.querySelector('i').textContent, {ms:420, pop:false, color:'transparent'}); K.pop(blk); }
+      pick.filter(x => !x.ok).forEach(x => T.T[x.k].classList.add('dim'));
+      F.note.innerHTML = 'Блок содержит <b>данные</b> (транзакции), <b>временную метку</b>, <b>свой хеш</b> и <b>хеш предыдущего блока</b>. Именно хеш предыдущего связывает блоки в цепочку.';
+      K.after(g, st, ok, 'Верно!', 'Зелёным отмечено, что хранит блок.', done, 2600);
+    });
+    g.say('Подумайте, что нужно, чтобы связать блоки в цепочку.');
+  }
+  /* ---------- P2P-сеть ---------- */
+  function p2p(box){
+    const P = [[50, 13], [86, 34], [74, 60], [26, 60], [14, 34]], net = h('div', {class:'p2p9'});
+    const S = K.s, sv = S('svg', {class:'ed9', viewBox:'0 0 100 100', preserveAspectRatio:'none'});
+    P.forEach((a, i) => P.forEach((b, j) => { if (j > i) sv.append(S('line', {x1:a[0], y1:a[1], x2:b[0], y2:b[1], 'vector-effect':'non-scaling-stroke'})); }));
+    net.append(sv);
+    const nodes = P.map(([x, y]) => { const n = h('span', {class:'nd9', style:`left:${x}%;top:${y}%`}, '💻'); net.append(n); return n; });
+    box.append(net);
+    const tag = (n, t, c = '') => { const e = h('span', {class:'tg9 ' + c, style:`left:${n.style.left};top:calc(${n.style.top} + 22px)`}, t); net.append(e); K.pop(e); return e; };
+    return {net, nodes, tag};
+  }
+  async function flow(kind, done){
+    const upto = K.rint(1, 5), N = p2p(F.scene), [a, ...rest] = N.nodes;
+    F.ask.textContent = 'Смотрите, как новая запись попадает в блокчейн…';
+    const mc = h('span', {class:'mc9'}, '🧱🔗🧱🔗🧱'); N.net.append(mc);
+    const cb = h('span', {class:'cb9'}, ''); N.net.append(cb);
+    const stage = async s => {
+      if (s === 1){ const t = N.tag(a, '📝 Арман → Дана: 5'); K.pop(a, 1.3); t.style.top = 'calc(13% + 24px)'; }
+      if (s === 2) await Promise.all(rest.map((n, i) => K.wait(i * 120).then(() => chipFly(g.root, a, n, '✉️', {ms:520, pop:false, color:'transparent'}))));
+      if (s === 3) for (const n of rest){ N.tag(n, '✓', 'g'); await K.wait(160); }
+      if (s === 4){ await Promise.all(N.nodes.map(n => chipFly(g.root, n, cb, '✉️', {ms:500, pop:false, color:'transparent'}))); cb.textContent = '🧱'; K.pop(cb, 1.4); }
+      if (s === 5){ await chipFly(g.root, cb, mc, '🧱', {ms:600, pop:false, color:'transparent'}); cb.textContent = ''; mc.textContent += '🔗🧱'; K.pop(mc); }
+    };
+    for (let s = 1; s <= upto && g.alive(); s++){ await stage(s); await K.wait(350); }
+    if (!g.alive()) return;
+    F.ask.textContent = 'Что сейчас произошло?';
+    const right = BCFLOW[upto - 1], opts = shuffle([right, ...K.sample(BCFLOW.filter(x => x !== right), 3)]);
+    const box = choose(g, st, opts, right, async ok => {
+      for (let s = upto + 1; s <= 5 && g.alive(); s++){ await stage(s); await K.wait(250); }
+      await chainShow(F.note, ['транзакция', 'рассылка по узлам', 'проверка', 'новый блок', 'в конец цепочки'], 240);
+      K.after(g, st, ok, 'Верно!', `Правильно: ${right}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Узлы одноранговой (P2P) сети работают напрямую, без главного сервера.');
+  }
+  /* ---------- починить цепочку майнингом ---------- */
+  async function fix(kind, done){
+    const L = ledger9(BCDATA), V = chainView9(L), k = K.rint(1, 2);
+    L.b[k].d = fake(L.b[k].d); V.cards[k]._data.textContent = L.b[k].d; V.cards[k]._data.parentNode.classList.add('ch');
+    V.all();
+    F.ask.textContent = `Запись в блоке #${k} изменили — цепочка порвалась. С какого блока нужно начать перемайнивать?`;
+    F.scene.append(V.el);
+    tapPick(g, st, V.cards, V.cards[k], async (ok, c) => {
+      c.classList.add(ok ? 'ok' : 'no'); if (!ok){ V.cards[k].classList.add('ok'); K.shake(c); }
+      let tot = 0;
+      for (let i = k; i < L.b.length && g.alive(); i++){ tot += await V.mineAnim(i); V.cards.forEach(x => { if (x !== V.cards[i]) V.paint(V.cards.indexOf(x)); }); await K.wait(200); }
+      F.note.innerHTML = `Пришлось перемайнить ${L.b.length - k} ${K.plural(L.b.length - k, ['блок', 'блока', 'блоков'])} и перебрать ${tot} вариантов nonce. В настоящей сети это нужно сделать быстрее всех остальных участников — поэтому подделать блокчейн почти невозможно.`;
+      K.after(g, st, ok, 'Верно!', `Начинать нужно с блока #${k} — первого испорченного.`, done, 3000);
+    });
+    g.say('Майнинг — подбор числа nonce, чтобы хеш начинался с «00».');
+  }
+  /* ---------- преимущества ---------- */
+  async function adv(kind, done){
+    const Q = st.adv.pop();
+    F.ask.textContent = 'Какое преимущество блокчейна здесь видно?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const N = p2p(F.scene);
+    if (Q.sc === 'copy') for (const n of N.nodes){ N.tag(n, '📒 копия'); await K.wait(150); }
+    else if (Q.sc === 'eye'){ N.nodes.forEach(n => N.tag(n, '📒')); await K.wait(200); for (const n of N.nodes.slice(1, 4)){ n.textContent = '👀'; K.pop(n); await K.wait(180); } }
+    else if (Q.sc === 'reject'){ N.nodes.forEach((n, i) => N.tag(n, i ? '📒 ✓' : '📒 ✏️', i ? 'g' : 'r')); N.nodes[0].textContent = '😈'; await K.wait(300); for (const n of N.nodes.slice(1)){ N.tag(n, '❌', 'r').style.top = `calc(${n.style.top} - 22px)`; await K.wait(150); } K.shake(N.nodes[0]); }
+    else if (Q.sc === 'vote'){ const cb = h('span', {class:'cb9'}, '🧱'); N.net.append(cb); K.pop(cb, 1.4); for (const n of N.nodes){ await chipFly(g.root, cb, n, '#️⃣', {ms:380, pop:false, color:'transparent'}); N.tag(n, '✓', 'g'); } }
+    else { N.nodes[0].textContent = '🎭'; K.pop(N.nodes[0], 1.3); N.tag(N.nodes[0], 'кошелёк 1A9f…'); await chipFly(g.root, N.nodes[0], N.nodes[2], '🪙', {ms:600, pop:false, color:'transparent'}); }
+    if (!g.alive()) return;
+    const names = ['децентрализация', 'полная прозрачность', 'надёжность', 'компромисс (консенсус)', 'конфиденциальность'];
+    const box = choose(g, st, shuffle([Q.r, ...K.sample(names.filter(x => x !== Q.r), 3)]), Q.r, ok => {
+      F.note.innerHTML = 'Преимущества блокчейна: <b>децентрализация</b>, <b>полная прозрачность</b>, <b>конфиденциальность</b>, <b>надёжность</b>, <b>компромисс</b> (консенсус): новые данные проверяют другие участники.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('У блокчейна нет главного сервера.');
+  }
+  /* ---------- где применяют ---------- */
+  function use(kind, done){
+    F.ask.innerHTML = 'Где применяют блокчейн? Отметьте <b>все</b> подходящие и нажмите «Проверить».';
+    const pick = shuffle([...K.sample(BCUSE.filter(x => x.ok), 4), ...K.sample(BCUSE.filter(x => !x.ok), 2)]);
+    const T = tiles(pick); F.scene.append(T.el);
+    const good = pick.filter(x => x.ok).map(x => T.T[x.k]);
+    multiPick(g, st, F, Object.values(T.T), good, ok => {
+      good.forEach((t, i) => K.wait(i * 120).then(() => { t.append(h('span', {class:'mk'}, '⛓️')); K.pop(t); }));
+      F.note.innerHTML = 'Больше всего блокчейн применяют в <b>банковской сфере</b>. А ещё: криптовалюты, контракты, покупки, страховые полисы, право собственности, личные данные, архивы, логистика, медицина, онлайн-голосование, интернет вещей, перепись.';
+      K.after(g, st, ok, 'Верно!', 'Метка ⛓️ — там, где блокчейн применяют.', done, 2600);
+    });
+    g.say('Блокчейн нужен там, где важны доверие и защита записей.');
+  }
+  /* ---------- названия и понятия ---------- */
+  function name(kind, done){
+    const Q = st.name.pop();
+    F.ask.textContent = Q.q;
+    const L = ledger9(BCDATA.slice(0, 3)), V = chainView9(L);
+    F.scene.append(V.el);
+    V.cards.forEach((c, i) => K.appear(c, i * 150));
+    const box = choose(g, st, shuffle(Q.o.slice()), Q.r, ok => {
+      V.links.forEach((l, i) => K.wait(i * 200).then(() => K.pop(l, 1.5)));
+      F.note.innerHTML = '<b>Блокчейн</b> (block — блок, chain — цепочка) — непрерывная цепочка блоков. Участники одноранговой (P2P) сети работают напрямую, данные защищает <b>криптография</b>.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Вспомните, откуда взялось слово «блокчейн».');
+  }
+  g.start();
+  /* ---------- песочница: свои данные и майнинг ---------- */
+  const sb = h('details', {class:'sb9'}, h('summary', {}, '⛓️ Песочница: измените данные блока и майните сами'));
+  g.root.append(sb);
+  sb.addEventListener('toggle', () => {
+    if (!sb.open || sb._ok) return; sb._ok = 1;
+    const L = ledger9(BCDATA), V = chainView9(L, {edit:true}), msg = h('div', {class:'msg9'});
+    const upd = () => {
+      V.all(); let bad = -1;
+      V.cards.forEach((c, i) => {
+        let b = c.querySelector('.mn9');
+        if (!L.ok(i)){ if (bad < 0) bad = i; if (!b){ b = h('button', {class:'btn mn9', type:'button'}, '⛏️ Майнить'); b.onclick = async () => { b.disabled = true; await V.mineAnim(i); b.remove(); upd(); }; c.append(b); } }
+        else if (b) b.remove();
+      });
+      msg.innerHTML = bad < 0 ? '<b style="color:var(--ok)">Вся цепочка валидна.</b> Измените сумму в блоке #1.' : `<b style="color:var(--bad)">Цепочка порвана с блока #${bad}.</b> Перемайните блоки по порядку.`;
+    };
+    V.cards.forEach((c, i) => c._data.addEventListener('input', () => { L.b[i].d = c._data.value; upd(); }));
+    sb.append(V.el, msg); upd();
+  });
+}});
+
 })();

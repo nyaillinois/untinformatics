@@ -760,4 +760,758 @@ ENT.game('phish', {mount(el, ctx){
   g.start();
 }});
 
+/* ===================== 8-2 Крепость данных: триада безопасности, шифрование, шифр Цезаря ===================== */
+K.css('kg-cz-css', `
+.kg-cz .scz8{position:relative;height:118px;max-width:420px;margin:0 auto 8px;border-radius:14px;background:linear-gradient(180deg,rgba(59,130,246,.08),rgba(124,58,237,.06));border:1px solid var(--line);overflow:hidden}
+.kg-cz .scz8 .e8{position:absolute;font-size:34px;line-height:1;transform:translate(-50%,-50%)}
+.kg-cz .scz8 .e8.sm{font-size:22px}
+.kg-cz .scz8 .lb8{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:1px 8px;border-radius:8px;background:#dc2626;color:#fff;font:800 12px/18px Arial,Helvetica,sans-serif;white-space:nowrap;opacity:0}
+.kg-cz .scz8 .pp8{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:250px;max-width:90%;padding:8px 10px;border-radius:8px;background:#fff;color:#111;box-shadow:0 4px 12px rgba(15,23,42,.18);font:14px/1.4 Arial,Helvetica,sans-serif;text-align:left}
+.kg-cz .scz8 .pp8 .v8{display:inline-block;padding:0 3px;border-radius:4px;font-weight:800;transition:background .3s,color .3s}
+.kg-cz .scz8 .pp8 .v8.bad{background:#fee2e2;color:#b91c1c}
+.kg-cz .scz8 .dim8{filter:grayscale(1) brightness(.6);transition:filter .5s}
+.kg-cz .tws8 .tile i svg{width:46px;height:62px;display:block}
+.kg-cz .tws8 .tile b{font-size:12.5px}
+.kg-cz .tw8 .bd{fill:#e2e8f0;stroke:#64748b;stroke-width:2}
+.kg-cz .tw8 .dr{fill:#64748b}
+.kg-cz .tw8 .crk{fill:none;stroke:#1e293b;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+.kg-cz .tw8 .fl{stroke:#64748b;stroke-width:2}
+.kg-cz .cw8{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:0 auto 4px}
+.kg-cz .whl8{width:270px;max-width:100%;display:block;flex:none;touch-action:manipulation}
+.kg-cz .whl8 .w-o{fill:var(--card);stroke:var(--line);stroke-width:2}
+.kg-cz .whl8 .w-i{fill:rgba(124,58,237,.12);stroke:#a78bfa;stroke-width:2}
+.kg-cz .whl8 .w-c{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.kg-cz .whl8 text{text-anchor:middle;font-family:Arial,Helvetica,sans-serif;font-weight:800}
+.kg-cz .whl8 .w-a{font-size:15px;fill:var(--ink)}
+.kg-cz .whl8 .w-b{font-size:14px;fill:#7c3aed}
+.kg-cz .whl8 .w-k{font-size:22px;fill:var(--ink)}
+.kg-cz .whl8 .w-t{font-size:10px;fill:var(--mut);font-weight:700}
+.kg-cz .whl8 .w-sp{stroke:#f59e0b;stroke-width:3;stroke-linecap:round}
+.kg-cz .whl8 .w-m1,.kg-cz .whl8 .w-m2{fill:rgba(245,158,11,.3);stroke:#f59e0b;stroke-width:2}
+.kg-cz .wd8{display:grid;gap:8px;justify-items:start;min-width:0}
+.kg-cz .wr8{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kg-cz .wl8{width:52px;font-size:12px;color:var(--mut);font-weight:700;text-align:right}
+.kg-cz .lts8{display:flex;gap:3px;flex-wrap:wrap}
+.kg-cz .lt8{display:inline-grid;place-items:center;width:26px;height:30px;border:2px solid var(--line);border-radius:7px;background:var(--card);font:800 17px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;transition:border-color .2s,background .2s}
+.kg-cz .lt8.on{border-color:#f59e0b;background:rgba(245,158,11,.18)}
+.kg-cz .lt8.c{color:#7c3aed}
+.kg-cz .kg-opt .mn8,.kg-cz .ask .mn8{font:800 1em "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;letter-spacing:1px}
+.kg-cz .cns8{width:250px;max-width:100%;margin:0 auto;padding:8px;border-radius:12px;background:#0f172a;color:#a7f3d0;font:700 14px/1.3 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;display:grid;gap:3px}
+.kg-cz .cns8 .ln{padding:3px 8px;border-radius:7px;border:2px solid transparent;transition:background .2s,border-color .2s}
+.kg-cz .cns8 .ln span{color:#64748b}
+.kg-cz .cns8 .ln[data-tap]{cursor:pointer;background:rgba(255,255,255,.05)}
+.kg-cz .cns8 .ln.ok{border-color:#22c55e;background:rgba(34,197,94,.2);color:#fff}
+.kg-cz .cns8 .ln.bad{border-color:#ef4444;background:rgba(239,68,68,.2)}
+.kg-cz .lock8{text-align:center;font-size:30px;line-height:1;margin-top:6px;min-height:30px}
+.kg-cz .sy8 .tile{padding:10px 6px}
+.kg-cz .sy8 .pth{display:flex;align-items:center;justify-content:center;gap:4px;font-size:22px;line-height:1;position:relative;width:100%}
+.kg-cz .sy8 .pth .bx{display:inline-block}
+.kg-cz .sy8 .ks{font-size:15px;line-height:1.2;margin-top:4px}
+.kg-cz .flw8{position:relative;height:96px;max-width:420px;margin:0 auto 8px;border-radius:14px;border:1px solid var(--line);background:var(--bg);overflow:hidden}
+.kg-cz .flw8 .ln8{position:absolute;left:18%;right:18%;top:50%;border-top:3px dashed var(--line)}
+.kg-cz .flw8 .e8{position:absolute;top:50%;font-size:30px;line-height:1;transform:translate(-50%,-50%)}
+.kg-cz .flw8 .pk8{position:absolute;top:50%;font-size:20px;line-height:1;transform:translate(-50%,-50%)}
+.kg-cz .flw8 .cap8{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;color:var(--mut);font-weight:700}
+.kg-cz details.mch8{max-width:560px;margin:14px auto 0;border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card)}
+.kg-cz details.mch8>summary{cursor:pointer;font-weight:800;padding:4px 0}
+.kg-cz .mch8 .cfg8{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+.kg-cz .mch8 input[type=text]{flex:1 1 180px;min-width:0;max-width:100%;font:700 16px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;text-transform:uppercase;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.kg-cz .mch8 input[type=range]{width:180px;max-width:100%}
+.kg-cz .mch8 .lts8{justify-content:center;margin-top:6px}
+@container (max-width:520px){
+  .kg-cz .tws8 .tile b{font-size:11px}
+  .kg-cz .tws8 .tile i svg{width:40px;height:54px}
+  .kg-cz .whl8{width:228px}
+  .kg-cz .wl8{width:40px;font-size:11px}
+  .kg-cz .lt8{width:23px;height:28px;font-size:15px}
+  .kg-cz .sy8 .pth{font-size:18px}
+}
+`);
+const RU8 = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', EN8 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const cz8 = (s, k, A) => Array.from(s).map(c => { const i = A.indexOf(c); return i < 0 ? c : A[((i + k) % A.length + A.length) % A.length]; }).join('');
+const CZW = {ru:['КОТ', 'КОД', 'ШИФР', 'БАЙТ', 'КЛЮЧ', 'СЕТЬ', 'ВИРУС', 'ЛОГИН', 'ТАЙНА', 'ЗАМОК', 'ФАЙЛ', 'САЙТ', 'ДИСК', 'ПОЧТА'],
+  en:['CAT', 'CODE', 'DATA', 'KEY', 'SAFE', 'LOCK', 'BYTE', 'HACK', 'MAIL', 'FILE']};
+/* события, которые бьют по одной из трёх башен */
+const TRI8 = [
+  {t:'avail', q:'Сайт школы не открывается: тысячи ботов одновременно шлют на него запросы (DDoS-атака).', s:'flood', fix:'🛡️ защита от DDoS'},
+  {t:'avail', q:'Сервер с электронным дневником сгорел — никто не может посмотреть оценки.', s:'break', b:'🖥️', x:'🔥', m:'дневник недоступен', fix:'🖥️ резервный сервер'},
+  {t:'avail', q:'В банке отключили электричество — банкомат не выдаёт деньги.', s:'break', b:'🏧', x:'⚡', m:'нет питания', fix:'🔋 ИБП'},
+  {t:'integ', q:'Хакер исправил в электронном журнале оценку «3» на «5».', s:'swap', d:'Журнал. Алгебра, Ерлан: ', a:'3', b:'5', fix:'🔐 права доступа'},
+  {t:'integ', q:'Письмо подменили по дороге: время встречи стало другим.', s:'swap', d:'Письмо: «Встреча в ', a:'15:00', b:'18:00', e:'»', fix:'✍️ ЭЦП и проверка'},
+  {t:'integ', q:'Вирус испортил файл с рефератом — вместо текста непонятные символы.', s:'swap', d:'Реферат: ', a:'Процессор — мозг ПК', b:'П#оц%сс@р — м*зг ?К', fix:'💾 резервная копия'},
+  {t:'conf', q:'Пароли пользователей сайта утекли в интернет.', s:'leak', src:'🗄️', it:'🔑', dst:'🌐', m:'пароли у всех', fix:'🔒 шифрование'},
+  {t:'conf', q:'Личные данные учеников (адреса, телефоны) выложили в соцсеть.', s:'leak', src:'📋', it:'📞', dst:'📢', m:'данные открыты всем', fix:'⚖️ закон о персональных данных'},
+  {t:'conf', q:'Посторонний прочитал чужую переписку через плечо.', s:'peek', fix:'🔑 пароль и блокировка экрана'},
+];
+const TWR8 = {avail:['Доступ\u00adность', '🕒', '#22c55e'], integ:['Целост\u00adность', '🧩', '#3b82f6'], conf:['Конфи\u00adден\u00adци\u00adаль\u00adность', '🤫', '#a855f7']};
+const TRIDEF8 = {avail:'<b>Доступность</b> — информацию можно получить в любое нужное время.', integ:'<b>Целостность</b> — информация хранится в неискажённом, неизменном виде.',
+  conf:'<b>Конфиденциальность</b> — информация недоступна посторонним.'};
+const TERM8 = [
+  {q:'Программа превратила письмо в непонятный набор символов.', r:'шифрование', a:'enc'},
+  {q:'Аружан ввела ключ и прочитала секретное письмо от подруги.', r:'расшифрование', a:'dec'},
+  {q:'Учёные без всякого ключа прочитали древнюю надпись на камне.', r:'дешифрование', a:'hack'},
+  {q:'Хакер, не зная ключа, разгадал перехваченную шифровку.', r:'дешифрование', a:'hack'},
+  {q:'Как называется наука о шифрах?', r:'криптография', a:'book'},
+];
+const TERMDEF8 = '<b>Шифрование</b> — открытый текст → закрытый. <b>Расшифрование</b> — обратно, с ключом. <b>Дешифрование</b> (криптоанализ) — раскрытие шифра без ключа. Наука о шифрах — <b>криптография</b>.';
+const SYM8 = [
+  {q:'Для шифрования и расшифрования нужен один и тот же ключ.', r:'sym'},
+  {q:'Шифр Цезаря — какой это вид шифрования?', r:'sym'},
+  {q:'Алгоритмы AES и DES — какое это шифрование?', r:'sym'},
+  {q:'Алгоритм RSA — какое это шифрование?', r:'asym'},
+  {q:'Открытым ключом шифруют, закрытым — расшифровывают.', r:'asym'},
+  {q:'Шифрование с открытым ключом — это…', r:'asym'},
+];
+const INTEG8 = [
+  {q:'Оператор по ошибке ввёл в базу неправильный номер телефона.', r:'статической', a:'edit'},
+  {q:'В сохранённом документе злоумышленник изменил сумму.', r:'статической', a:'edit'},
+  {q:'Один и тот же платёж отправили в банк дважды.', r:'динамической', a:'dup'},
+  {q:'В поток сообщений вставили лишнее, поддельное сообщение.', r:'динамической', a:'ins'},
+  {q:'Сообщение перехватили по дороге и украли.', r:'динамической', a:'steal'},
+];
+const PROT8 = [
+  {q:'Жёсткий диск со всеми фотографиями сломался. Что спасло бы фото?', r:'резервное копирование', o:['антивирус', 'брандмауэр', 'шифр Цезаря'], sc:['💽', '💥', '🖼️'], fix:'💾'},
+  {q:'Отключили свет — и несохранённый проект пропал. Что защитило бы от этого?', r:'источник бесперебойного питания', o:['антивирус', 'резервное копирование на флешку', 'брандмауэр'], sc:['💡', '⚡', '🖥️'], fix:'🔋'},
+  {q:'Младший брат удалил папку с документами родителей. Что помешало бы ему?', r:'разграничение прав доступа', o:['ИБП', 'брандмауэр', 'шифр Цезаря'], sc:['🧒', '🗑️', '📁'], fix:'🔐'},
+  {q:'С чужой флешки на компьютер попала вредоносная программа. Что её остановит?', r:'антивирус', o:['ИБП', 'резервное копирование', 'права доступа'], sc:['💾', '🦠', '🖥️'], fix:'🛡️'},
+  {q:'Кто-то из интернета пытается подключиться к школьному компьютеру. Что его не пустит?', r:'брандмауэр', o:['ИБП', 'резервное копирование', 'шифр Цезаря'], sc:['🌐', '🕵️', '🖥️'], fix:'🧱'},
+  {q:'Компания выложила данные клиентов без их согласия. Какой закон РК она нарушила?', r:'«О персональных данных и их защите»', o:['«О дорожном движении»', '«Об образовании»', '«О рекламе»'], sc:['🏢', '📋', '🌐'], fix:'⚖️'},
+];
+function tower8(k){
+  const s = K.s('svg', {class:'tw8', viewBox:'0 0 60 80'});
+  s.append(K.s('line', {class:'fl', x1:30, y1:12, x2:30, y2:2}), K.s('path', {d:'M30 2 l14 4 l-14 4z', fill:TWR8[k][2]}),
+    K.s('path', {class:'bd', d:'M8 22 h7 v-8 h8 v8 h14 v-8 h8 v8 h7 v56 h-44z'}), K.s('path', {class:'dr', d:'M23 78 v-13 a7 7 0 0 1 14 0 v13z'}),
+    K.s('text', {x:30, y:47, 'text-anchor':'middle', style:'font-size:17px'}, TWR8[k][1]), K.s('polyline', {class:'crk', points:'31,22 25,34 34,42 26,54 33,64'}));
+  return s;
+}
+/* колесо Цезаря: внешнее кольцо — открытый алфавит, внутреннее (фиолетовое) — алфавит шифра, повёрнутый на k */
+function wheel8(A){
+  const n = A.length, C = 150, R1 = 128, R2 = 97, stp = 360 / n;
+  const svg = K.s('svg', {class:'whl8', viewBox:'0 0 300 300', role:'img', 'aria-label':'Колесо шифра Цезаря'});
+  svg.append(K.s('circle', {cx:C, cy:C, r:146, class:'w-o'}), K.s('circle', {cx:C, cy:C, r:113, class:'w-i'}), K.s('circle', {cx:C, cy:C, r:80, class:'w-c'}));
+  const hl = K.s('g'); svg.append(hl);
+  const pos = (r, deg) => { const a = deg * Math.PI / 180; return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+  const put = (t, r, deg) => { const [x, y] = pos(r, deg); t.setAttribute('x', x.toFixed(1)); t.setAttribute('y', (y + 5).toFixed(1)); };
+  const outer = Array.from(A).map((c, i) => { const t = K.s('text', {class:'w-a'}, c); put(t, R1, i * stp); svg.append(t); return t; });
+  const inner = Array.from(A).map(c => { const t = K.s('text', {class:'w-b'}, c); svg.append(t); return t; });
+  const lab = K.s('text', {class:'w-k', x:C, y:C + 4}, 'k = 0');
+  svg.append(lab, K.s('text', {class:'w-t', x:C, y:C + 24}, 'сдвиг'));
+  let rot = 0;
+  const draw = () => inner.forEach((t, j) => put(t, R2, j * stp + rot));
+  draw();
+  const W = {el:svg, k:0, n, A};
+  W.set = (k, ms = 650) => new Promise(res => {
+    const from = rot, to = -k * stp; W.k = k; lab.textContent = 'k = ' + k;
+    if (K.calm() || !ms){ rot = to; draw(); res(); return; }
+    const t0 = performance.now();
+    const f = now => {
+      if (!svg.isConnected){ res(); return; }
+      const p = Math.min(1, (now - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      rot = from + (to - from) * e; draw();
+      if (p < 1) requestAnimationFrame(f); else res();
+    };
+    requestAnimationFrame(f);
+  });
+  /* подсветить пару: открытая буква i и буква шифра под ней */
+  W.mark = i => {
+    hl.replaceChildren();
+    if (i == null) return [];
+    const a = i * stp, [x1, y1] = pos(78, a), [x2, y2] = pos(145, a), [ax, ay] = pos(R1, a), [bx, by] = pos(R2, a);
+    hl.append(K.s('line', {class:'w-sp', x1, y1, x2, y2}), K.s('circle', {class:'w-m1', cx:ax, cy:ay, r:13}), K.s('circle', {class:'w-m2', cx:bx, cy:by, r:12}));
+    return [outer[i], inner[((i + W.k) % n + n) % n]];
+  };
+  return W;
+}
+const ltRow8 = (s, cls = '') => h('span', {class:'lts8'}, ...Array.from(s).map(c => h('span', {class:'lt8 ' + cls}, c)));
+
+ENT.game('caesar', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m8 kg-cz', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.tri = shuffle(TRI8.slice()); st.term = shuffle(TERM8.slice()); st.sym = shuffle(SYM8.slice()); st.integ = shuffle(INTEG8.slice()); st.prot = shuffle(PROT8.slice());
+    st.ru = shuffle(CZW.ru.slice()); st.en = shuffle(CZW.en.slice());
+    const plan = ['triad', K.pick(['enc', 'dec']), 'hack', 'terms', 'triad', 'sym', K.pick(['integ', 'key']), 'protect'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({triad, enc:cipher, dec:cipher, key:cipher, hack, terms, sym, integ, protect})[kind](kind, next); },
+      () => g.finish({say:'Триада безопасности: доступность, целостность, конфиденциальность. Шифрование превращает текст в закрытый, расшифрование — обратно с ключом, дешифрование — без ключа. Шифр Цезаря — симметричный: один ключ k, всего 32 варианта для русского алфавита, поэтому его легко взломать перебором.'}));
+  }
+  const word = ru => (ru ? st.ru : st.en).pop() || (ru ? 'КОД' : 'KEY');
+  /* ---------- сценка: что случилось ---------- */
+  async function scene(box, E){
+    const sc = h('div', {class:'scz8'}); box.append(sc);
+    const put = (t, x, y, cls = '') => { const e = h('span', {class:'e8 ' + cls, style:`left:${x}%;top:${y}%`}, t); sc.append(e); return e; };
+    const label = async t => { const l = h('span', {class:'lb8'}, t); sc.append(l); await K.anim(l, [{opacity:0, transform:'translate(-50%,8px)'}, {opacity:1, transform:'translate(-50%,0)'}], {duration:300, fill:'forwards'}); };
+    if (E.s === 'flood'){
+      const srv = put('🖥️', 80, 45), bots = [15, 30, 45].map((y, i) => put('🤖', 12, y + 8 * i, 'sm'));
+      for (let r = 0; r < 3 && sc.isConnected; r++){
+        await Promise.all(bots.map((b, i) => K.wait(i * 90).then(() => chipFly(g.root, b, srv, '📨', {ms:420, arc:10, pop:false}))));
+        K.shake(srv);
+      }
+      srv.classList.add('dim8'); await label('503: сервер перегружен');
+    } else if (E.s === 'break'){
+      const o = put(E.b, 50, 45); await K.wait(300);
+      const x = put(E.x, 64, 30); await K.anim(x, [{transform:'translate(-50%,-50%) scale(0)'}, {transform:'translate(-50%,-50%) scale(1.3)'}, {transform:'translate(-50%,-50%) scale(1)'}], 420);
+      o.classList.add('dim8'); K.shake(o); await label(E.m);
+    } else if (E.s === 'swap'){
+      const v = h('span', {class:'v8'}, E.a);
+      sc.append(h('div', {class:'pp8'}, E.d, v, E.e || ''));
+      await K.wait(500);
+      const hk = put('😈', 88, 28, 'sm'); await K.anim(hk, [{transform:'translate(-50%,-50%) translateX(30px)', opacity:0}, {transform:'translate(-50%,-50%)', opacity:1}], 320);
+      for (let i = 0; i < 6; i++){ v.textContent = i % 2 ? E.a : E.b; await K.wait(70); }
+      v.textContent = E.b; v.classList.add('bad'); K.pop(v);
+    } else if (E.s === 'leak'){
+      const a = put(E.src, 18, 45), b = put(E.dst, 82, 45);
+      for (let i = 0; i < 3 && sc.isConnected; i++) await chipFly(g.root, a, b, E.it, {ms:420, arc:30, pop:false, color:'transparent'});
+      K.pop(b); await label(E.m);
+    } else if (E.s === 'peek'){
+      sc.append(h('div', {class:'pp8', style:'width:180px'}, '💬 «Мой пароль от почты…»'));
+      const e = put('👀', 90, 30);
+      await K.anim(e, [{transform:'translate(-50%,-50%) translateX(40px)'}, {transform:'translate(-50%,-50%)'}], 500);
+      await label('чужие глаза');
+    }
+    return sc;
+  }
+  /* ---------- триада: какая башня пострадала ---------- */
+  async function triad(kind, done){
+    const E = st.tri.pop();
+    F.ask.textContent = 'Что случилось с крепостью данных?';
+    F.scene.append(h('div', {class:'exm'}, E.q));
+    await scene(F.scene, E);
+    if (!g.alive()) return;
+    F.ask.textContent = 'Какое свойство информации нарушено? Нажмите на башню.';
+    const T = tiles(Object.keys(TWR8).map(k => ({k, i:tower8(k), b:TWR8[k][0]})), 'm3 tws8');
+    F.area.append(T.el);
+    tapPick(g, st, Object.values(T.T), T.T[E.t], async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ T.T[E.t].classList.add('ok'); K.shake(el); }
+      const tw = T.T[E.t], crk = tw.querySelector('.crk');
+      await K.anim(crk, [{strokeDashoffset:60}, {strokeDashoffset:0}], {duration:450, fill:'forwards'});
+      K.shake(tw);
+      F.note.innerHTML = TRIDEF8[E.t];
+      await K.wait(500);
+      const fx = h('span', {class:'chip7'}, E.fix); F.go.append(fx); K.appear(fx);
+      await K.wait(350);
+      await chipFly(g.root, fx, tw, E.fix.split(' ')[0], {color:'#16a34a', pop:false});
+      fx.remove();
+      K.anim(crk, [{opacity:1}, {opacity:0}], {duration:400, fill:'forwards'}); K.pop(tw); K.burst(tw, 10);
+      K.after(g, st, ok, 'Верно!', `Здесь нарушена ${TWR8[E.t][0].replace(/\u00ad/g, '').toLowerCase()}.`, done, 2300);
+    });
+    g.say('Три башни крепости — три свойства информации.');
+  }
+  /* ---------- шифр Цезаря: зашифровать, расшифровать, найти ключ ---------- */
+  function cipher(kind, done){
+    const ru = kind === 'key' ? true : Math.random() < .7, A = ru ? RU8 : EN8, n = A.length;
+    const w = word(ru), k = K.rint(1, ru ? 6 : 5), c = cz8(w, k, A);
+    const W = wheel8(A);
+    const src = ltRow8(kind === 'dec' ? c : w, kind === 'dec' ? 'c' : ''), out = ltRow8(kind === 'key' ? c : '·'.repeat(w.length), kind === 'dec' ? '' : 'c');
+    const rows = h('div', {class:'wd8'}, h('div', {class:'wr8'}, h('span', {class:'wl8'}, kind === 'dec' ? 'шифр' : 'слово'), src), h('div', {class:'wr8'}, h('span', {class:'wl8'}, kind === 'dec' ? 'слово' : 'шифр'), out));
+    F.scene.append(h('div', {class:'cw8'}, W.el, rows));
+    const mn = s => `<span class="mn8">${s}</span>`;
+    let right, opts;
+    if (kind === 'enc'){
+      F.ask.innerHTML = `Зашифруйте слово ${mn(w)} шифром Цезаря с ключом <b>k = ${k}</b>.`;
+      right = c; opts = fill4(c, [cz8(w, -k, A), cz8(w, k + 1, A), cz8(w, k - 1 || k + 2, A)], () => cz8(w, K.rint(1, n - 1), A));
+    } else if (kind === 'dec'){
+      F.ask.innerHTML = `Расшифруйте ${mn(c)}, ключ <b>k = ${k}</b>: сдвигайте назад.`;
+      right = w; opts = fill4(w, [cz8(c, k, A), cz8(c, -k - 1, A), cz8(c, -k + 1, A)], () => cz8(c, -K.rint(1, n - 1), A));
+    } else {
+      F.ask.innerHTML = `${mn(w)} → ${mn(c)}. Какой ключ k у этого шифра?`;
+      right = String(k); opts = fill4(k, [n - k, k + 1, k - 1 || k + 2]);
+    }
+    if (kind !== 'key') W.set(k, 900);
+    const box = choose(g, st, opts, right, async ok => {
+      if (kind === 'key') await W.set(k, 900);
+      const tl = [...out.children], sl = [...src.children];
+      for (let p = 0; p < tl.length && g.alive(); p++){
+        const ch = (kind === 'dec' ? c : w)[p], idx = A.indexOf(ch);
+        const i = kind === 'dec' ? ((idx - k) % n + n) % n : idx;
+        const [o, inn] = W.mark(i);
+        sl[p].classList.add('on');
+        await K.wait(260);
+        const res = kind === 'dec' ? A[i] : c[p];
+        if (kind === 'key') K.pop(tl[p]);
+        else { await chipFly(g.root, kind === 'dec' ? o : inn, tl[p], res, {ms:380, arc:16, pop:false, color:kind === 'dec' ? '#0f766e' : '#7c3aed'}); tl[p].textContent = res; K.pop(tl[p]); }
+        sl[p].classList.remove('on');
+      }
+      W.mark(null);
+      F.note.innerHTML = kind === 'dec' ? `Каждую букву шифра сдвигаем на ${k} <b>назад</b> по алфавиту (по кругу).`
+        : kind === 'enc' ? `Каждая буква заменяется буквой, стоящей на ${k} ${K.plural(k, ['позицию', 'позиции', 'позиций'])} <b>дальше</b> по алфавиту, по кругу: после ${A[n - 1]} снова ${A[0]}.`
+        : `${w[0]} → ${c[0]}: буква сдвинулась на <b>${k}</b> ${K.plural(k, ['позицию', 'позиции', 'позиций'])}. Это и есть ключ.`;
+      K.after(g, st, ok, 'Верно!', `Правильно: ${right}.`, done, 2200);
+    });
+    F.area.append(box);
+    g.say(kind === 'key' ? 'Сравните первую букву слова и шифра.' : 'Фиолетовое кольцо — алфавит шифра. Ищите букву на внешнем кольце.');
+  }
+  /* ---------- взлом перебором ---------- */
+  async function hack(kind, done){
+    const w = word(true), k = K.rint(2, 7), c = cz8(w, k, RU8);
+    F.ask.innerHTML = `Перехвачена шифровка <span class="mn8">${c}</span>. Ключ неизвестен — переберём ключи!`;
+    const W = wheel8(RU8), cns = h('div', {class:'cns8'}), lock = h('div', {class:'lock8'}, '🔒');
+    F.scene.append(h('div', {class:'cw8'}, W.el, h('div', {}, cns, lock)));
+    const lines = [];
+    for (let t = 1; t <= 8 && g.alive(); t++){
+      W.set(t, 260);
+      const ln = h('div', {class:'ln'}, h('span', {}, `k=${t}: `), cz8(c, -t, RU8));
+      cns.append(ln); lines.push(ln); K.appear(ln);
+      await K.wait(300);
+    }
+    if (!g.alive()) return;
+    F.ask.textContent = 'Нажмите на строку, где получилось настоящее слово.';
+    tapPick(g, st, lines, lines[k - 1], async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ lines[k - 1].classList.add('ok'); K.shake(el); }
+      await W.set(k, 500);
+      lock.textContent = '🔓'; K.pop(lock, 1.4); K.burst(lock, 12);
+      F.note.innerHTML = `Ключ <b>${k}</b>, слово «${w}». В русском алфавите 33 буквы — всего 32 полезных ключа, компьютер переберёт их мгновенно. Раскрытие шифра без ключа — <b>дешифрование</b> (криптоанализ).`;
+      K.after(g, st, ok, 'Шифр взломан!', `Слово — ${w}.`, done, 2600);
+    });
+    g.say('Перебор: пробуем все ключи подряд.');
+  }
+  /* ---------- шифрование, расшифрование, дешифрование ---------- */
+  async function terms(kind, done){
+    const Q = st.term.pop();
+    F.ask.textContent = 'Как называется то, что происходит?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const sc = h('div', {class:'scz8', style:'height:96px'}), txt = h('span', {class:'v8'}), who = h('span', {class:'e8 sm', style:'left:12%;top:50%'});
+    sc.append(h('div', {class:'pp8', style:'width:200px;text-align:center;font:800 18px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none'}, txt), who);
+    F.scene.append(sc);
+    const plain = 'ВСТРЕЧА В 5', enc = cz8(plain, 3, RU8);
+    const roll = async (a, b) => { for (let i = 0; i <= a.length && sc.isConnected; i++){ txt.textContent = b.slice(0, i) + a.slice(i); await K.wait(70); } };
+    if (Q.a === 'enc'){ txt.textContent = plain; who.textContent = '⚙️'; await K.wait(300); await roll(plain, enc); }
+    else if (Q.a === 'dec'){ txt.textContent = enc; who.textContent = '🔑'; await K.wait(300); await roll(enc, plain); }
+    else if (Q.a === 'hack'){ txt.textContent = enc; who.textContent = '🕵️'; await K.wait(300); for (let i = 0; i < 3; i++){ txt.textContent = cz8(enc, -K.rint(4, 20), RU8); await K.wait(160); } txt.textContent = plain; K.pop(txt); }
+    else { txt.textContent = '📚 κρυπτός + γράφω'; who.textContent = '🎓'; K.pop(txt); }
+    if (!g.alive()) return;
+    const box = choose(g, st, shuffle(['шифрование', 'расшифрование', 'дешифрование', 'криптография']), Q.r, ok => {
+      F.note.innerHTML = TERMDEF8;
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Расшифровывают с ключом, дешифруют — без ключа.');
+  }
+  /* ---------- симметричное или асимметричное ---------- */
+  function sym(kind, done){
+    const Q = st.sym.pop();
+    F.ask.innerHTML = `${Q.q} Нажмите на нужную схему.`;
+    const mk = (k, keys, b) => ({k, b, i:h('span', {class:'pth'}, h('span', {}, '👩'), h('span', {class:'bx'}, '📦'), h('span', {}, '👨')), s:keys});
+    const T = tiles([mk('sym', '🔑 = 🔑 один ключ', 'Сим\u00adмет\u00adрич\u00adное'), mk('asym', '🗝️ открытый + 🔑 закрытый', 'Асим\u00adмет\u00adрич\u00adное')], 't2 sy8');
+    Object.values(T.T).forEach(t => t.querySelector('small').classList.add('ks'));
+    F.scene.append(T.el);
+    tapPick(g, st, Object.values(T.T), T.T[Q.r], async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ T.T[Q.r].classList.add('ok'); K.shake(el); }
+      const t = T.T[Q.r], bx = t.querySelector('.bx'), man = bx.nextElementSibling, dx = man.getBoundingClientRect().left - bx.getBoundingClientRect().right - 2;
+      bx.textContent = '🔒';
+      await K.anim(bx, [{transform:'translateX(0)'}, {transform:`translateX(${dx}px)`}], {duration:700, easing:'ease-in-out', fill:'forwards'});
+      bx.textContent = '🔓'; K.pop(bx, 1.4);
+      F.note.innerHTML = Q.r === 'sym' ? '<b>Симметричное</b> шифрование: один и тот же ключ шифрует и расшифровывает. Примеры: AES, DES, шифр Цезаря.'
+        : '<b>Асимметричное</b> (с открытым ключом): пара ключей — открытым шифруют, закрытым расшифровывают. Пример: RSA.';
+      K.after(g, st, ok, 'Верно!', `Это ${Q.r === 'sym' ? 'симметричное' : 'асимметричное'} шифрование.`, done, 2400);
+    });
+    g.say('Один ключ на двоих — или пара разных ключей?');
+  }
+  /* ---------- угрозы целостности ---------- */
+  async function integ(kind, done){
+    const Q = st.integ.pop();
+    F.ask.textContent = 'Это угроза статической или динамической целостности?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const fl = h('div', {class:'flw8'}, h('div', {class:'ln8'}));
+    const a = h('span', {class:'e8', style:'left:12%'}, Q.a === 'edit' ? '🗄️' : '🖥️'), b = h('span', {class:'e8', style:'left:88%'}, Q.a === 'edit' ? '' : '🏦');
+    const cap = h('div', {class:'cap8'}, Q.a === 'edit' ? 'данные хранятся' : 'данные передаются');
+    fl.append(a, b, cap); F.scene.append(fl);
+    const pk = (t, x) => { const e = h('span', {class:'pk8', style:`left:${x}%`}, t); fl.append(e); return e; };
+    if (Q.a === 'edit'){
+      a.style.left = '50%'; const d = pk('📄', 64); await K.wait(400);
+      const pen = pk('✏️', 80); await K.anim(pen, [{transform:'translate(-50%,-50%)'}, {transform:'translate(-120%,-80%)'}, {transform:'translate(-50%,-50%)'}], 600);
+      d.textContent = '📝'; K.shake(d);
+    } else {
+      const go = async (t, mark) => { const e = pk(t, 12); if (mark) e.style.filter = 'hue-rotate(140deg)';
+        await K.anim(e, [{left:'12%'}, {left:'88%'}], {duration:900, easing:'linear', fill:'forwards'}); return e; };
+      if (Q.a === 'dup'){ go('💸'); await K.wait(350); await go('💸', true); K.pop(b); }
+      else if (Q.a === 'ins'){ go('📨'); await K.wait(300); const x = pk('😈', 50); K.pop(x); await go('📨', true); x.remove(); }
+      else { const e = pk('📨', 12); await K.anim(e, [{left:'12%'}, {left:'50%'}], {duration:500, fill:'forwards'}); const x = pk('🦹', 50); await K.anim(x, [{transform:'translate(-50%,-50%)'}, {transform:'translate(-50%,-260%)'}], {duration:500, fill:'forwards'}); e.remove(); }
+    }
+    if (!g.alive()) return;
+    const box = choose(g, st, ['статической', 'динамической'], Q.r, ok => {
+      F.note.innerHTML = 'Статической целостности угрожают <b>ввод неправильной</b> и <b>изменение</b> информации. Динамической — <b>повтор</b> (дублирование), <b>введение лишней</b> информации и <b>кража</b>.';
+      K.after(g, st, ok, 'Верно!', `Это угроза ${Q.r} целостности.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Целостность бывает статической и динамической.');
+  }
+  /* ---------- меры защиты ---------- */
+  async function protect(kind, done){
+    const Q = st.prot.pop();
+    F.ask.textContent = Q.q;
+    const sc = h('div', {class:'scz8', style:'height:90px'});
+    const es = Q.sc.map((t, i) => { const e = h('span', {class:'e8', style:`left:${22 + i * 28}%;top:50%`}, t); sc.append(e); return e; });
+    F.scene.append(sc);
+    await K.wait(200); K.pop(es[1], 1.4); K.shake(es[2]);
+    if (!g.alive()) return;
+    const box = choose(g, st, shuffle([Q.r, ...Q.o]), Q.r, async ok => {
+      const s = h('span', {class:'e8', style:'left:50%;top:50%'}, Q.fix); sc.append(s);
+      await K.anim(s, [{transform:'translate(-50%,-50%) scale(3)', opacity:0}, {transform:'translate(-50%,-50%) scale(1.2)', opacity:1}], {duration:420, fill:'forwards'});
+      es[1].style.opacity = .25; K.pop(es[2]); K.burst(s, 10);
+      F.note.innerHTML = 'Меры защиты: <b>резервное копирование</b> — от потери данных, <b>ИБП</b> — от сбоев электросети, <b>права доступа</b> и пароли, <b>антивирус</b>, <b>брандмауэр</b>, а также законы РК «Об информатизации» и «О персональных данных и их защите».';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Подберите защиту к беде.');
+  }
+  g.start();
+  /* ---------- свободный режим: шифровальная машина ---------- */
+  const mch = h('details', {class:'mch8'}, h('summary', {}, '🛠️ Шифровальная машина Цезаря — попробуйте сами'));
+  g.root.append(mch);
+  mch.addEventListener('toggle', () => {
+    if (!mch.open || mch._ok) return; mch._ok = 1;
+    let A = RU8, W = wheel8(A);
+    const inp = h('input', {type:'text', value:'ИНФОРМАТИКА', maxlength:24, 'aria-label':'Текст для шифрования'});
+    const rng = h('input', {type:'range', min:0, max:32, value:3, 'aria-label':'Ключ'});
+    const out = h('div'), wb = h('div', {class:'cw8'}, W.el);
+    const lang = h('button', {class:'btn', type:'button'}, 'English');
+    const upd = (ms = 250) => { const k = +rng.value, s = inp.value.toUpperCase(); W.set(k, ms); out.replaceChildren(ltRow8(cz8(s, k, A) || '·', 'c')); };
+    lang.onclick = () => { const en = A === RU8; A = en ? EN8 : RU8; lang.textContent = en ? 'Русский' : 'English'; inp.value = en ? 'HELLO' : 'ИНФОРМАТИКА'; rng.max = A.length - 1;
+      if (+rng.value > A.length - 1) rng.value = 3; W = wheel8(A); wb.replaceChildren(W.el); upd(0); };
+    inp.addEventListener('input', () => upd(0)); rng.addEventListener('input', () => upd());
+    mch.append(h('div', {class:'cfg8'}, inp, lang), h('div', {class:'cfg8'}, h('span', {class:'small'}, 'ключ k'), rng), wb, out);
+    upd(0);
+  });
+}});
+
+/* ===================== 8-3 Пропуск в систему: шаги входа, методы идентификации, надёжный пароль ===================== */
+K.css('kg-pw-css', `
+.kg-pw .mt8{display:flex;justify-content:center;align-items:center;gap:14px;min-height:150px;margin:0 auto 8px}
+.kg-pw .ph8{position:relative;width:132px;height:176px;border-radius:22px;border:4px solid #334155;background:#f8fafc;color:#111;box-shadow:0 6px 16px rgba(15,23,42,.2);overflow:hidden;flex:none}
+.kg-pw .ph8:before{content:'';position:absolute;left:50%;top:5px;width:34px;height:5px;margin-left:-17px;border-radius:3px;background:#cbd5e1}
+.kg-pw .scr8{position:absolute;inset:14px 8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:13px/1.3 Arial,Helvetica,sans-serif;text-align:center}
+.kg-pw .big8{font-size:38px;line-height:1}
+.kg-pw .scan8{position:absolute;left:0;right:0;height:4px;background:#22c55e;box-shadow:0 0 10px #22c55e;top:0;opacity:0}
+.kg-pw .fld8{width:100%;padding:4px 6px;border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;text-align:left;min-height:24px;font:700 12.5px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;overflow:hidden;white-space:nowrap}
+.kg-pw .fld8 small{display:block;font:10px Arial,Helvetica,sans-serif;color:#64748b}
+.kg-pw .nt8{position:absolute;left:6px;right:6px;top:-60px;padding:6px;border-radius:10px;background:#1e293b;color:#fff;font-size:11.5px;text-align:left}
+.kg-pw .bub8{padding:6px 8px;border-radius:10px;background:#e0e7ff;color:#1e1b4b;font-size:12px}
+.kg-pw .pin8{display:flex;gap:4px;justify-content:center}
+.kg-pw .pin8 span{width:20px;height:26px;border:1.5px solid #94a3b8;border-radius:6px;display:grid;place-items:center;font:800 15px Arial,Helvetica,sans-serif;background:#fff}
+.kg-pw .dots8{width:108px;height:108px}
+.kg-pw .dots8 circle{fill:#94a3b8}
+.kg-pw .dots8 polyline{fill:none;stroke:#7c3aed;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.kg-pw .gate8{position:relative;display:flex;align-items:center;gap:16px;font-size:40px;line-height:1}
+.kg-pw .gate8 .rd8{width:30px;height:40px;border-radius:6px;background:#334155;display:grid;place-items:center;font-size:12px;color:#94a3b8}
+.kg-pw .lg8{width:250px;max-width:100%;padding:10px;border-radius:12px;background:#fff;color:#111;box-shadow:0 6px 16px rgba(15,23,42,.18);display:grid;gap:6px;font:13px/1.35 Arial,Helvetica,sans-serif;text-align:left}
+.kg-pw .lg8 h4{margin:0;font-size:14px;text-align:center}
+.kg-pw .lg8 .btn8{justify-self:center;padding:4px 12px;border-radius:9px;background:#7c3aed;color:#fff;font-weight:800;font-size:12.5px}
+.kg-pw .lg8 .rt8{display:flex;justify-content:space-between;gap:6px;padding:3px 6px;border-radius:6px;background:#f1f5f9}
+.kg-pw .lg8 .ok8{color:#15803d;font-weight:800}
+.kg-pw .lg8 .no8{color:#b91c1c;font-weight:800}
+.kg-pw .srv8{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:13px;min-height:22px}
+.kg-pw .zone8 .tile{min-height:92px}
+.kg-pw .itm8{display:flex;justify-content:center;margin:0 auto 10px}
+.kg-pw .itm8 .tile{width:170px}
+.kg-pw .odo8{display:flex;justify-content:center;gap:4px;margin:4px auto 8px}
+.kg-pw .odo8 span{width:30px;height:40px;border-radius:7px;background:#0f172a;color:#a7f3d0;display:grid;place-items:center;font:800 20px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-pw .cnt8{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.kg-pw .cnt8 b{color:#7c3aed;font-size:18px}
+.kg-pw .frm8{text-align:center;font:800 17px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;min-height:24px;margin-bottom:4px}
+.kg-pw .rc8 .tile{gap:6px;padding:10px 6px}
+.kg-pw .rc8 .pwv{font:800 14px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;overflow-wrap:anywhere;color:var(--ink)}
+.kg-pw .rc8 .tile small{width:100%}
+.kg-pw .rc8 .trk{display:block;width:100%;height:10px;border-radius:5px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.kg-pw .rc8 .trk i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.kg-pw .rc8 .tm{font-size:12.5px;font-weight:800;min-height:17px}
+.kg-pw .rc8 .lk{font-size:24px;line-height:1}
+.kg-pw .lab8{max-width:420px;margin:0 auto;display:grid;gap:8px}
+.kg-pw .lab8 input{width:100%;font:700 16px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;padding:9px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.kg-pw .meter8{position:relative;height:44px;margin:0 6px}
+.kg-pw .meter8 .ax{position:absolute;left:0;right:0;top:30px;height:6px;border-radius:3px;background:linear-gradient(90deg,#ef4444,#f59e0b 35%,#22c55e 60%,#7c3aed)}
+.kg-pw .meter8 .ic{position:absolute;top:0;font-size:15px;transform:translateX(-50%);line-height:1;opacity:.75}
+.kg-pw .meter8 .rb{position:absolute;top:18px;font-size:22px;line-height:1;transform:translateX(-50%);transition:left .5s cubic-bezier(.3,1.3,.6,1);left:0}
+.kg-pw .tim8{text-align:center;font-weight:800;min-height:22px}
+.kg-pw .chk8{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:13.5px}
+.kg-pw .chk8 li{color:var(--mut);transition:color .3s}
+.kg-pw .chk8 li.on{color:var(--ok)}
+@container (max-width:520px){
+  .kg-pw .mt8{gap:8px}
+  .kg-pw .itm8 .tile{width:150px}
+  .kg-pw .odo8 span{width:26px;height:36px;font-size:17px}
+}
+`);
+const FLOW8 = [
+  {k:'reg', q:'Арман впервые пришёл на сайт: придумывает логин и пароль, указывает e-mail.', r:'регистрация'},
+  {k:'id', q:'Арман вводит свой логин — называет себя системе: «Кто я?»', r:'идентификация'},
+  {k:'auth', q:'Сервер сверяет пароль: действительно ли это Арман?', r:'аутентификация'},
+  {k:'authz', q:'После проверки Арману открыли его оценки, но не журнал учителя.', r:'авторизация'},
+];
+const METH8 = [
+  {q:'Телефон разблокировали, приложив палец к сканеру.', r:'биометрия', sc:'finger'},
+  {q:'Турникет пропустил человека, «узнав» его лицо.', r:'биометрия', sc:'face'},
+  {q:'Сотрудник приложил пропуск-карту к турникету.', r:'специальные предметы', sc:'card'},
+  {q:'Аружан нарисовала пальцем секретный узор, и телефон открылся.', r:'шифрограмма (графический пароль)', sc:'pattern'},
+  {q:'Банк прислал одноразовый код в SMS, он действует 5 минут.', r:'динамический пароль', sc:'sms'},
+  {q:'Ерлан вводит свой постоянный пароль, который сам меняет раз в год.', r:'статический пароль', sc:'type'},
+  {q:'Сайт спросил: «Как звали вашего первого питомца?»', r:'конфиденциальная информация', sc:'ask'},
+];
+const METHN8 = ['биометрия', 'специальные предметы', 'шифрограмма (графический пароль)', 'динамический пароль', 'статический пароль', 'конфиденциальная информация'];
+const FAC8 = [['🔢', 'PIN-код', 'know'], ['🔑', 'пароль', 'know'], ['❓', 'секретный вопрос', 'know'], ['📱', 'телефон с кодом', 'have'], ['💳', 'смарт-карта', 'have'],
+  ['🔌', 'флеш-токен', 'have'], ['☝️', 'отпечаток пальца', 'are'], ['👁️', 'радужка глаза', 'are'], ['🗣️', 'голос', 'are'], ['🙂', 'лицо', 'are']];
+const FACZ8 = [{k:'know', i:'🧠', b:'Знаю'}, {k:'have', i:'🎒', b:'Имею'}, {k:'are', i:'🧍', b:'Являюсь'}];
+const PAIR8 = [{r:'пароль + код из SMS', o:['пароль + PIN-код', 'логин + пароль', 'два разных пароля']}, {r:'смарт-карта + отпечаток пальца', o:['две смарт-карты', 'пароль + секретный вопрос', 'логин + PIN-код']},
+  {r:'PIN-код + распознавание лица', o:['PIN-код + пароль', 'секретный вопрос + пароль', 'два PIN-кода']}];
+const CNT8 = [
+  {q:'PIN-код из 4 цифр. Сколько всего вариантов?', A:'0123456789', N:10, L:4, r:'10⁴ = 10 000', o:['4¹⁰ ≈ 1 млн', '40', '9 999']},
+  {q:'Код из 6 цифр. Сколько всего вариантов?', A:'0123456789', N:10, L:6, r:'10⁶ = 1 000 000', o:['6¹⁰ ≈ 60 млн', '60', '999 999']},
+  {q:'Пароль из 3 строчных английских букв (их 26). Сколько вариантов?', A:'abcdefghijklmnopqrstuvwxyz', N:26, L:3, r:'26³ = 17 576', o:['3²⁶', '78', '2 600']},
+  {q:'Пароль из 6 символов алфавита в 62 знака (26 + 26 + 10). Сколько вариантов?', A:'aZ09kQ7mX', N:62, L:6, r:'62⁶ ≈ 57 млрд', o:['6⁶²', '372', '62 000']},
+  {q:'Пароль из 8 нулей и единиц. Сколько вариантов?', A:'01', N:2, L:8, r:'2⁸ = 256', o:['8² = 64', '16', '8']},
+];
+const RACE8 = [['qwerty123', 'Tq9#mV2!xL'], ['arman2008', 'Ar!m4n_2O08#'], ['12345678', 'Звезда+Кит+42'], ['password', 'p@Ss-W0rd-0k!'], ['iloveyou', 'ILoveYou!Almaty#24'], ['admin', 'Adm1n$Strong!']];
+const COMMON8 = ['123456', 'password', 'qwerty', '111111', '12345678', 'qwerty123', '123123', 'abc123', 'iloveyou', 'admin', '1q2w3e', '000000', 'пароль', 'arman2008'];
+const RULES8 = [{k:'len', i:'📏', b:'не меньше 8–12 символов', ok:1}, {k:'case', i:'🔠', b:'заглавные и строчные буквы', ok:1}, {k:'sym', i:'#️⃣', b:'цифры и спецсимволы', ok:1},
+  {k:'diff', i:'🗂️', b:'разные пароли для разных сайтов', ok:1}, {k:'bday', i:'🎂', b:'дата рождения — легко запомнить'}, {k:'one', i:'1️⃣', b:'один пароль на все сайты'},
+  {k:'dict', i:'📖', b:'простое слово из словаря'}, {k:'name', i:'🙋', b:'своё имя и «123»'}];
+/* перебор: N — мощность алфавита, L — длина, 10 млрд вариантов в секунду, в среднем половина */
+function crack8(p){
+  const has = {low:/[a-z]/.test(p), up:/[A-Z]/.test(p), dig:/\d/.test(p), ru:/[а-яё]/i.test(p), sym:/[^a-zA-Z0-9а-яА-ЯёЁ]/.test(p)};
+  const N = (has.low ? 26 : 0) + (has.up ? 26 : 0) + (has.dig ? 10 : 0) + (has.ru ? 66 : 0) + (has.sym ? 33 : 0);
+  const common = COMMON8.includes(p.toLowerCase()) || /^(.)\1+$/.test(p);
+  const L = Array.from(p).length, sec = !p || common ? 0 : Math.pow(N || 1, L) / 1e10 / 2;
+  return {has, N, L, sec, common};
+}
+const fmtT8 = s => { if (s < 1) return 'мгновенно'; const U = [[3.15e16, 'млрд лет'], [3.15e13, 'млн лет'], [3.15e10, 'тыс. лет'], [31536000, 'лет'], [2592000, 'мес.'], [86400, 'дн.'], [3600, 'ч'], [60, 'мин'], [1, 'с']];
+  for (const [k, l] of U) if (s >= k){ const v = s / k; return `≈ ${v >= 1000 ? 'больше 1000' : Math.round(v).toLocaleString('ru-RU')} ${l}`; } };
+const TSCALE8 = [[0, '⚡'], [1.8, '☕'], [3.6, '🕰️'], [4.9, '📅'], [7.5, '🗓️'], [9.5, '🏛️'], [13.5, '🦕'], [17.6, '🌌']];
+const tpos8 = s => Math.min(100, Math.max(0, Math.log10(s + 1) / 18 * 100));
+
+ENT.game('password', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m8 kg-pw', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.flow = shuffle(FLOW8.slice()); st.meth = shuffle(METH8.slice()); st.fac = shuffle(FAC8.slice()); st.cnt = shuffle(CNT8.slice()); st.race = shuffle(RACE8.slice());
+    const plan = ['flow', 'method', 'factor', 'count', 'race', 'method', 'rules', 'lab'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({flow, method, factor, count, race, rules, lab})[kind](kind, next); },
+      () => g.finish({say:'Вход в систему: регистрация → идентификация (кто я?) → аутентификация (докажи!) → авторизация (что можно?). Способы проверки: пароль (статический или динамический), графический пароль, специальные предметы, биометрия, секретный вопрос. 2FA — два разных фактора. Вариантов пароля N^L, поэтому длина и разные символы делают его надёжным.'}));
+  }
+  /* ---------- шаги входа ---------- */
+  async function flow(kind, done){
+    const Q = st.flow.pop();
+    F.ask.textContent = 'Что происходит на этом шаге?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const lg = h('div', {class:'lg8'}), wrap = h('div', {class:'mt8'}, lg);
+    F.scene.append(wrap);
+    const fld = (lab, v = '') => { const x = h('div', {class:'fld8'}, h('small', {}, lab), h('span', {}, v)); lg.append(x); return x.lastChild; };
+    if (Q.k === 'reg'){
+      lg.append(h('h4', {}, '📝 Новый аккаунт'));
+      const a = fld('E-mail'), b = fld('Логин'), c = fld('Пароль'), bt = h('div', {class:'btn8'}, 'Создать');
+      lg.append(bt);
+      await typeIn(a, 'arman@mail.kz', 30); await typeIn(b, 'arman_08', 40); await typeIn(c, '••••••••', 40);
+      K.pop(bt); bt.textContent = '✓ аккаунт создан';
+    } else if (Q.k === 'id'){
+      lg.append(h('h4', {}, '🔐 Вход'));
+      const a = fld('Логин'); fld('Пароль');
+      await typeIn(a, 'arman_08', 70);
+      const b = h('div', {class:'bub8'}, '«Я — arman_08»'); lg.append(b); K.appear(b);
+    } else if (Q.k === 'auth'){
+      lg.append(h('h4', {}, '🔐 Вход'));
+      fld('Логин', 'arman_08'); const c = fld('Пароль'), sv = h('div', {class:'srv8'}, '🖥️');
+      lg.append(sv);
+      await typeIn(c, '••••••••', 60);
+      sv.textContent = '🖥️ сверяю пароль…'; await K.wait(700); sv.textContent = '🖥️ ✓ это он!'; K.pop(sv);
+    } else {
+      lg.append(h('h4', {}, '👋 Привет, Арман!'));
+      const R = [['📒 мои оценки', 1], ['🧑‍🏫 журнал учителя', 0], ['⚙️ настройки сайта', 0]];
+      for (const [t, ok] of R){ const r = h('div', {class:'rt8'}, h('span', {}, t), h('span', {class:ok ? 'ok8' : 'no8'}, ok ? '✓ можно' : '✗ нельзя')); lg.append(r); K.appear(r); await K.wait(300); }
+    }
+    if (!g.alive()) return;
+    const box = choose(g, st, shuffle(['регистрация', 'идентификация', 'аутентификация', 'авторизация']), Q.r, async ok => {
+      const ch = await chainShow(F.note, ['Регистрация', 'Идентификация', 'Аутентификация', 'Авторизация'], 260);
+      const cur = [...ch.querySelectorAll('.st9')].find(x => x.textContent.toLowerCase() === Q.r);
+      if (cur){ cur.style.background = 'rgba(34,197,94,.2)'; cur.style.borderColor = '#16a34a'; K.pop(cur); }
+      F.note.append(h('div', {html:'Идентификация — «кто я?» (логин), аутентификация — «докажи!» (пароль, отпечаток, код), авторизация — выдача прав доступа.'}));
+      K.after(g, st, ok, 'Верно!', `Это ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Четыре шага: регистрация, идентификация, аутентификация, авторизация.');
+  }
+  /* ---------- сценка метода идентификации ---------- */
+  async function mscene(box, sc){
+    const wrap = h('div', {class:'mt8'}); box.append(wrap);
+    if (sc === 'card'){
+      const gt = h('div', {class:'gate8'}, h('span', {}, '🧑‍💼'), h('span', {class:'rd8'}, '▣'), h('span', {}, '🚧'));
+      wrap.append(gt);
+      await K.wait(300); await chipFly(g.root, gt.children[0], gt.children[1], '💳', {color:'transparent', ms:520, scale:1.2});
+      gt.children[1].style.background = '#16a34a'; gt.children[1].style.color = '#fff'; gt.children[1].textContent = '✓';
+      K.pop(gt.children[1]); gt.children[2].textContent = '🟢'; return;
+    }
+    const ph = h('div', {class:'ph8'}), scr = h('div', {class:'scr8'}); ph.append(scr); wrap.append(ph);
+    if (sc === 'finger' || sc === 'face'){
+      const lock = h('div', {class:'big8'}, '🔒'), who = h('div', {class:'big8'}, sc === 'finger' ? '☝️' : '🙂'), scan = h('div', {class:'scan8'});
+      scr.append(lock, who); ph.append(scan);
+      await K.wait(250);
+      await K.anim(scan, [{top:'10%', opacity:1}, {top:'90%', opacity:1}, {top:'10%', opacity:1}, {top:'90%', opacity:0}], {duration:1300});
+      lock.textContent = '🔓'; K.pop(lock, 1.3);
+    } else if (sc === 'pattern'){
+      const P = [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]], xy = ([x, y]) => `${18 + x * 36},${18 + y * 36}`;
+      const sv = K.s('svg', {class:'dots8', viewBox:'0 0 108 108'});
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) sv.append(K.s('circle', {cx:18 + x * 36, cy:18 + y * 36, r:6}));
+      const pl = K.s('polyline', {points:P.map(xy).join(' '), 'stroke-dasharray':260, 'stroke-dashoffset':260});
+      sv.append(pl); scr.append(sv);
+      await K.anim(pl, [{strokeDashoffset:260}, {strokeDashoffset:0}], {duration:1100, fill:'forwards'});
+      const ok = h('div', {style:'font-weight:800;color:#15803d'}, '🔓 открыто'); scr.append(ok); K.pop(ok);
+    } else if (sc === 'sms'){
+      const nt = h('div', {class:'nt8'}, '💬 Банк: ваш код 4821, действует 5 минут'), pin = h('div', {class:'pin8'}, ...[0, 1, 2, 3].map(() => h('span')));
+      ph.append(nt); scr.append(h('div', {}, 'Введите код'), pin);
+      await K.anim(nt, [{top:'-60px'}, {top:'16px'}], {duration:450, easing:'cubic-bezier(.3,1.3,.6,1)', fill:'forwards'});
+      for (const [i, c] of [...'4821'].entries()){ await K.wait(220); pin.children[i].textContent = c; K.pop(pin.children[i]); }
+    } else if (sc === 'type'){
+      const f = h('div', {class:'fld8'}, h('small', {}, 'Пароль'), h('span'));
+      scr.append(h('div', {class:'big8'}, '💻'), f);
+      await typeIn(f.lastChild, '••••••••', 90);
+    } else {
+      const b = h('div', {class:'bub8'}, 'Как звали вашего первого питомца?'), f = h('div', {class:'fld8'}, h('span'));
+      scr.append(b, f); await K.wait(300); await typeIn(f.firstChild, 'Барсик', 90);
+    }
+  }
+  /* ---------- метод идентификации по сценке ---------- */
+  async function method(kind, done){
+    const Q = st.meth.pop() || K.pick(METH8);
+    F.ask.textContent = 'Какой способ проверки личности здесь?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    await mscene(F.scene, Q.sc);
+    if (!g.alive()) return;
+    const opts = shuffle([Q.r, ...K.sample(METHN8.filter(x => x !== Q.r), 3)]);
+    const box = choose(g, st, opts, Q.r, ok => {
+      F.note.innerHTML = ({биометрия:'<b>Биометрия</b> — отпечаток пальца, лицо, радужка, голос. Один из самых надёжных, но дорогих способов.',
+        'специальные предметы':'<b>Специальные предметы</b> — карточки, браслеты, электронные ключи, флеш-токены, смарт-карты.',
+        'шифрограмма (графический пароль)':'<b>Шифрограмма</b> — секретная последовательность картинок или графический ключ на телефоне.',
+        'динамический пароль':'<b>Динамический</b> (одноразовый) пароль меняется сам: SMS-код, временный пароль.',
+        'статический пароль':'<b>Статический</b> пароль постоянный — его меняет сам пользователь, когда захочет.',
+        'конфиденциальная информация':'<b>Конфиденциальная информация</b> — секретный вопрос, личные данные, известные только пользователю.'})[Q.r];
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Посмотрите, чем человек доказывает, что это он.');
+  }
+  /* ---------- факторы 2FA ---------- */
+  function factor(kind, done){
+    if (Math.random() < .35){
+      const P = K.pick(PAIR8);
+      F.ask.textContent = 'Какая пара — настоящая двухфакторная аутентификация (2FA)?';
+      const T = tiles(FACZ8, 'm3 zone8'); F.scene.append(T.el);
+      const box = choose(g, st, shuffle([P.r, ...P.o]), P.r, ok => {
+        F.note.innerHTML = '2FA — проверка <b>двумя разными</b> способами: «то, что знаю» (пароль, PIN) + «то, что имею» (телефон, карта) или «то, чем являюсь» (отпечаток, лицо). Два пароля — это один и тот же фактор.';
+        Object.values(T.T).forEach(t => K.pop(t));
+        K.after(g, st, ok, 'Верно!', `Правильно: ${P.r}.`, done, 2600);
+      });
+      F.area.append(box);
+      g.say('Факторы должны быть разными: знаю, имею, являюсь.');
+      return;
+    }
+    const [i, b, z] = st.fac.pop();
+    F.ask.innerHTML = 'К какому фактору относится этот способ? Нажмите на группу.';
+    const it = tiles([{k:'x', i, b}]); it.el.className = 'itm8';
+    const T = tiles(FACZ8, 'm3 zone8');
+    F.scene.append(it.el, T.el);
+    tapPick(g, st, Object.values(T.T), T.T[z], async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ T.T[z].classList.add('ok'); K.shake(el); }
+      await chipFly(g.root, it.T.x, T.T[z], `${i} ${b}`, {color:'#7c3aed'});
+      it.T.x.classList.add('dim');
+      F.note.innerHTML = '«<b>Знаю</b>» — пароль, PIN, секретный вопрос. «<b>Имею</b>» — телефон, смарт-карта, токен. «<b>Являюсь</b>» — отпечаток, лицо, радужка, голос.';
+      K.after(g, st, ok, 'Верно!', `Это «${FACZ8.find(x => x.k === z).b.toLowerCase()}».`, done, 2300);
+    });
+    g.say('Двухфакторная аутентификация соединяет два разных фактора.');
+  }
+  /* ---------- сколько вариантов: N^L ---------- */
+  async function count(kind, done){
+    const Q = st.cnt.pop();
+    F.ask.textContent = Q.q;
+    const odo = h('div', {class:'odo8'}, ...Array.from({length:Q.L}, () => h('span', {}, Q.A[0]))), frm = h('div', {class:'frm8'}), cnt = h('div', {class:'cnt8'});
+    F.scene.append(odo, frm, cnt);
+    let spin = true;
+    (async () => { while (spin && odo.isConnected){ for (const s of odo.children) s.textContent = K.pick(Array.from(Q.A)); await K.wait(90); } })();
+    cnt.innerHTML = '🤖 перебирает варианты…';
+    const box = choose(g, st, shuffle([Q.r, ...Q.o]), Q.r, async ok => {
+      frm.textContent = Q.L <= 4 ? Array(Q.L).fill(Q.N).join(' · ') : `${Q.N} · ${Q.N} · … · ${Q.N} (${Q.L} раз)`;
+      await K.wait(500);
+      const tot = Math.pow(Q.N, Q.L), b = h('b');
+      cnt.replaceChildren('вариантов: ', b);
+      await countTo(b, 0, Math.min(tot, 1e15), 1100, n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' млрд' : n.toLocaleString('ru-RU'));
+      spin = false;
+      F.note.innerHTML = `Каждый из ${Q.L} символов можно выбрать ${Q.N} способами: ${Q.N}<sup>${Q.L}</sup>. Общая формула: <b>N<sup>L</sup></b> (N — мощность алфавита, L — длина пароля).`;
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Каждый символ — ещё одно колёсико замка.');
+  }
+  /* ---------- гонка паролей ---------- */
+  function race(kind, done){
+    const pair = shuffle(st.race.pop().slice()), C = pair.map(crack8), win = C[0].sec > C[1].sec ? 0 : 1;
+    F.ask.textContent = 'Робот-взломщик перебирает 10 миллиардов вариантов в секунду. Какой пароль продержится дольше?';
+    const T = tiles(pair.map((p, i) => ({k:i, i:h('span', {class:'lk'}, '🔒'), b:h('span', {class:'pwv'}, p), s:h('span', {class:'trk'}, h('i'))})), 't2 rc8');
+    Object.values(T.T).forEach(t => t.append(h('span', {class:'tm'})));
+    F.scene.append(T.el);
+    tapPick(g, st, Object.values(T.T), T.T[win], async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ T.T[win].classList.add('ok'); K.shake(el); }
+      await Promise.all([0, 1].map(async i => {
+        const t = T.T[i], bar = t.querySelector('.trk i'), p = tpos8(C[i].sec), weak = i !== win;
+        await K.anim(bar, [{width:'0%'}, {width:(weak ? 100 : Math.max(12, p)) + '%'}], {duration:weak ? 700 : 1500, easing:'ease-out', fill:'forwards'});
+        t.querySelector('.tm').textContent = C[i].common ? 'взломан мгновенно: есть в словаре' : (weak ? 'взломан: ' : 'продержится: ') + fmtT8(C[i].sec);
+        if (weak){ t.querySelector('.lk').textContent = '🔓'; K.shake(t); } else { t.querySelector('.lk').textContent = '🛡️'; K.pop(t); K.burst(t, 10); }
+      }));
+      F.note.innerHTML = 'Надёжнее пароль, в котором <b>больше символов</b> и есть <b>разные виды знаков</b>: заглавные и строчные буквы, цифры, спецсимволы. Популярные пароли (qwerty, 123456) взламывают по словарю мгновенно.';
+      K.after(g, st, ok, 'Верно!', 'Дольше продержится пароль с зелёной рамкой.', done, 2700);
+    });
+    g.say('Чем больше вариантов N^L — тем дольше перебор.');
+  }
+  /* ---------- правила надёжного пароля ---------- */
+  function rules(kind, done){
+    F.ask.innerHTML = 'Отметьте <b>все</b> правила надёжного пароля и нажмите «Проверить».';
+    const pick = shuffle([...K.sample(RULES8.filter(x => x.ok), 3), ...K.sample(RULES8.filter(x => !x.ok), 3)]);
+    const T = tiles(pick);
+    F.scene.append(T.el);
+    const good = pick.filter(x => x.ok).map(x => T.T[x.k]);
+    multiPick(g, st, F, Object.values(T.T), good, async ok => {
+      for (const x of pick.filter(x => !x.ok)) T.T[x.k].append(h('span', {class:'mk r'}, 'опасно'));
+      for (const t of good){ t.append(h('span', {class:'mk'}, '✓')); K.pop(t); await K.wait(150); }
+      F.note.innerHTML = 'Надёжный пароль: <b>8–12 символов и больше</b>, заглавные и строчные буквы, цифры, спецсимволы. Не используйте имя, дату рождения, «123456», «qwerty» и слова из словаря; для разных сайтов — <b>разные</b> пароли.';
+      K.after(g, st, ok, 'Верно!', 'Зелёным отмечены правила надёжного пароля.', done, 2600);
+    });
+    g.say('Одних правил мало — нужны все сразу.');
+  }
+  /* ---------- лаборатория: свой пароль ---------- */
+  function lab(kind, done){
+    F.ask.innerHTML = 'Придумайте <b>ненастоящий</b> пароль, который робот будет взламывать <b>дольше 100 лет</b>.';
+    const inp = K.tt(h('input', {type:'text', autocomplete:'off', spellcheck:'false', placeholder:'например, qwerty123', 'aria-label':'Пароль для проверки'}), 'lab');
+    if (window.KGTEST){ inp.dataset.sol = 'Kx7#pQ2!mV9@'; inp.dataset.bad = 'qwerty'; }
+    const meter = h('div', {class:'meter8'}, h('div', {class:'ax'}), ...TSCALE8.map(([v, ic]) => h('span', {class:'ic', style:`left:${v / 18 * 100}%`}, ic)));
+    const rb = h('span', {class:'rb'}, '🤖'); meter.append(rb);
+    const tim = h('div', {class:'tim8'}), chk = h('ul', {class:'chk8'});
+    F.scene.append(h('div', {class:'lab8'}, inp, meter, tim, chk));
+    const RL = [['len', 'не меньше 12 символов'], ['case', 'строчные и заглавные буквы'], ['dig', 'цифры'], ['sym', 'спецсимволы: ! @ # % …']];
+    const li = RL.map(([k, t]) => h('li', {'data-k':k}, '○ ' + t)); chk.append(...li);
+    let C = crack8('');
+    const upd = () => {
+      C = crack8(inp.value);
+      rb.style.left = tpos8(C.sec) + '%';
+      tim.textContent = inp.value ? (C.common ? 'взломает мгновенно — пароль слишком популярный' : 'взломает за ' + fmtT8(C.sec)) : '';
+      const on = {len:C.L >= 12, case:C.has.low && C.has.up || C.has.ru && /[А-ЯЁ]/.test(inp.value) && /[а-яё]/.test(inp.value), dig:C.has.dig, sym:C.has.sym};
+      li.forEach((x, i) => { const k = RL[i][0], was = x.classList.contains('on'); x.classList.toggle('on', on[k]); x.textContent = (on[k] ? '✓ ' : '○ ') + RL[i][1]; if (on[k] && !was) K.pop(x); });
+    };
+    inp.addEventListener('input', upd);
+    const btn = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+    btn.onclick = () => {
+      if (st.busy) return;
+      if (!inp.value){ g.say('Сначала введите пароль.'); return; }
+      st.busy = true; g.clock(); btn.remove(); inp.disabled = true;
+      const ok = C.sec >= 3.15e9;
+      if (ok){ K.burst(rb, 14); K.confetti(F.scene, 30); } else K.shake(inp);
+      F.note.innerHTML = ok ? `Отлично: ${fmtT8(C.sec)} перебора! Секрет — <b>длина</b> и <b>разные виды символов</b>: вариантов N<sup>L</sup> становится астрономически много.`
+        : 'Мало! Сделайте пароль длиннее (12+ символов) и добавьте заглавные буквы, цифры и спецсимволы.';
+      K.after(g, st, ok, 'Сейф выдержал!', 'Робот взломает такой пароль быстрее чем за 100 лет.', done, 2800);
+    };
+    F.go.append(btn);
+    upd();
+    g.say('Пароль никуда не отправляется — проверка идёт прямо в браузере.');
+  }
+  g.start();
+}});
+
 })();

@@ -147,6 +147,233 @@ function flip(els, change, ms = 320){
     if (dx || dy) K.anim(e, [{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:ms, easing:'ease-out'}); }
 }
 
+/* ===================== 10-1 Запуск стартапа: этапы, характеристики, понятия ===================== */
+K.css('kg-sg-css', `
+.kg-sg .sgw{display:flex;justify-content:center;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:0 auto 6px}
+.kg-sg .sgpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 280px;max-width:380px;align-content:start}
+.kg-sg .sgpc{min-height:46px;padding:6px 8px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 13.5px/1.25 inherit;cursor:pointer;overflow-wrap:anywhere}
+@media (hover:hover){ .kg-sg .sgpc:hover{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.3)} }
+.kg-sg .sgpad{position:relative;width:170px;height:330px;flex:none;border-radius:16px;background:linear-gradient(180deg,#0f172a,#1e3a8a 70%,#334155 70%);overflow:hidden}
+.kg-sg .sgpad .sgst{position:absolute;font-size:9px;color:#fff;opacity:.7}
+.kg-sg .sgrk{position:absolute;left:50%;bottom:30px;width:116px;margin-left:-58px;display:flex;flex-direction:column;align-items:center}
+.kg-sg .sgns{width:76px;height:40px;background:#e2e8f0;clip-path:polygon(50% 0,100% 100%,0 100%);border-bottom:2px solid #94a3b8}
+.kg-sg .sgns.on{background:#f472b6}
+.kg-sg .sgbd{display:flex;flex-direction:column;width:96px}
+.kg-sg .sgsl{height:34px;border:2px dashed #64748b;border-bottom:0;display:grid;place-items:center;color:#94a3b8;font:800 13px Arial,Helvetica,sans-serif;background:rgba(255,255,255,.05);transition:background .3s}
+.kg-sg .sgsl:last-child{border-bottom:2px dashed #64748b}
+.kg-sg .sgsl.on{border-style:solid;border-color:rgba(255,255,255,.5);color:#fff}
+.kg-sg .sgsl b{font-size:11px;line-height:1.1;text-align:center;padding:0 2px}
+.kg-sg .sgfn{position:relative;width:96px;height:0}
+.kg-sg .sgfn:before,.kg-sg .sgfn:after{content:'';position:absolute;bottom:-2px;width:22px;height:30px;background:#f472b6}
+.kg-sg .sgfn:before{left:-20px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.kg-sg .sgfn:after{right:-20px;clip-path:polygon(0 0,100% 100%,0 100%)}
+.kg-sg .sgfl{font-size:26px;line-height:1;margin-top:-2px;opacity:0;transform-origin:top center}
+.kg-sg .sgfl.on{opacity:1;animation:sgfl .18s infinite alternate}
+@keyframes sgfl{from{transform:scale(1,1)}to{transform:scale(.85,1.3)}}
+.kg-sg .sgcd{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:900 44px Arial,Helvetica,sans-serif;color:#fde047;text-shadow:0 2px 10px rgba(0,0,0,.5);pointer-events:none}
+.kg-sg .sgsm{position:absolute;bottom:20px;font-size:26px;pointer-events:none}
+.kg-sg .sgok{position:absolute;left:8px;right:8px;top:38%;text-align:center;color:#fff;font:800 15px/1.3 Arial,Helvetica,sans-serif}
+.kg-sg .sgsc{position:relative;height:110px;max-width:400px;margin:0 auto 8px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(236,72,153,.08),transparent);overflow:hidden}
+.kg-sg .sgsc .e{position:absolute;transform:translate(-50%,-50%);font-size:32px;line-height:1}
+.kg-sg .sgsc .e.sm{font-size:20px}
+.kg-sg .sgsc .t{position:absolute;transform:translate(-50%,-50%);padding:1px 8px;border-radius:8px;background:#db2777;color:#fff;font:800 12px/18px Arial,Helvetica,sans-serif;white-space:nowrap}
+.kg-sg .sgsc svg{position:absolute;inset:0;width:100%;height:100%}
+.kg-sg .sgcard{width:230px;max-width:100%;margin:0 auto 8px;padding:12px;border-radius:14px;border:2px solid #db2777;background:var(--card);text-align:center}
+.kg-sg .sgcard .ph{font-size:46px;line-height:1}
+.kg-sg .sgcard .nm{font-weight:800;font-size:15px;min-height:20px;margin-top:6px}
+.kg-sg .sgcard .qt{font-size:13px;color:var(--mut);min-height:18px}
+@container (max-width:520px){
+  .kg-sg .sgw{gap:10px}
+  .kg-sg .sgpl{flex-basis:100%}
+  .kg-sg .sgpc{font-size:12.5px;min-height:42px}
+  .kg-sg .sgpad{width:160px;height:300px}
+}
+`);
+const SGSTG = [['Pre-seed', 'есть только чётко сформированная идея', '#a855f7'], ['Seed', 'изучение рынка, подробный план, поиск инвесторов', '#6366f1'], ['Прототип', 'рабочая модель только с основными функциями', '#0ea5e9'],
+  ['Альфа-версия', 'тестирование, поиск и устранение недостатков', '#14b8a6'], ['Закрытая бета', 'небольшая группа пользователей тестирует продукт', '#22c55e'], ['Открытая бета', 'выход на рынок: раскрутка, продажи', '#f59e0b']];
+const SGSCN = [['💡', '✨', 'идея!'], ['🔍', '📊', 'рынок и план'], ['🛠️', '⚙️', 'первая модель'], ['🐞', '✅', 'баги исправлены'], ['👥', '💬', '10 тестировщиков'], ['📢', '🌍', 'продажи по всему миру']];
+const SGTRAIT = [
+  {q:'Snapchat вырос от 0 до 100 млн пользователей менее чем за 5 лет.', r:'быстрый рост', sc:'grow'},
+  {q:'Поисковики были и до Google, но алгоритм Ларри Пейджа и Сергея Брина учитывал авторитет страницы.', r:'инновационное решение', sc:'innov'},
+  {q:'Первая идея не сработала — команда сменила направление на 180° (pivot).', r:'гибкость', sc:'pivot'},
+  {q:'Венчурный фонд дал деньги на развитие и стал совладельцем компании.', r:'финансирование для роста', sc:'money'},
+];
+const SGWHO = [
+  {q:'Кто ввёл термин «стартап» и сам создал 8 успешных стартапов?', r:'Стив Бланк', o:['Стив Бланк', 'Пол Грэм', 'Ларри Пейдж', 'Билл Гейтс'], ph:'🧑‍💼', qt:'«Стартап — временная организация»'},
+  {q:'Кто сказал «Стартап = рост»? Он сооснователь фонда Y Combinator.', r:'Пол Грэм', o:['Пол Грэм', 'Стив Бланк', 'Сергей Брин', 'Марк Цукерберг'], ph:'🧔', qt:'«Стартап = рост»'},
+  {q:'Кто придумал алгоритм поиска Google, учитывающий авторитет страницы?', r:'Ларри Пейдж и Сергей Брин', o:['Ларри Пейдж и Сергей Брин', 'Стив Бланк и Пол Грэм', 'Билл Гейтс и Пол Аллен', 'Стив Джобс и Стив Возняк'], ph:'👨‍💻👨‍💻', qt:'поиск с учётом авторитета страницы'},
+];
+const SGTERM = [
+  {q:'Самая простая версия продукта, которую уже можно показать пользователям, чтобы проверить идею.', r:'MVP'},
+  {q:'Смена направления стартапа, если первая идея не сработала.', r:'pivot'},
+  {q:'Программа, которая помогает молодым стартапам быстро вырасти.', r:'акселератор'},
+  {q:'Технопарк в Казахстане, который поддерживает стартапы.', r:'Astana Hub'},
+  {q:'Рисковый капитал, который вкладывают в стартапы.', r:'венчурный капитал'},
+  {q:'Временная организация, которая ищет свою рентабельную бизнес-модель.', r:'стартап'},
+  {q:'Тот, кто вкладывает деньги в стартап и становится его совладельцем.', r:'инвестор'},
+];
+const SGFAM = [{k:'wiki', i:'📚', b:'Википедия', ok:1}, {k:'yt', i:'▶️', b:'YouTube', ok:1}, {k:'ig', i:'📸', b:'Instagram', ok:1}, {k:'tw', i:'🐦', b:'Twitter', ok:1},
+  {k:'gg', i:'🔎', b:'Google', ok:1}, {k:'sc', i:'👻', b:'Snapchat', ok:1}, {k:'ms', i:'🪟', b:'Microsoft', ok:1},
+  {k:'can', i:'🍽️', b:'школьная столовая'}, {k:'park', i:'🌳', b:'городской парк'}, {k:'kiosk', i:'🗞️', b:'газетный киоск'}];
+
+ENT.game('stages', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m10 kg-sg', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    st.mode = g.round % 2 ? 'name' : 'desc';
+    st.trait = shuffle(SGTRAIT.slice()); st.who = shuffle(SGWHO.slice()); st.term = shuffle(SGTERM.slice()); st.stg = shuffle(SGSTG.map((_, i) => i));
+    const plan = ['rocket', 'desc', 'trait', 'who', 'term', 'famous', 'trait', 'term'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({rocket, desc, trait, who, term, famous})[kind](kind, next); },
+      () => g.finish({say:'Этапы стартапа: Pre-seed (идея) → Seed (рынок и план) → Прототип → Альфа-версия → Закрытая бета → Открытая бета (выход на рынок). Характеристики: быстрый рост, инновационное решение, гибкость, финансирование для роста. Термин ввёл Стив Бланк, «Стартап = рост» — Пол Грэм.'}));
+  }
+  /* ---------- ракета из шести ступеней ---------- */
+  function rocket(kind, done){
+    const byName = st.mode === 'name';
+    F.ask.innerHTML = `Соберите ракету стартапа: нажимайте на ${byName ? 'этапы' : 'описания этапов'} <b>по порядку</b> — от идеи до выхода на рынок.`;
+    const pool = h('div', {class:'sgpl'}), pad = h('div', {class:'sgpad'}), rk = h('div', {class:'sgrk'});
+    for (let i = 0; i < 14; i++) pad.append(h('span', {class:'sgst', style:`left:${K.rint(4, 94)}%;top:${K.rint(3, 62)}%`}, '✦'));
+    const nose = h('div', {class:'sgns'}), slots = SGSTG.map((s, i) => h('div', {class:'sgsl'}, String(i + 1)));
+    const fl = h('div', {class:'sgfl'}, '🔥');
+    rk.append(nose, h('div', {class:'sgbd'}, ...slots.slice().reverse()), h('div', {class:'sgfn'}), fl);
+    pad.append(rk);
+    F.scene.append(h('div', {class:'sgw'}, pool, pad));
+    const order = shuffle(SGSTG.map((_, i) => i));
+    let next = 0;
+    const draw = () => pool.replaceChildren(...order.filter(i => i >= next).map(i => {
+      const c = K.tt(h('button', {class:'sgpc', type:'button'}, byName ? SGSTG[i][0] : SGSTG[i][1]), i === next);
+      c.onclick = () => pick(i, c);
+      return c;
+    }));
+    const pick = async (i, c) => {
+      if (st.busy) return; g.clock();
+      if (i !== next){
+        K.shake(c); g.bad(`Сначала другой этап. Подсказка: ${byName ? SGSTG[next][1] : '«' + SGSTG[next][0] + '»'}.`, false);
+        await K.wait(420); if (g.alive()) draw(); return;
+      }
+      st.busy = true;
+      await chipFly(g.root, c, slots[i], SGSTG[i][0], {pop:false, color:SGSTG[i][2]});
+      slots[i].classList.add('on'); slots[i].style.background = SGSTG[i][2]; slots[i].replaceChildren(h('b', {}, SGSTG[i][0])); K.pop(slots[i]);
+      next++;
+      if (next < SGSTG.length){ g.say(`✓ ${SGSTG[i][0]} — ${SGSTG[i][1]}.`, 'ok'); st.busy = false; draw(); return; }
+      pool.replaceChildren();
+      nose.classList.add('on'); K.pop(nose);
+      fl.classList.add('on');
+      const cd = h('div', {class:'sgcd'}); pad.append(cd);
+      for (const t of ['3', '2', '1']){ cd.textContent = t; K.pop(cd, 1.4); await K.wait(420); }
+      cd.remove();
+      for (let k = 0; k < 5; k++){ const s = h('span', {class:'sgsm', style:`left:${20 + k * 15}%`}, '💨'); pad.append(s); K.anim(s, [{transform:'translate(-50%,0) scale(.6)', opacity:1}, {transform:`translate(${(k - 2) * 14 - 50}%,-10px) scale(1.6)`, opacity:0}], {duration:1200, fill:'forwards'}); }
+      await K.anim(rk, [{transform:'translateY(0)'}, {transform:'translateY(5px)', offset:.12}, {transform:'translateY(-430px)'}], {duration:1500, easing:'cubic-bezier(.5,0,.8,.2)', fill:'forwards'});
+      pad.append(h('div', {class:'sgok'}, '🚀 Стартап вышел на рынок!'));
+      K.confetti(pad, 36);
+      F.note.innerHTML = 'Pre-seed → Seed → Прототип → Альфа-версия → Закрытая бета → Открытая бета. Пропускать этапы не рекомендуется: можно допустить ошибки, ведущие к финансовым потерям.';
+      K.after(g, st, true, 'Ракета стартапа взлетела!', '', done, 2800);
+    };
+    draw();
+    g.say('Ракета собирается снизу вверх: первая ступень — самый первый этап.');
+  }
+  /* ---------- этап по описанию ---------- */
+  async function desc(kind, done){
+    const i = st.stg.pop(), [nm, ds] = SGSTG[i], [a, b, cap] = SGSCN[i];
+    F.ask.textContent = 'Какой это этап развития стартапа?';
+    F.scene.append(h('div', {class:'exm'}, ds[0].toUpperCase() + ds.slice(1) + '.'));
+    const sc = h('div', {class:'sgsc'}), A = h('span', {class:'e', style:'left:30%;top:46%'}, a), B = h('span', {class:'e', style:'left:70%;top:46%'}, b);
+    sc.append(A, B); F.scene.append(sc);
+    await K.wait(200); K.pop(A, 1.3); await K.wait(250);
+    await chipFly(g.root, A, B, a, {color:'transparent', pop:false, ms:500}); K.pop(B, 1.4);
+    const t = h('span', {class:'t', style:'left:50%;top:84%'}, cap); sc.append(t); K.appear(t);
+    if (!g.alive()) return;
+    const opts = shuffle([nm, ...K.sample(SGSTG.filter(x => x[0] !== nm).map(x => x[0]), 3)]);
+    const box = choose(g, st, opts, nm, ok => {
+      F.note.innerHTML = `<b>${nm}</b> — ${ds}. ${i ? `Перед ним идёт этап «${SGSTG[i - 1][0]}»` : 'Это самый первый этап'}${i < 5 ? `, после него — «${SGSTG[i + 1][0]}».` : ', это выход на рынок.'}`;
+      K.after(g, st, ok, 'Верно!', `Это ${nm}.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Вспомните ракету: шесть ступеней по порядку.');
+  }
+  /* ---------- характеристики стартапа ---------- */
+  async function trait(kind, done){
+    const Q = st.trait.pop() || K.pick(SGTRAIT);
+    F.ask.textContent = 'Какая характеристика стартапа здесь видна?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const sc = h('div', {class:'sgsc'}); F.scene.append(sc);
+    const put = (t, x, y, c = '') => { const e = h('span', {class:'e ' + c, style:`left:${x}%;top:${y}%`}, t); sc.append(e); return e; };
+    const tag = (t, x, y) => { const e = h('span', {class:'t', style:`left:${x}%;top:${y}%`}, t); sc.append(e); K.pop(e); return e; };
+    if (Q.sc === 'grow'){
+      const S = K.s, sv = S('svg', {viewBox:'0 0 400 110', preserveAspectRatio:'none'});
+      const pl = S('polyline', {points:'20,100 120,96 200,88 260,70 310,40 360,12', fill:'none', stroke:'#db2777', 'stroke-width':5, 'stroke-linejoin':'round', 'stroke-dasharray':420, 'stroke-dashoffset':420});
+      sv.append(pl); sc.append(sv);
+      const t = tag('0 пользователей', 28, 22);
+      await Promise.all([K.anim(pl, [{strokeDashoffset:420}, {strokeDashoffset:0}], {duration:1200, fill:'forwards'}), countTo(t, 0, 100, 1200, n => n + ' млн пользователей')]);
+    } else if (Q.sc === 'innov'){
+      put('🔎', 18, 50); const pages = ['📄', '📄', '📄'].map((p, i) => put(p, 50 + i * 16, 50, 'sm'));
+      await K.wait(300);
+      for (const [i, p] of pages.entries()){ p.textContent = ['⭐', '📄', '⭐⭐'][i]; K.pop(p, 1.4); await K.wait(200); }
+      tag('важные страницы — выше', 66, 84);
+    } else if (Q.sc === 'pivot'){
+      const a = put('➡️', 40, 50); put('🧱', 62, 50); await K.wait(400);
+      await K.anim(a, [{transform:'translate(-50%,-50%) rotate(0)'}, {transform:'translate(-50%,-50%) rotate(180deg)'}], {duration:700, fill:'forwards'});
+      tag('новое направление', 40, 84);
+    } else {
+      const inv = put('🏦', 18, 46), sp = put('🚀', 78, 46);
+      for (let k = 0; k < 3; k++) await chipFly(g.root, inv, sp, '💰', {color:'transparent', ms:450, pop:false});
+      K.pop(sp, 1.3); tag('инвестор = совладелец', 50, 84);
+    }
+    if (!g.alive()) return;
+    const box = choose(g, st, shuffle(['быстрый рост', 'инновационное решение', 'гибкость', 'финансирование для роста']), Q.r, ok => {
+      F.note.innerHTML = 'Характеристики стартапа: <b>быстрый рост</b> (масштабируемая бизнес-модель), <b>инновационное решение</b>, <b>гибкость</b> (pivot — смена направления), <b>финансирование для роста</b> (венчурные фонды, бизнес-ангелы).';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Пол Грэм говорил: «Стартап = рост».');
+  }
+  /* ---------- кто есть кто ---------- */
+  function who(kind, done){
+    const Q = st.who.pop();
+    F.ask.textContent = Q.q;
+    const card = h('div', {class:'sgcard'}, h('div', {class:'ph'}, '❓'), h('div', {class:'nm'}, ''), h('div', {class:'qt'}, ''));
+    F.scene.append(card);
+    const box = choose(g, st, shuffle(Q.o.slice()), Q.r, async ok => {
+      await K.anim(card, [{transform:'rotateY(0)'}, {transform:'rotateY(90deg)'}], {duration:220, fill:'forwards'});
+      card.querySelector('.ph').textContent = Q.ph; card.querySelector('.nm').textContent = Q.r; card.querySelector('.qt').textContent = Q.qt;
+      await K.anim(card, [{transform:'rotateY(90deg)'}, {transform:'rotateY(0)'}], {duration:260, fill:'forwards'});
+      K.burst(card, 10);
+      F.note.innerHTML = 'Термин «стартап» ввёл <b>Стив Бланк</b>. <b>Пол Грэм</b> (Y Combinator): «Стартап = рост». Google создали <b>Ларри Пейдж и Сергей Брин</b>.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Зал славы стартапов.');
+  }
+  /* ---------- понятия ---------- */
+  function term(kind, done){
+    const Q = st.term.pop();
+    F.ask.textContent = 'Как это называется?';
+    F.scene.append(h('div', {class:'exm'}, Q.q));
+    const names = SGTERM.map(x => x.r);
+    const box = choose(g, st, shuffle([Q.r, ...K.sample(names.filter(x => x !== Q.r), 3)]), Q.r, ok => {
+      F.note.innerHTML = '<b>MVP</b> — минимально жизнеспособный продукт. <b>Pivot</b> — смена направления. <b>Акселератор</b> и инкубатор помогают молодым стартапам. В Казахстане стартапы поддерживает <b>Astana Hub</b>. Венчурный капитал — рисковый.';
+      K.after(g, st, ok, 'Верно!', `Правильно: ${Q.r}.`, done, 2500);
+    });
+    F.area.append(box);
+    g.say('Словарик стартапера.');
+  }
+  /* ---------- известные стартапы ---------- */
+  function famous(kind, done){
+    F.ask.innerHTML = 'Какие из них начинались как IT-стартапы? Отметьте <b>все</b> и нажмите «Проверить».';
+    const pick = shuffle([...K.sample(SGFAM.filter(x => x.ok), 4), ...K.sample(SGFAM.filter(x => !x.ok), 2)]);
+    const T = tiles(pick); F.scene.append(T.el);
+    const good = pick.filter(x => x.ok).map(x => T.T[x.k]);
+    multiPick(g, st, F, Object.values(T.T), good, ok => {
+      good.forEach((t, i) => K.wait(i * 130).then(() => { t.append(h('span', {class:'mk'}, '🚀')); K.pop(t); }));
+      F.note.innerHTML = 'Самые известные IT-стартапы: Википедия, YouTube, Instagram, Twitter, Microsoft, Google, Snapchat. Большинство стартапов — в сфере IT.';
+      K.after(g, st, ok, 'Верно!', 'Ракетой отмечены IT-стартапы.', done, 2500);
+    });
+    g.say('Многие гиганты начинали с маленькой команды.');
+  }
+  g.start();
+}});
+
 /* ===================== 10-2 Народная копилка: краудфандинг ===================== */
 K.css('kg-cw-css', `
 .kg-cw .pig10{display:flex;justify-content:center;align-items:center;gap:4px;min-height:26px;margin:0 auto 4px;font-size:13.5px;color:var(--mut)}
