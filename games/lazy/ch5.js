@@ -681,8 +681,8 @@ function drive(car, path, dur = 900){
 async function typeAdd(box, text, speed = 26){ for (const ch of text){ box.textContent += ch; await K.wait(speed); } }
 /* четыре разных варианта ответа, среди них верный */
 function fill4(right, cands, more = () => K.rint(0, 30)){
-  const r = String(right), o = uniq([r, ...cands.map(String)]);
-  for (let i = 0; o.length < 4 && i < 60; i++){ const m = String(more()); if (!o.includes(m)) o.push(m); }
+  const r = String(right), o = uniq([r, ...cands.map(String).filter(x => x.trim() !== '')]);
+  for (let i = 0; o.length < 4 && i < 60; i++){ const m = String(more()); if (m.trim() !== '' && !o.includes(m)) o.push(m); }
   return shuffle(o.slice(0, 4));
 }
 const TF = v => v ? 'True' : 'False';
@@ -1148,6 +1148,754 @@ ENT.game('elif', {mount(el, ctx){
     box.classList.add('mono');
     F.area.append(box);
     g.say('Выберите условие — и шарики проверят его.');
+  }
+  g.start();
+}});
+
+
+/* ===================== 5-8 Лягушка while ===================== */
+K.css('kg-wh-css', `
+.kg-wh svg.pond{display:block;width:100%;max-width:460px;margin:4px auto 0;height:auto;overflow:visible}
+.kg-wh .water{fill:#bae6fd} [data-theme=dark] .kg-wh .water{fill:#0c4a6e}
+.kg-wh .rip{fill:none;stroke:#e0f2fe;stroke-width:2;opacity:.8} [data-theme=dark] .kg-wh .rip{stroke:#38bdf8;opacity:.35}
+.kg-wh .pad .in{transform-box:fill-box;transform-origin:center}
+.kg-wh .pad ellipse{fill:#22c55e;stroke:#15803d;stroke-width:2}
+.kg-wh .pad text{font:800 16px "Golos Text",sans-serif;fill:#075985;text-anchor:middle} [data-theme=dark] .kg-wh .pad text{fill:#e0f2fe}
+.kg-wh .inf{font:800 34px "Golos Text",sans-serif;fill:#ef4444;text-anchor:middle}
+.kg-wh .wrow{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0 2px}
+.kg-wh .wc{font:700 15px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;padding:5px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);transition:background .25s,border-color .25s}
+.kg-wh .wc.t{border-color:#16a34a;background:var(--okbg)} .kg-wh .wc.f{border-color:var(--bad);background:var(--badbg)}
+.kg-wh .it{font-weight:700;color:var(--mut)} .kg-wh .it b{color:var(--ink);font-size:18px;display:inline-block}
+.kg-wh .digs{display:flex;gap:6px;justify-content:center;align-items:center;margin:8px 0;min-height:58px}
+.kg-wh .dg{width:44px;height:54px;border-radius:10px;display:grid;place-items:center;font:800 28px "JetBrains Mono",ui-monospace,monospace;background:var(--acc2);border:2px solid var(--acc);color:var(--ink)}
+.kg-wh .dg.eat{background:#fde68a;border-color:#d97706;color:#1f2937}
+.kg-wh .digs svg{width:50px;height:44px;overflow:visible;margin-left:8px}
+.kg-wh .vars{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.kg-wh .vv{padding:5px 12px;border-radius:10px;border:2px solid var(--line);font:700 15px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:var(--card)}
+.kg-wh .vv b{color:var(--acc)}
+`);
+function frogEl(){
+  const st = {stroke:'#15803d', 'stroke-width':1.8};
+  return K.s('g', {class:'frog'},
+    K.s('ellipse', {cx:-12, cy:10, rx:6, ry:3.5, fill:'#22c55e', ...st}), K.s('ellipse', {cx:12, cy:10, rx:6, ry:3.5, fill:'#22c55e', ...st}),
+    K.s('ellipse', {cx:0, cy:3, rx:15, ry:11, fill:'#4ade80', ...st}),
+    K.s('circle', {cx:-7, cy:-8, r:5.5, fill:'#fff', ...st}), K.s('circle', {cx:7, cy:-8, r:5.5, fill:'#fff', ...st}),
+    K.s('circle', {cx:-6, cy:-8, r:2.4, fill:'#111827'}), K.s('circle', {cx:8, cy:-8, r:2.4, fill:'#111827'}),
+    K.s('path', {d:'M-6 5 Q0 10 6 5', fill:'none', stroke:'#15803d', 'stroke-width':1.8, 'stroke-linecap':'round'}));
+}
+/* прыжок по дуге (SVG, через атрибут transform) */
+function hop(el, a, b, hgt = 34, dur = 460){
+  return new Promise(res => {
+    if (K.calm()) dur = 1;
+    const t0 = performance.now();
+    const step = now => {
+      if (!el.isConnected) return res();
+      const k = Math.min(1, (now - t0) / dur);
+      el.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * k} ${a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * hgt})`);
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+const WH = [
+  () => { const a = K.rint(1, 3), N = K.pick([20, 30, 50, 64, 100]); return {v:'x', init:a, c:`x < ${N}`, f:x => x < N, body:['x = x * 2'], st:x => x * 2}; },
+  () => { const a = K.rint(0, 4), k = K.rint(2, 5), N = K.rint(12, 25); return {v:'x', init:a, c:`x < ${N}`, f:x => x < N, body:[`x += ${k}`], st:x => x + k}; },
+  () => { const N = K.rint(12, 30), k = K.rint(3, 6); return {v:'x', init:N, c:'x > 0', f:x => x > 0, body:[`x -= ${k}`], st:x => x - k}; },
+  () => { const N = K.pick([20, 37, 50, 75, 100]); return {v:'x', init:N, c:'x > 1', f:x => x > 1, body:['x //= 2'], st:x => Math.floor(x / 2)}; },
+  () => { const N = K.rint(15, 40), k = K.pick([3, 4, 5]); return {v:'x', init:N, c:`x >= ${k}`, f:x => x >= k, body:[`x -= ${k}`], st:x => x - k}; },
+  () => { const a = K.rint(1, 2), N = K.pick([30, 50, 100, 200]); return {v:'x', init:a, c:`x <= ${N}`, f:x => x <= N, body:['x = x * 3'], st:x => x * 3}; },
+];
+function whSpec(){
+  for (;;){
+    const S = K.pick(WH)(), vals = [S.init];
+    while (S.f(vals[vals.length - 1]) && vals.length < 12) vals.push(S.st(vals[vals.length - 1]));
+    const k = vals.length - 1;
+    if (k >= 2 && k <= 7 && !S.f(vals[k])) return {...S, vals, k};
+  }
+}
+function whCode(S, o = {}){
+  const body = S.body.map(b => '    ' + b);
+  if (o.pre) body.unshift(`    print(${S.v}, end=" ")`);
+  if (o.post) body.push(`    print(${S.v}, end=" ")`);
+  return [`${S.v} = ${S.init}`, `while ${S.c}:`, ...body, ...(o.fin ? [`print(${S.v})`] : [])].join('\n');
+}
+const withCounter = code => 'c = 0\n' + code.replace(/^(while .*:)$/m, '$1\n    c += 1') + '\nprint(c)';
+function whFinal(){ const S = whSpec(), r = S.vals[S.k]; return {kind:'final', S, vals:S.vals, code:whCode(S, {fin:true}), out:String(r), opts:fill4(r, [S.vals[S.k - 1], S.k, S.st(r)], () => r + K.rint(-6, 6))}; }
+function whCount(){ const S = whSpec(), code = whCode(S); return {kind:'count', S, vals:S.vals, code, out:String(S.k), vcode:withCounter(code), opts:fill4(S.k, [S.k + 1, S.k - 1, 'бесконечно'])}; }
+function whPrint(){
+  const S = whSpec(), pre = Math.random() < .5, seq = pre ? S.vals.slice(0, S.k) : S.vals.slice(1), alt = pre ? S.vals.slice(1) : S.vals.slice(0, S.k), j = a => a.join(' ') + ' ';
+  return {kind:'print', S, vals:S.vals, pre, code:whCode(S, pre ? {pre:true} : {post:true}), out:j(seq), opts:shuffle(uniq([j(seq), j(alt), j(S.vals), j(seq.slice(0, -1))]))};
+}
+const WDIG = {
+  sum:{init:'s = 0', body:'s += n % 10', acc:'s', a0:0, op:(a, d) => a + d, why:'В <code>s</code> накопилась сумма цифр'},
+  cnt:{init:'k = 0', body:'k += 1', acc:'k', a0:0, op:a => a + 1, why:'Цикл сделал столько шагов, сколько цифр в числе'},
+  prod:{init:'p = 1', body:'p *= n % 10', acc:'p', a0:1, op:(a, d) => a * d, why:'В <code>p</code> накопилось произведение цифр'},
+  rev:{init:'r = 0', body:'r = r * 10 + n % 10', acc:'r', a0:0, op:(a, d) => a * 10 + d, why:'В <code>r</code> получилось число задом наперёд (нули в начале числа не пишутся)'},
+};
+function whDigits(){
+  const kind = K.pick(Object.keys(WDIG)), D = WDIG[kind];
+  const n = kind === 'rev' && Math.random() < .35 ? K.rint(11, 99) * 100 : K.rint(102, 9876);
+  const ds = String(n).split('').map(Number).reverse(), accs = [D.a0];
+  ds.forEach(d => accs.push(D.op(accs[accs.length - 1], d)));
+  const r = accs[accs.length - 1], len = ds.length, sum = ds.reduce((a, b) => a + b, 0);
+  const near = {sum:[sum - ds[len - 1], sum + 1, len], cnt:[len + 1, len - 1, sum], prod:[sum, r === 0 ? 1 : r * 2, ds[0]],
+    rev:[n, String(r).padStart(len, '0'), String(n).split('').reverse().join('').slice(1) || '1']}[kind];
+  return {kind:'digits', D, n, ds, accs, code:`n = ${n}\n${D.init}\nwhile n > 0:\n    ${D.body}\n    n //= 10\nprint(${D.acc})`, out:String(r), opts:fill4(r, near, () => r + K.rint(1, 9))};
+}
+const WINF = [
+  () => ({v:'i', init:K.rint(5, 10), c:'i > 0', f:i => i > 0, body:['i += 1'], st:i => i + 1, inf:true, why:'<code>i</code> только растёт и всегда больше 0 — условие никогда не станет False.'}),
+  () => { const e = K.pick([5, 7, 9]); return {v:'i', init:0, c:`i != ${e}`, f:i => i !== e, body:['i += 2'], st:i => i + 2, inf:true, why:`<code>i</code> = 0, 2, 4, 6, … перепрыгивает через ${e}, поэтому <code>i != ${e}</code> всегда True.`}; },
+  () => { const N = K.rint(5, 10); return {v:'i', init:1, c:`i < ${N}`, f:i => i < N, body:['print(i)'], st:i => i, inf:true, why:`В теле цикла <code>i</code> не меняется — условие <code>i < ${N}</code> всегда True.`}; },
+  () => { const N = K.rint(20, 99); return {v:'x', init:N, c:'x < 10', f:x => x < 10, body:['x += 1'], st:x => x + 1, why:`${N} < 10 — False сразу, поэтому тело цикла не выполнится ни разу.`}; },
+  () => { const N = K.rint(3, 6); return {v:'n', init:N, c:'n > 0', f:n => n > 0, body:['n -= 1'], st:n => n - 1, why:`n = ${N}, ${N - 1}, …, 1 — тело выполнится ${N} раз, при n = 0 условие станет False.`}; },
+];
+function whInf(){
+  const S = K.pick(WINF)(), vals = [S.init];
+  while (S.f(vals[vals.length - 1]) && vals.length < (S.inf ? 6 : 12)) vals.push(S.st(vals[vals.length - 1]));
+  const k = vals.length - 1, ans = S.inf ? 'бесконечно' : String(k), code = whCode(S);
+  return {kind:'inf', S, vals, k, code, out:ans, skip:!!S.inf, vcode:withCounter(code), opts:shuffle(uniq([ans, 'бесконечно', '0', '1', String(K.rint(2, 6))]).slice(0, 4))};
+}
+PYT.while = [whFinal, whCount, whPrint, whDigits, whInf];
+
+ENT.game('while', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-wh', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['final', 'count', 'print', 'digits', ...shuffle(['inf', 'final', 'print', 'digits'])];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); task(kind, next); },
+      () => g.finish({say:'<code>while</code> повторяет тело, пока условие True. Проверка идёт перед каждым повтором; если условие никогда не станет False — цикл бесконечный.'}));
+  }
+  function pondScene(T){
+    const vals = T.vals, pos = [0];
+    for (let i = 1; i < vals.length; i++) pos.push(vals[i] === vals[i - 1] ? pos[i - 1] : pos[i - 1] + 1);
+    const slots = pos[pos.length - 1] + 1 + (T.S.inf ? 1 : 0), step = Math.min(52, 330 / Math.max(1, slots - 1)), x0 = 190 - step * (slots - 1) / 2;
+    const X = i => x0 + pos[i] * step, PY = 80;
+    const svg = K.s('svg', {class:'pond', viewBox:'0 0 380 128', role:'img', 'aria-label':'Пруд с кувшинками'});
+    svg.append(K.s('rect', {class:'water', x:0, y:34, width:380, height:92, rx:24}),
+      ...[[60, 116, 26], [316, 48, 20], [210, 120, 34]].map(([cx, cy, rx]) => K.s('ellipse', {class:'rip', cx, cy, rx, ry:4})));
+    const padG = K.s('g'), frog = frogEl(), made = new Set();
+    svg.append(padG, frog);
+    const pad = (i, anim) => {
+      if (made.has(pos[i])) return; made.add(pos[i]);
+      const p = K.s('g', {class:'pad', transform:`translate(${X(i)} ${PY})`}, K.s('g', {class:'in'}, K.s('ellipse', {rx:Math.min(20, step / 2 - 3), ry:8}), K.s('text', {y:32, text:String(vals[i])})));
+      padG.append(p);
+      if (anim) K.anim(p.firstChild, [{transform:'scale(0)'}, {transform:'scale(1)'}], {duration:320, easing:'cubic-bezier(.3,1.5,.6,1)'});
+    };
+    pad(0, false);
+    let at = 0;
+    frog.setAttribute('transform', `translate(${X(0)} ${PY - 13})`);
+    return {svg,
+      hopTo:async i => { pad(i, true); const a = X(at), b = X(i); at = i; await hop(frog, [a, PY - 13], [b, PY - 13], a === b ? 24 : 34, 460); },
+      inf:async () => { const t = K.s('text', {class:'inf', x:X(at) + step, y:PY + 12, text:'∞'}); svg.append(t); await K.anim(t, [{opacity:0}, {opacity:1}], 400); }};
+  }
+  function task(kind, done){
+    const T = {final:whFinal, count:whCount, print:whPrint, digits:whDigits, inf:whInf}[kind]();
+    F.ask.textContent = kind === 'count' || kind === 'inf' ? 'Сколько раз выполнится тело цикла?' : 'Что выведет программа?';
+    const pre = pyCode(T.code), wl = T.code.split('\n').findIndex(l => /^while /.test(l));
+    pre.children[wl].append(h('i', {class:'lamp'}));
+    const ui = {wc:h('span', {class:'wc'}, T.code.split('\n')[wl].replace(/:$/, '')), it:h('span', {class:'it', html:'Повторов: <b>0</b>'})};
+    F.scene.append(pre, h('div', {class:'wrow'}, ui.wc, ui.it));
+    let sc = null;
+    if (kind === 'digits'){
+      const frog = K.s('svg', {viewBox:'-25 -25 50 44'}, frogEl());
+      ui.digs = h('div', {class:'digs'}, ...String(T.n).split('').map(d => h('span', {class:'dg'}, d)), frog);
+      ui.nv = h('span', {class:'vv', html:`n = <b>${T.n}</b>`}); ui.acc = h('span', {class:'vv', html:`${T.D.acc} = <b>${T.D.a0}</b>`});
+      F.scene.append(ui.digs, h('div', {class:'vars'}, ui.nv, ui.acc));
+      ui.frog = frog;
+    } else { sc = pondScene(T); F.scene.append(sc.svg); }
+    if (kind !== 'count' && kind !== 'inf'){ ui.con = h('div', {class:'outbox'}); F.scene.append(ui.con); }
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      if (kind === 'digits') await digRun(T, pre, wl, ui); else await frogRun(sc, pre, wl, T, ui);
+      const S = T.S;
+      F.note.innerHTML = kind === 'digits' ? `${T.D.why}: <b>${esc(T.out)}</b>.`
+        : kind === 'inf' ? (S.why || '')
+        : kind === 'print' ? (T.pre ? '<code>print</code> стоит до изменения — печатается старое значение, последнее новое уже не печатается.' : '<code>print</code> стоит после изменения — печатается уже новое значение.')
+        : `Тело выполнилось ${T.vals.length - 1} раз, при <code>${S.v} = ${T.vals[T.vals.length - 1]}</code> условие стало False.`;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, как прыгала лягушка.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say(kind === 'digits' ? '<code>n % 10</code> — последняя цифра, <code>n //= 10</code> — отбросить её. Лягушка съедает цифры справа.' : kind === 'inf' ? 'Если условие никогда не станет False, цикл будет бесконечным.' : 'Пока условие True, лягушка прыгает — каждый прыжок это одно выполнение тела цикла.');
+  }
+  async function check(pre, wl, ui, txt, truth){
+    markLn(pre, wl);
+    const lamp = pre.children[wl].querySelector('.lamp');
+    ui.wc.className = 'wc'; ui.wc.textContent = txt; await K.wait(380);
+    ui.wc.textContent = `${txt} → ${TF(truth)}`; ui.wc.classList.add(truth ? 't' : 'f'); lamp.className = 'lamp ' + (truth ? 't' : 'f'); K.pop(ui.wc, 1.06);
+    await K.wait(truth ? 360 : 650);
+  }
+  const count = (ui, k) => { ui.it.innerHTML = `Повторов: <b>${k}</b>`; K.pop(ui.it.querySelector('b'), 1.4); };
+  async function frogRun(sc, pre, wl, T, ui){
+    const S = T.S, vals = T.vals, lines = T.code.split('\n'), sub = v => S.c.replace(new RegExp('\\b' + S.v + '\\b', 'g'), v < 0 ? `(${v})` : v);
+    const k = vals.length - 1;
+    for (let i = 0; i < k; i++){
+      await check(pre, wl, ui, `while ${sub(vals[i])}`, true);
+      let cur = vals[i], hopped = false;
+      for (let ln = wl + 1; ln < lines.length && /^ {4}/.test(lines[ln]); ln++){
+        markLn(pre, ln);
+        if (/^ {4}print/.test(lines[ln])){ if (ui.con) await typeAdd(ui.con, String(cur) + ' '); await K.wait(180); }
+        else { cur = vals[i + 1]; await sc.hopTo(i + 1); hopped = true; }
+      }
+      if (!hopped) await sc.hopTo(i + 1);
+      count(ui, i + 1);
+    }
+    if (S.inf){ markLn(pre, wl); ui.wc.textContent = `while ${S.c} → всегда True`; ui.wc.className = 'wc t'; await sc.inf(); await K.wait(300); }
+    else {
+      await check(pre, wl, ui, `while ${sub(vals[k])}`, false);
+      const fin = lines.findIndex(l => /^print/.test(l));
+      if (fin >= 0){ markLn(pre, fin); if (ui.con) await typeAdd(ui.con, String(vals[k])); }
+    }
+    markLn(pre, -1);
+  }
+  async function digRun(T, pre, wl, ui){
+    const D = T.D, tiles = [...ui.digs.querySelectorAll('.dg')];
+    let n = T.n;
+    for (let i = 0; i < T.ds.length; i++){
+      await check(pre, wl, ui, `while ${n} > 0`, true);
+      markLn(pre, wl + 1);
+      const tile = tiles[tiles.length - 1 - i];
+      tile.classList.add('eat'); K.anim(ui.frog, [{transform:'none'}, {transform:'translateY(-14px)'}, {transform:'none'}], {duration:360, easing:'ease-out'});
+      await K.pop(tile, 1.15);
+      await K.fly(tile, ui.acc, g.root, {scale:.45, duration:520});
+      ui.acc.innerHTML = `${D.acc} = <b>${T.accs[i + 1]}</b>`; K.pop(ui.acc, 1.15);
+      await K.wait(250);
+      markLn(pre, wl + 2);
+      await K.anim(tile, [{opacity:1, transform:'none'}, {opacity:0, transform:'translateY(14px) scale(.5)'}], {duration:260, fill:'forwards'});
+      tile.remove();
+      n = Math.floor(n / 10); ui.nv.innerHTML = `n = <b>${n}</b>`; K.pop(ui.nv, 1.1);
+      count(ui, i + 1);
+      await K.wait(220);
+    }
+    await check(pre, wl, ui, 'while 0 > 0', false);
+    markLn(pre, wl + 3); await typeAdd(ui.con, T.out); markLn(pre, -1);
+  }
+  g.start();
+}});
+
+/* ===================== 5-9 Бусы range ===================== */
+K.css('kg-rg-css', `
+.kg-rg .rcall{text-align:center;font:800 20px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;margin:4px 0 8px;color:var(--acc)}
+.kg-rg .beads{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:380px;margin:8px auto}
+.kg-rg .bd{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 16px "Golos Text",sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:0;transition:transform .15s,background .2s,border-color .2s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06)}
+.kg-rg .bd:hover{border-color:var(--acc)}
+.kg-rg .bd.sel{background:#e0e7ff;border-color:#6366f1;transform:translateY(-5px);color:#1e1b4b}
+.kg-rg .bd.ok{background:#dcfce7;border-color:#16a34a;color:#14532d}
+.kg-rg .bd.miss{border-color:#f59e0b;border-style:dashed;background:#fef3c7;color:#78350f}
+.kg-rg .bd.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.kg-rg .bd.used{opacity:.35}
+.kg-rg .thread{position:relative;display:flex;gap:6px;justify-content:center;align-items:center;min-height:54px;margin:10px auto 4px;max-width:600px;padding:0 12px;flex-wrap:wrap}
+.kg-rg .thread::before{content:"";position:absolute;left:3%;right:3%;top:50%;border-top:3px solid #b45309;border-radius:2px;opacity:.7}
+.kg-rg .tb{position:relative;min-width:38px;height:38px;padding:0 6px;border-radius:19px;display:grid;place-items:center;font:800 15px "Golos Text",sans-serif;color:#fff;box-shadow:inset -4px -6px 0 rgba(0,0,0,.18),inset 3px 4px 0 rgba(255,255,255,.35)}
+.kg-rg .tb.ch{font-family:"JetBrains Mono",ui-monospace,monospace}
+.kg-rg .bowl{display:flex;justify-content:center;margin-top:6px}
+.kg-rg .bowl span{padding:6px 14px;border-radius:12px;border:2px solid var(--line);font:700 16px "JetBrains Mono",ui-monospace,monospace;background:var(--card)}
+.kg-rg .bowl b{color:var(--acc)}
+.kg-rg .chk{display:flex;justify-content:center;margin-top:10px}
+@container (max-width:520px){ .kg-rg .bd{width:36px;height:36px;font-size:15px} .kg-rg .tb{min-width:32px;height:32px;font-size:13px} }
+`);
+const BEADC = ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+const rng = (a, b, c = 1) => { const r = []; if (c > 0) for (let i = a; i < b; i += c) r.push(i); else for (let i = a; i > b; i += c) r.push(i); return r; };
+const rtxt = (a, b, c) => c === 1 ? (a === 0 ? `range(${b})` : `range(${a}, ${b})`) : `range(${a}, ${b}, ${c})`;
+function rgRand(max = 12){
+  for (;;){
+    const neg = Math.random() < .3;
+    let a, b, c;
+    if (neg){ c = -K.rint(1, 3); a = K.rint(6, max); b = K.rint(-1, 4); }
+    else { c = K.pick([1, 2, 2, 3, 3, 4]); a = K.pick([0, 0, 1, 2, 3, 4, 5]); b = K.rint(a + 2, max + 1); }
+    const seq = rng(a, b, c);
+    if (seq.length < 2 || seq.length > 6 || seq.some(x => x < 0 || x > max)) continue;
+    return {a, b, c, seq, txt:rtxt(a, b, c)};
+  }
+}
+function rgTap(){ const R = rgRand(); return {...R, code:`print(list(${R.txt}))`, out:pyRepr(R.seq)}; }
+function rgPick(){
+  for (;;){
+    const R = rgRand(), {a, b, c} = R, d = c > 0 ? 1 : -1;
+    const key = s => s.join();
+    const cands = uniq([[a, b + d, c], [a, b - d, c], [b, a, c], [a, b, -c], [a + c, b, c], [a, b, c + d], [a - d, b, c], [b - d, a - d, -c]].map(x => rtxt(...x)));
+    const bad = shuffle(cands.filter(t => { const m = /range\((-?\d+)(?:, (-?\d+))?(?:, (-?\d+))?\)/.exec(t), args = m.slice(1).filter(x => x != null).map(Number); const s = args.length === 1 ? rng(0, args[0]) : rng(args[0], args[1], args[2] || 1); return key(s) !== key(R.seq); })).slice(0, 3);
+    if (bad.length < 3) continue;
+    const opts = shuffle([R.txt, ...bad]);
+    return {...R, opts, out:R.txt, vcode:`print([list(r) for r in [${opts.join(', ')}]].count(${pyRepr(R.seq)}))`, vout:'1'};
+  }
+}
+const RGSUM = [
+  {init:'s = 0', body:'s += i', acc:'s', a0:0, op:(s, i) => s + i},
+  {init:'k = 0', body:'k += 1', acc:'k', a0:0, op:s => s + 1},
+  {init:'s = 0', body:'s += i * i', acc:'s', a0:0, op:(s, i) => s + i * i},
+  {init:'p = 1', body:'p *= i', acc:'p', a0:1, op:(s, i) => s * i, pos:true},
+];
+function rgSum(){
+  for (;;){
+    const R = rgRand(10), M = K.pick(RGSUM);
+    if (M.pos && (R.seq.includes(0) || R.seq.length > 4)) continue;
+    const accs = [M.a0]; R.seq.forEach(i => accs.push(M.op(accs[accs.length - 1], i)));
+    const r = accs[accs.length - 1], last = R.seq[R.seq.length - 1], nxt = last + R.c;
+    return {...R, M, accs, code:`${M.init}\nfor i in ${R.txt}:\n    ${M.body}\nprint(${M.acc})`, out:String(r), opts:fill4(r, [M.op(r, nxt), accs[accs.length - 2], R.seq.length], () => r + K.rint(1, 9))};
+  }
+}
+function rgLen(){ const R = rgRand(12), n = R.seq.length; return {...R, code:`for i in ${R.txt}:\n    print(i)`, out:R.seq.join('\n'), n, opts:fill4(n, [n + 1, n - 1, Math.abs(R.b - R.a)]), vcode:`print(len(${R.txt}))`, vout:String(n)}; }
+const RGWORDS = ['кот', 'Python', 'мир', 'код', 'ЕНТ', 'дом', 'abc', 'урок'];
+function rgStr(){
+  const w = K.pick(RGWORDS), k = K.pick(['dash', 'dbl', 'up', 'rev']);
+  const C = {dash:[`for ch in "${w}":\n    print(ch, end="-")`, [...w].map(x => x + '-').join(''), [...w].join('-'), w + '-'],
+    dbl:[`for ch in "${w}":\n    print(ch * 2, end="")`, [...w].map(x => x + x).join(''), w + w, [...w].map(x => x + x).join(' ')],
+    up:[`s = ""\nfor ch in "${w}":\n    s = ch + s\nprint(s)`, [...w].reverse().join(''), w, [...w].reverse().join(' ')],
+    rev:[`k = 0\nfor ch in "${w}":\n    k += 1\nprint(k)`, String(w.length), String(w.length + 1), String(w.length - 1)]}[k];
+  return {w, k, code:C[0], out:C[1], opts:fill4(C[1], C.slice(2), () => k === 'rev' ? K.rint(1, 9) : w.toUpperCase())};
+}
+PYT.range = [rgTap, function rgPickPy(){ const T = rgPick(); return {code:T.vcode, out:T.vout}; }, rgSum, function rgLenPy(){ const T = rgLen(); return [{code:T.code, out:T.out}, {code:T.vcode, out:T.vout, opts:T.opts}]; }, rgStr];
+
+ENT.game('range', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-rg', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['tap', 'pick', 'sum', 'tap', 'len', 'str', 'pick', 'sum'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({tap, pick, sum, len, str})[kind](next); },
+      () => g.finish({say:'<code>range(a, b, c)</code> — от a до b, <b>не включая b</b>, с шагом c. <code>range(5)</code> = 0, 1, 2, 3, 4. Отрицательный шаг считает вниз.'}));
+  }
+  const bead = (txt, i, cls = '') => h('span', {class:'tb ' + cls, style:`background:${BEADC[i % BEADC.length]}`}, String(txt));
+  /* нанизать бусины на нитку по одной */
+  async function string(thread, list, cls, each){
+    for (let i = 0; i < list.length; i++){
+      const b = bead(list[i], i, cls); thread.append(b);
+      K.anim(b, [{transform:'translateY(-30px) scale(.4)', opacity:0}, {transform:'none', opacity:1}], {duration:380, easing:'cubic-bezier(.3,1.5,.6,1)'});
+      if (each) await each(b, i); else await K.wait(330);
+    }
+  }
+  function tap(done){
+    const T = rgTap();
+    F.ask.textContent = 'Какие числа даст range? Отметьте бусины и нажмите «Проверить».';
+    const thread = h('div', {class:'thread'}), beads = h('div', {class:'beads'});
+    const sel = new Set();
+    for (let v = 0; v <= 12; v++){
+      const b = h('button', {class:'bd', type:'button', 'aria-pressed':'false'}, String(v));
+      K.tt(b, T.seq.includes(v));
+      b.addEventListener('click', () => { if (st.busy) return; g.clock(); sel.has(v) ? sel.delete(v) : sel.add(v); b.classList.toggle('sel', sel.has(v)); b.setAttribute('aria-pressed', sel.has(v)); });
+      beads.append(b);
+    }
+    const go = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+    F.scene.append(h('div', {class:'rcall'}, T.txt), thread, beads, h('div', {class:'chk'}, go));
+    go.addEventListener('click', async () => {
+      if (st.busy) return; st.busy = true; g.clock(); go.disabled = true;
+      const all = [...beads.children], ok = T.seq.length === sel.size && T.seq.every(v => sel.has(v));
+      await string(thread, T.seq, '', async (b, i) => { const src = all[T.seq[i]]; src.classList.remove('sel'); src.classList.add(sel.has(T.seq[i]) ? 'ok' : 'miss'); K.pop(src, 1.2); await K.wait(360); });
+      sel.forEach(v => { if (!T.seq.includes(v)){ all[v].classList.remove('sel'); all[v].classList.add('no'); K.shake(all[v]); } });
+      F.note.innerHTML = `<code>${T.txt}</code> → ${T.seq.join(', ')}. ` + (T.c > 0 ? `Начинаем с ${T.a}, шаг ${T.c}, число ${T.b} не входит.` : `Шаг ${T.c} — считаем вниз от ${T.a}, число ${T.b} не входит.`);
+      K.after(g, st, ok, 'Верно!', 'Пунктиром — пропущенные числа, красным — лишние.', done, 2100);
+    });
+    g.say('range(начало, конец, шаг): конец <b>не входит</b>. range(n) — это 0, 1, …, n − 1.');
+  }
+  function pick(done){
+    const T = rgPick();
+    F.ask.textContent = 'Какой range даст такие бусы?';
+    const thread = h('div', {class:'thread'});
+    T.seq.forEach((v, i) => thread.append(bead(v, i)));
+    const mine = h('div', {class:'thread'});
+    F.scene.append(thread, mine);
+    const box = K.choose(g, st, T.opts, T.out, async (ok, b) => {
+      const t = T.opts[[...box.children].indexOf(b)], m = /range\((-?\d+)(?:, (-?\d+))?(?:, (-?\d+))?\)/.exec(t), args = m.slice(1).filter(x => x != null).map(Number);
+      const s = args.length === 1 ? rng(0, args[0]) : rng(args[0], args[1], args[2] || 1);
+      mine.before(h('div', {class:'rcall'}, t));
+      if (!s.length) mine.append(h('span', {class:'muted'}, 'пусто — ни одной бусины'));
+      await string(mine, s, '');
+      F.note.innerHTML = ok ? `<code>${T.txt}</code> даёт ровно ${T.seq.join(', ')}.` : `<code>${esc(t)}</code> даёт ${s.length ? s.join(', ') : 'пустую последовательность'}, а нужно <code>${T.txt}</code>.`;
+      K.after(g, st, ok, 'Бусы совпали!', 'Бусы не совпали.', done, 2000);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Подберите начало, конец и шаг. Помните: конец не входит.');
+  }
+  function sum(done){
+    const T = rgSum();
+    F.ask.textContent = 'Что выведет программа?';
+    const pre = pyCode(T.code), thread = h('div', {class:'thread'}), bowl = h('span', {html:`${T.M.acc} = <b>${T.M.a0}</b>`}), con = h('div', {class:'outbox'});
+    F.scene.append(pre, thread, h('div', {class:'bowl'}, bowl), con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      markLn(pre, 0); await K.wait(300);
+      await string(thread, T.seq, '', async (b, i) => {
+        markLn(pre, 1); await K.wait(250); markLn(pre, 2);
+        await K.fly(b, bowl, g.root, {scale:.5, duration:480, keep:false});
+        bowl.innerHTML = `${T.M.acc} = <b>${T.accs[i + 1]}</b>`; K.pop(bowl, 1.15); await K.wait(200);
+      });
+      markLn(pre, 3); await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = `<code>${T.txt}</code> → ${T.seq.join(', ')}; <code>${T.M.body}</code> для каждого: ${T.accs.slice(1).join(' → ')}.`;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, как росла переменная.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Каждая бусина — одно выполнение тела цикла: i принимает её значение.');
+  }
+  function len(done){
+    const T = rgLen();
+    F.ask.innerHTML = `Сколько раз выполнится тело цикла <code>for i in ${T.txt}</code>?`;
+    const thread = h('div', {class:'thread'}), cnt = h('span', {html:'Повторов: <b>0</b>'});
+    F.scene.append(thread, h('div', {class:'bowl'}, cnt));
+    const box = K.choose(g, st, T.opts, String(T.n), async ok => {
+      await string(thread, T.seq, '', async (b, i) => { cnt.innerHTML = `Повторов: <b>${i + 1}</b>`; K.pop(cnt, 1.12); await K.wait(330); });
+      F.note.innerHTML = `<code>${T.txt}</code> → ${T.seq.join(', ')} — ${T.n} ${K.plural(T.n, ['число', 'числа', 'чисел'])}. ` + (T.c === 1 ? `Для шага 1 это b − a = ${T.b - T.a}.` : 'Конец не входит, поэтому считайте бусины.');
+      K.after(g, st, ok, 'Верно!', `Тело выполнится ${T.n} раз.`, done, 2100);
+    });
+    box.classList.add('k2');
+    F.area.append(box);
+    g.say('Сколько бусин — столько и повторов.');
+  }
+  function str(done){
+    const T = rgStr();
+    F.ask.textContent = 'Что выведет программа?';
+    const pre = pyCode(T.code), thread = h('div', {class:'thread'}), con = h('div', {class:'outbox'});
+    F.scene.append(pre, thread, con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const loopLn = T.code.split('\n').findIndex(l => /^for /.test(l));
+      let acc = '';
+      await string(thread, [...T.w], 'ch', async (b, i) => {
+        markLn(pre, loopLn); await K.wait(220); markLn(pre, loopLn + 1);
+        const ch = T.w[i];
+        if (T.k === 'dash') await typeAdd(con, ch + '-'); else if (T.k === 'dbl') await typeAdd(con, ch + ch);
+        else if (T.k === 'up'){ acc = ch + acc; con.textContent = `s = "${acc}"`; K.pop(con, 1.03); await K.wait(260); }
+        else { con.textContent = `k = ${i + 1}`; await K.wait(260); }
+      });
+      if (T.k === 'up' || T.k === 'rev'){ markLn(pre, loopLn + 2); con.textContent = ''; await typeAdd(con, T.out); }
+      markLn(pre, -1);
+      F.note.innerHTML = `<code>for ch in "${esc(T.w)}"</code> перебирает символы строки по одному: ${[...T.w].join(', ')}.`;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, что печаталось на каждой бусине.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('for перебирает не только range, но и символы строки.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-10 Звёздная вышивка (вложенные циклы) ===================== */
+K.css('kg-ns-css', `
+.kg-ns .nsw{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+.kg-ns .nsw pre.pc{flex:0 1 330px;margin:0}
+.kg-ns .hoopw{display:flex;flex-direction:column;align-items:center;gap:6px}
+.kg-ns .hoop{display:inline-grid;gap:2px;padding:10px;border:7px solid #d6a46c;border-radius:16px;background-color:#fffdf7;background-image:linear-gradient(rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.18) 1px,transparent 1px);background-size:9px 9px;box-shadow:0 6px 16px rgba(120,72,30,.18);min-width:90px;min-height:70px}
+[data-theme=dark] .kg-ns .hoop{background-color:#1f2433;border-color:#a87a4a}
+.kg-ns .hoop span{width:24px;height:26px;display:grid;place-items:center;font:800 17px "JetBrains Mono",ui-monospace,monospace;border-radius:5px;color:transparent;transition:background .2s}
+.kg-ns .hoop span.on{color:var(--c,#db2777)}
+.kg-ns .hoop span.cur{background:rgba(250,204,21,.45)}
+.kg-ns .hoop span.skip{background:rgba(148,163,184,.25)}
+.kg-ns .ij{font:700 15px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);min-height:22px}
+.kg-ns .ij b{color:var(--ink)}
+.kg-ns .kg-btns.pat .kg-opt{font-family:"JetBrains Mono",ui-monospace,monospace;white-space:pre;line-height:1.25;text-align:left;justify-content:center;display:flex}
+.kg-ns .kg-btns.pat .kg-opt code{background:none;padding:0;font-size:15px}
+`);
+const THREADS = ['#db2777', '#7c3aed', '#2563eb', '#059669', '#d97706', '#dc2626'];
+const nsRows = (I, J, T) => I.map(i => J(i).map(j => ({i, j, t:T(i, j)})));
+const span = (a, b) => Array.from({length:Math.max(0, b - a)}, (_, k) => a + k);
+const NP = {
+  rect:(R, C) => ({code:`for i in range(${R}):\n    for j in range(${C}):\n        print("*", end="")\n    print()`, rows:nsRows(span(0, R), () => span(0, C), () => '*')}),
+  tri:N => ({code:`for i in range(1, ${N + 1}):\n    for j in range(i):\n        print("*", end="")\n    print()`, rows:nsRows(span(1, N + 1), i => span(0, i), () => '*')}),
+  down:N => ({code:`for i in range(${N}, 0, -1):\n    for j in range(i):\n        print("*", end="")\n    print()`, rows:nsRows(span(1, N + 1).reverse(), i => span(0, i), () => '*')}),
+  numJ:N => ({code:`for i in range(1, ${N + 1}):\n    for j in range(1, i + 1):\n        print(j, end="")\n    print()`, rows:nsRows(span(1, N + 1), i => span(1, i + 1), (i, j) => String(j))}),
+  numI:N => ({code:`for i in range(1, ${N + 1}):\n    for j in range(i):\n        print(i, end="")\n    print()`, rows:nsRows(span(1, N + 1), i => span(0, i), i => String(i))}),
+  mult:(R, C) => ({code:`for i in range(1, ${R + 1}):\n    for j in range(1, ${C + 1}):\n        print(i * j, end=" ")\n    print()`, rows:nsRows(span(1, R + 1), () => span(1, C + 1), (i, j) => i * j + ' ')}),
+};
+const patTxt = P => P.rows.map(r => r.map(c => c.t).join('')).join('\n');
+const jPat = rows => rows.join('\n');
+function nsPattern(){
+  const k = K.pick(Object.keys(NP));
+  let P, cands;
+  if (k === 'rect'){ const R = K.rint(2, 4), C = K.rint(2, 5); P = NP.rect(R, C); cands = [NP.rect(C, R), NP.rect(R, C - 1), NP.rect(R + 1, C), NP.tri(R)].map(patTxt); }
+  else if (k === 'mult'){ const R = K.rint(2, 3), C = K.rint(3, 4); P = NP.mult(R, C); cands = [patTxt(NP.mult(C, R)), patTxt(NP.mult(R, C - 1)), jPat(span(1, R + 1).map(i => span(1, C + 1).map(j => i + j + ' ').join(''))), jPat(span(1, R + 1).map(i => span(1, C + 1).map(j => j + ' ').join('')))]; }
+  else {
+    const N = K.rint(3, 4); P = NP[k](N);
+    cands = {tri:[NP.down(N), NP.tri(N - 1), NP.rect(N, N), NP.tri(N + 1)], down:[NP.tri(N), NP.down(N - 1), NP.rect(N, N), NP.down(N + 1)],
+      numJ:[NP.numI(N), NP.numJ(N - 1), NP.numJ(N + 1)], numI:[NP.numJ(N), NP.numI(N - 1), NP.numI(N + 1)]}[k].map(patTxt);
+    if (k === 'numJ') cands.push(jPat(span(1, N + 1).map(i => span(0, i).map(String).join(''))));
+    if (k === 'numI') cands.push(jPat(span(1, N + 1).map(i => String(i))));
+  }
+  const out = patTxt(P);
+  return {P, code:P.code, out, opts:fill4(out, cands, () => patTxt(NP.rect(K.rint(2, 4), K.rint(2, 4))))};
+}
+const NCNT = [
+  () => { const a = K.rint(2, 5), b = K.rint(2, 5); return {a, J:() => span(0, b), code:`for i in range(${a}):\n    for j in range(${b}):\n        print("*", end="")`, alt:[a + b, a * b + 1, (a - 1) * b]}; },
+  () => { const a = K.rint(3, 5); return {a, J:i => span(0, i), code:`for i in range(${a}):\n    for j in range(i):\n        print("*", end="")`, alt:[a * (a + 1) / 2, a * a, a]}; },
+  () => { const a = K.rint(3, 5); return {a, J:i => span(i, a), code:`for i in range(${a}):\n    for j in range(i, ${a}):\n        print("*", end="")`, alt:[a * (a - 1) / 2, a * a, 2 * a]}; },
+  () => { const a = K.rint(2, 4), b = K.rint(2, 4); return {a, J:() => span(1, b + 1), code:`for i in range(1, ${a + 1}):\n    for j in range(1, ${b + 1}):\n        print(i, j)`, alt:[a + b, (a + 1) * (b + 1), a * b * 2], I0:1}; },
+];
+function nsCount(){
+  const C = K.pick(NCNT)(), I = span(C.I0 || 0, (C.I0 || 0) + C.a), rows = nsRows(I, C.J, () => '*'), n = rows.reduce((s, r) => s + r.length, 0);
+  return {C, rows, n, code:C.code, out:String(n), opts:fill4(n, C.alt, () => n + K.rint(1, 5)), vcode:'c = 0\n' + C.code.replace(/print\(.*\)$/, 'c += 1') + '\nprint(c)', vout:String(n)};
+}
+const NSUM = [
+  {body:'s += 1', f:() => 1},
+  {body:'s += j', f:(i, j) => j},
+  {body:'s += i * j', f:(i, j) => i * j},
+  {body:'if i == j:\n            s += i', f:(i, j) => i === j ? i : null},
+  {body:'if j > i:\n            s += 1', f:(i, j) => j > i ? 1 : null},
+  {body:'s += i + j', f:(i, j) => i + j},
+];
+function nsSum(){
+  const M = K.pick(NSUM), A = K.rint(2, 3), B = K.rint(2, 4), cells = [];
+  let s = 0;
+  for (const i of span(1, A + 1)) for (const j of span(1, B + 1)){ const v = M.f(i, j); if (v != null) s += v; cells.push({i, j, v, s}); }
+  const added = cells.filter(c => c.v != null).length;
+  return {M, A, B, cells, code:`s = 0\nfor i in range(1, ${A + 1}):\n    for j in range(1, ${B + 1}):\n        ${M.body}\nprint(s)`, out:String(s), opts:fill4(s, [A * B, s + A, added, s - 1], () => s + K.rint(2, 8))};
+}
+PYT.nested = [nsPattern, function nsCountPy(){ const T = nsCount(); return {code:T.vcode, out:T.vout, opts:T.opts}; }, nsSum];
+
+ENT.game('nested', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-ns', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['pattern', 'count', 'sum', 'pattern', 'count', 'pattern', 'sum', 'pattern'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({pattern, count, sum})[kind](next); },
+      () => g.finish({say:'Внутренний цикл проходит целиком на <b>каждом</b> шаге внешнего: 3 строки по 4 звёздочки — это 3 × 4 = 12 выполнений.'}));
+  }
+  /* пяльцы: сетка rows × cols; возвращает клетки */
+  function hoop(rows, cols){
+    const el = h('div', {class:'hoop', style:`grid-template-columns:repeat(${cols}, 24px)`});
+    const cells = [];
+    for (let r = 0; r < rows; r++){ cells.push([]); for (let c = 0; c < cols; c++){ const s = h('span'); el.append(s); cells[r].push(s); } }
+    return {el, cells};
+  }
+  async function stitch(cell, t, color, ms = 170){
+    cell.textContent = t; cell.style.setProperty('--c', color); cell.classList.add('on', 'cur');
+    K.pop(cell, 1.5); await K.wait(ms); cell.classList.remove('cur');
+  }
+  function scene(code, hp){
+    const pre = pyCode(code), ij = h('div', {class:'ij'});
+    F.scene.append(h('div', {class:'nsw'}, pre, h('div', {class:'hoopw'}, hp.el, ij)));
+    return {pre, ij};
+  }
+  const lineOf = (code, re) => code.split('\n').findIndex(l => re.test(l));
+  function pattern(done){
+    const T = nsPattern(), rows = T.P.rows, chars = rows.map(r => r.map(c => c.t).join('')), cols = Math.max(...chars.map(s => s.length));
+    F.ask.textContent = 'Какой узор вышьет программа?';
+    const hp = hoop(rows.length, cols), {pre, ij} = scene(T.code, hp);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const inner = lineOf(T.code, /^ {8}print/), nl = lineOf(T.code, /^ {4}print\(\)/), color = K.pick(THREADS);
+      for (let r = 0; r < rows.length; r++){
+        let col = 0;
+        markLn(pre, 0);
+        if (!rows[r].length){ ij.innerHTML = `i = <b>${rows[r].i}</b>, внутренний цикл — 0 раз`; await K.wait(300); }
+        for (const c of rows[r]){
+          ij.innerHTML = `i = <b>${c.i}</b> · j = <b>${c.j}</b>`; markLn(pre, inner);
+          for (const ch of c.t) await stitch(hp.cells[r][col++], ch === ' ' ? '' : ch, color, ch === ' ' ? 40 : 170);
+        }
+        markLn(pre, nl); await K.wait(220);
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = 'Внешний цикл — строки, внутренний — символы в строке. <code>print()</code> без аргументов переводит строку.';
+      K.after(g, st, ok, 'Верно!', 'Посмотрите на вышивку.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('pat');
+    F.area.append(box);
+    g.say('Каждый <code>print(…, end="")</code> — один стежок, <code>print()</code> — новая строка.');
+  }
+  function count(done){
+    const T = nsCount(), rows = T.rows, js = rows.flat().map(c => c.j), j0 = Math.min(...js), cols = Math.max(...js) - j0 + 1;
+    F.ask.textContent = 'Сколько раз выполнится команда во внутреннем цикле?';
+    const hp = hoop(rows.length, cols), {pre, ij} = scene(T.code, hp);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const color = K.pick(THREADS); let n = 0;
+      for (let r = 0; r < rows.length; r++){
+        markLn(pre, 0);
+        if (!rows[r].length){ ij.innerHTML = `i = <b>${rows[r].i ?? (T.C.I0 || 0) + r}</b>: внутренний цикл — 0 раз`; await K.wait(420); continue; }
+        for (const c of rows[r]){ n++; markLn(pre, 2); ij.innerHTML = `i = <b>${c.i}</b> · j = <b>${c.j}</b> · раз: <b>${n}</b>`; await stitch(hp.cells[r][c.j - j0], '*', color, 190); }
+      }
+      markLn(pre, -1);
+      F.note.innerHTML = `Сложите длины строк вышивки: ${rows.map(r => r.length).join(' + ')} = <b>${T.n}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Внутренняя команда выполнится ${T.n} раз.`, done, 2300);
+    });
+    box.classList.add('k2');
+    F.area.append(box);
+    g.say('Считайте, сколько раз внутренний цикл проходит на каждом шаге внешнего.');
+  }
+  function sum(done){
+    const T = nsSum();
+    F.ask.textContent = 'Что выведет программа?';
+    const hp = hoop(T.A, T.B), {pre, ij} = scene(T.code, hp), con = h('div', {class:'outbox'});
+    F.scene.append(con);
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      const color = K.pick(THREADS), bodyLn = lineOf(T.code, /^ {8}\S/);
+      for (const c of T.cells){
+        markLn(pre, bodyLn);
+        const cell = hp.cells[c.i - 1][c.j - 1];
+        if (c.v == null){ cell.classList.add('skip'); ij.innerHTML = `i = <b>${c.i}</b> · j = <b>${c.j}</b> · s = <b>${c.s}</b>`; await K.wait(200); continue; }
+        await stitch(cell, String(c.v), color, 150);
+        ij.innerHTML = `i = <b>${c.i}</b> · j = <b>${c.j}</b> · s = <b>${c.s}</b>`; await K.wait(160);
+      }
+      markLn(pre, lineOf(T.code, /^print/)); await typeAdd(con, T.out); markLn(pre, -1);
+      F.note.innerHTML = `Клеток в пяльцах ${T.A} × ${T.B} = ${T.A * T.B} — столько раз выполняется тело внутреннего цикла. Сумма чисел в клетках: <b>${T.out}</b>.`;
+      K.after(g, st, ok, 'Верно!', 'Сложите числа в клетках.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Клетка (i, j) — один проход внутреннего цикла. В клетке — что прибавилось к s.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-11 Стоп-кран (break, continue) ===================== */
+K.css('kg-bk-css', `
+.kg-bk .bkw{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+.kg-bk .bkw pre.pc{flex:0 1 330px;margin:0;font-size:13.5px}
+.kg-bk .plant{flex:0 1 380px;min-width:0;position:relative;padding-top:58px}
+.kg-bk .belt{position:relative;border-radius:14px;padding:10px 12px;background:repeating-linear-gradient(90deg,#94a3b8 0 12px,#cbd5e1 12px 24px);animation:kgx-belt .8s linear infinite;animation-play-state:paused;box-shadow:inset 0 -5px 0 rgba(0,0,0,.15)}
+[data-theme=dark] .kg-bk .belt{background:repeating-linear-gradient(90deg,#334155 0 12px,#475569 12px 24px)}
+.kg-bk .belt.run{animation-play-state:running}
+@keyframes kgx-belt{to{background-position:24px 0}}
+.kg-bk .items{display:flex;gap:6px;justify-content:flex-start;flex-wrap:nowrap}
+.kg-bk .bx{flex:0 0 auto;min-width:40px;height:40px;padding:0 6px;border-radius:8px;display:grid;place-items:center;font:800 16px "JetBrains Mono",ui-monospace,monospace;background:#fde68a;border:2px solid #d97706;color:#1f2937;transition:transform .25s,opacity .3s,filter .3s}
+.kg-bk .bx.cur{transform:translateY(-6px);box-shadow:0 6px 12px rgba(0,0,0,.18)}
+.kg-bk .bx.gone{opacity:.15}
+.kg-bk .bx.off{filter:grayscale(1);opacity:.45}
+.kg-bk .bx.done{opacity:.4}
+.kg-bk .scan{position:absolute;top:0;left:0;transform:translateX(-50%);transition:left .35s cubic-bezier(.4,1.3,.6,1);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:1}
+.kg-bk .scan .sq{font:700 13px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;white-space:nowrap;padding:4px 9px;border-radius:9px;border:2px solid #6366f1;background:var(--card);transition:background .2s,border-color .2s}
+.kg-bk .scan .sq.t{border-color:#16a34a;background:var(--okbg)} .kg-bk .scan .sq.f{border-color:#94a3b8}
+.kg-bk .scan i{width:3px;height:12px;background:#6366f1}
+.kg-bk .bins{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+.kg-bk .bin,.kg-bk .stopb{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;border:2px dashed var(--line);font-weight:700;font-size:13.5px;color:var(--mut)}
+.kg-bk .bin b,.kg-bk .stopb b{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--ink)}
+.kg-bk .stopb .lt{width:18px;height:18px;border-radius:50%;background:#7f1d1d;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3)}
+.kg-bk .stopb.on{border-color:var(--bad);color:var(--bad)} .kg-bk .stopb.on .lt{background:#ef4444;box-shadow:0 0 14px #ef4444}
+.kg-bk .acc{display:flex;justify-content:center;margin-top:8px}
+@container (max-width:520px){ .kg-bk .items{gap:4px} .kg-bk .bx{min-width:32px;height:36px;font-size:14px;padding:0 4px} }
+.kg-bk .acc span{padding:4px 12px;border-radius:10px;border:2px solid var(--line);font:700 15px "JetBrains Mono",ui-monospace,monospace;background:var(--card)}
+`);
+const jn = a => a.join(' ') + (a.length ? ' ' : '');
+function bkBreak(){
+  for (;;){
+    const xs = K.sample(span(1, 30), 6), cut = K.rint(2, 4), mx = Math.max(...xs.slice(0, cut));
+    if (xs[cut] <= mx) continue;
+    const t = mx + K.rint(0, Math.min(3, xs[cut] - mx - 1));
+    const out = xs.slice(0, cut);
+    return {xs, code:`for x in [${xs.join(', ')}]:\n    if x > ${t}:\n        break\n    print(x, end=" ")`,
+      ev:xs.slice(0, cut + 1).map((x, i) => i < cut ? {x, chk:[[1, `${x} > ${t}`, false]], show:x} : {x, chk:[[1, `${x} > ${t}`, true]], stop:2}),
+      out:jn(out), opts:fill4(jn(out), [jn(xs.filter(x => x <= t)), jn(xs.slice(0, cut + 1)), jn(xs.slice(0, cut - 1))], () => jn(xs)),
+      why:`На числе ${xs[cut]} условие <code>x > ${t}</code> стало True — <code>break</code> остановил весь цикл, остальные числа даже не проверялись.`};
+  }
+}
+function bkCont(){
+  for (;;){
+    const xs = K.sample(span(1, 20), 6), ev = xs.filter(x => x % 2 === 0);
+    if (ev.length < 2 || ev.length > 4) continue;
+    const od = xs.filter(x => x % 2), first = xs.findIndex(x => x % 2 === 0);
+    return {xs, code:`for x in [${xs.join(', ')}]:\n    if x % 2 == 0:\n        continue\n    print(x, end=" ")`,
+      ev:xs.map(x => x % 2 === 0 ? {x, chk:[[1, `${x} % 2 == 0`, true]], skip:2} : {x, chk:[[1, `${x} % 2 == 0`, false]], show:x}),
+      out:jn(od), opts:fill4(jn(od), [jn(ev), jn(xs.slice(0, first)), jn(xs)], () => jn(od.slice(1))),
+      why:'<code>continue</code> пропускает только текущее число (чётное) и сразу берёт следующее — цикл продолжается.'};
+  }
+}
+function bkBoth(){
+  for (;;){
+    const z = K.rint(3, 5), xs = Array.from({length:6}, () => K.pick([-1, 1]) * K.rint(1, 9));
+    xs[z] = 0;
+    const before = xs.slice(0, z);
+    if (!before.some(x => x < 0) || !before.some(x => x > 0)) continue;
+    const pos = before.filter(x => x > 0), firstNeg = xs.findIndex(x => x < 0);
+    return {xs, code:`for x in [${xs.join(', ')}]:\n    if x < 0:\n        continue\n    if x == 0:\n        break\n    print(x, end=" ")`,
+      ev:xs.slice(0, z + 1).map(x => x < 0 ? {x, chk:[[1, `${x} < 0`, true]], skip:2} : x === 0 ? {x, chk:[[1, '0 < 0', false], [3, '0 == 0', true]], stop:4} : {x, chk:[[1, `${x} < 0`, false], [3, `${x} == 0`, false]], show:x}),
+      out:jn(pos), opts:fill4(jn(pos), [jn(before), jn(xs.slice(0, firstNeg).filter(x => x > 0)), jn(xs.filter(x => x > 0))], () => jn(pos.slice(1))),
+      why:'Отрицательные числа пропускает <code>continue</code>, а на нуле <code>break</code> останавливает цикл.'};
+  }
+}
+function bkSquare(){
+  const N = K.rint(10, 45), m = Math.floor(Math.sqrt(N)), out = span(1, m + 1);
+  return {xs:span(1, 8), code:`for i in range(1, 8):\n    if i * i > ${N}:\n        break\n    print(i, end=" ")`,
+    ev:span(1, m + 2).map(i => i <= m ? {x:i, chk:[[1, `${i * i} > ${N}`, false]], show:i} : {x:i, chk:[[1, `${i * i} > ${N}`, true]], stop:2}),
+    out:jn(out), opts:fill4(jn(out), [jn(span(1, m + 2)), jn(span(1, m)), jn(span(1, 8))], () => jn(span(2, m + 1))),
+    why:`${m + 1} × ${m + 1} = ${(m + 1) * (m + 1)} > ${N} — здесь сработал <code>break</code>.`};
+}
+function bkMod(){
+  const m = K.pick([3, 4]), n = K.rint(7, 8), xs = span(1, n), out = xs.filter(i => i % m);
+  return {xs, code:`for i in range(1, ${n}):\n    if i % ${m} == 0:\n        continue\n    print(i, end=" ")`,
+    ev:xs.map(i => i % m === 0 ? {x:i, chk:[[1, `${i} % ${m} == 0`, true]], skip:2} : {x:i, chk:[[1, `${i} % ${m} == 0`, false]], show:i}),
+    out:jn(out), opts:fill4(jn(out), [jn(xs.filter(i => i % m === 0)), jn(span(1, m)), jn(xs)], () => jn(out.slice(0, -1))),
+    why:`Числа, кратные ${m}, пропускаются <code>continue</code>, остальные печатаются.`};
+}
+function bkFind(){
+  const xs = K.sample(span(2, 40), 6), p = K.rint(1, 4), t = xs[p];
+  return {xs, code:`k = 0\nfor x in [${xs.join(', ')}]:\n    k += 1\n    if x == ${t}:\n        break\nprint(k)`, acc:'k',
+    ev:xs.slice(0, p + 1).map((x, i) => ({x, acc:[2, i + 1], chk:[[3, `${x} == ${t}`, i === p]], stop:i === p ? 4 : null})),
+    out:String(p + 1), fin:5, opts:fill4(p + 1, [p, 6, p + 2]),
+    why:`<code>k</code> считает проверенные числа. На ${t} (${p + 1}-м по счёту) цикл остановился, поэтому k = ${p + 1}.`};
+}
+function bkSum(){
+  for (;;){
+    const big = K.rint(3, 5), xs = Array.from({length:6}, () => K.pick([-1, 1, 1]) * K.rint(2, 20));
+    xs[big] = K.rint(51, 90);
+    const before = xs.slice(0, big);
+    if (!before.some(x => x < 0) || !before.some(x => x > 0)) continue;
+    const accs = []; let s = 0;
+    const ev = xs.slice(0, big + 1).map(x => {
+      if (x < 0) return {x, chk:[[2, `${x} < 0`, true]], skip:3};
+      if (x > 50) return {x, chk:[[2, `${x} < 0`, false], [4, `${x} > 50`, true]], stop:5};
+      s += x; accs.push(s); return {x, chk:[[2, `${x} < 0`, false], [4, `${x} > 50`, false]], acc:[6, s]};
+    });
+    const sumAll = before.reduce((a, b) => a + b, 0), sumPos = xs.filter(x => x > 0 && x <= 50).reduce((a, b) => a + b, 0);
+    return {xs, code:`s = 0\nfor x in [${xs.join(', ')}]:\n    if x < 0:\n        continue\n    if x > 50:\n        break\n    s += x\nprint(s)`, acc:'s',
+      ev, out:String(s), fin:7, opts:fill4(s, [sumAll, sumPos, s + xs[big]], () => s + K.rint(1, 9)),
+      why:'Отрицательные числа пропущены (<code>continue</code>), а на числе больше 50 цикл остановился (<code>break</code>).'};
+  }
+}
+const BKS = [bkBreak, bkCont, bkBoth, bkSquare, bkMod, bkFind, bkSum];
+PYT.brk = BKS;
+
+ENT.game('brk', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-bk', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = [...shuffle(BKS.slice(0, 3)), ...shuffle(BKS.slice(3)), K.pick(BKS.slice(0, 3))];
+    K.seq(g, plan, (gen, next) => { st.busy = false; F.clear(); task(gen(), next); },
+      () => g.finish({say:'<code>break</code> — стоп-кран: цикл заканчивается совсем. <code>continue</code> — пропустить этот шаг и перейти к следующему.'}));
+  }
+  function task(T, done){
+    F.ask.textContent = 'Что выведет программа?';
+    const pre = pyCode(T.code), items = h('div', {class:'items'}), sq = h('span', {class:'sq'}, 'проверка'), scan = h('div', {class:'scan'}, sq, h('i'));
+    const belt = h('div', {class:'belt'}, items), bin = h('div', {class:'bin', html:'🗑 <b>continue</b>'}), stop = h('div', {class:'stopb', html:'<span class="lt"></span> <b>break</b>'});
+    const boxes = T.xs.map(x => h('span', {class:'bx'}, String(x)));
+    items.append(...boxes);
+    const plant = h('div', {class:'plant'}, scan, belt, h('div', {class:'bins'}, bin, stop));
+    const con = h('div', {class:'outbox'}), accEl = T.acc ? h('span', {html:`${T.acc} = <b>0</b>`}) : null;
+    F.scene.append(h('div', {class:'bkw'}, pre, plant), ...(accEl ? [h('div', {class:'acc'}, accEl)] : []), con);
+    const aim = b => { scan.style.left = (b.offsetLeft + b.offsetWidth / 2 + belt.offsetLeft) + 'px'; };
+    requestAnimationFrame(() => aim(boxes[0]));
+    const loopLn = T.code.split('\n').findIndex(l => /^for /.test(l));
+    const box = K.choose(g, st, T.opts, T.out, async ok => {
+      belt.classList.add('run');
+      for (let i = 0; i < T.ev.length; i++){
+        const E = T.ev[i], b = boxes[i];
+        if (i) boxes[i - 1].classList.remove('cur');
+        aim(b); b.classList.add('cur'); markLn(pre, loopLn); await K.wait(300);
+        if (E.acc && E.acc[0] < (E.chk[0] || [99])[0]){ markLn(pre, E.acc[0]); accEl.innerHTML = `${T.acc} = <b>${E.acc[1]}</b>`; K.pop(accEl, 1.12); await K.wait(240); }
+        for (const [ln, txt, v] of E.chk){
+          markLn(pre, ln); sq.className = 'sq'; sq.textContent = txt; await K.wait(240);
+          sq.textContent = `${txt} → ${TF(v)}`; sq.classList.add(v ? 't' : 'f'); await K.wait(300);
+          if (v) break;
+        }
+        if (E.skip){ markLn(pre, E.skip); await K.fly(b, bin, g.root, {scale:.4, duration:440}); b.classList.add('gone'); K.pop(bin, 1.1); await K.wait(150); continue; }
+        if (E.stop){
+          markLn(pre, E.stop); belt.classList.remove('run'); stop.classList.add('on'); K.pop(stop, 1.15); K.shake(b);
+          boxes.slice(i + 1).forEach(x => x.classList.add('off')); await K.wait(700); break;
+        }
+        if (E.show != null){ markLn(pre, E.chk.length ? E.chk[E.chk.length - 1][0] + 2 : loopLn + 1); await K.fly(b, con, g.root, {scale:.5, duration:420}); await typeAdd(con, E.show + ' '); b.classList.add('done'); }
+        if (E.acc && !(E.acc[0] < (E.chk[0] || [99])[0])){ markLn(pre, E.acc[0]); accEl.innerHTML = `${T.acc} = <b>${E.acc[1]}</b>`; K.pop(accEl, 1.12); b.classList.add('done'); await K.wait(320); }
+      }
+      belt.classList.remove('run');
+      boxes.forEach(b => b.classList.remove('cur'));
+      if (T.fin != null){ markLn(pre, T.fin); con.textContent = ''; await typeAdd(con, T.out); }
+      markLn(pre, -1);
+      F.note.innerHTML = T.why;
+      K.after(g, st, ok, 'Верно!', 'Посмотрите, что делал стоп-кран.', done, 2300);
+    }, o => `<code>${esc(o)}</code>`);
+    box.classList.add('mono');
+    F.area.append(box);
+    g.say('Робот проверяет каждое число. <code>continue</code> — в корзину и дальше, <code>break</code> — остановить ленту.');
   }
   g.start();
 }});
