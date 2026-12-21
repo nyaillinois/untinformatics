@@ -267,6 +267,33 @@ K.game = (el, ctx, o = {}) => {
   return g;
 };
 
+/* шаг задания: при верном ответе — пауза и дальше, при ошибке — кнопка «Дальше» в st.go */
+K.after = (g, st, ok, okMsg, badMsg, done, wait = 1700) => {
+  if (ok){ g.ok(okMsg); K.wait(wait).then(() => { st.busy = false; if (g.alive()) done(); }); }
+  else { g.bad(badMsg); st.go.replaceChildren(h('button', {class:'btn pri', type:'button', onclick:() => { st.busy = false; done(); }}, 'Дальше →')); }
+};
+/* варианты ответа с подсветкой правильного; onDone(ok, button) */
+K.choose = (g, st, list, right, onDone, fmt = x => x) => {
+  const box = K.opts(list.map(fmt), (i, b) => {
+    if (st.busy) return; st.busy = true; g.clock();
+    [...box.children].forEach(c => { c.disabled = true; });
+    const ok = list[i] === right;
+    b.classList.add(ok ? 'ok' : 'bad');
+    if (!ok){ const r = list.indexOf(right); if (r >= 0) box.children[r].classList.add('ok'); K.shake(b); }
+    onDone(ok, b);
+  });
+  if (window.KGTEST) box.dataset.right = list.indexOf(right);
+  return box;
+};
+/* метка для автотестов (только при window.KGTEST): 1 — верная цель, 0 — неверная, 'go' — кнопка проверки */
+K.tt = (el, v) => { if (window.KGTEST) el.dataset.kt = v === true ? 1 : v === false ? 0 : v; return el; };
+/* выполнить задания по порядку: plan — список, run(item, next), end() */
+K.seq = (g, plan, run, end) => {
+  let k = 0;
+  const next = () => { if (!g.alive()) return; if (k >= plan.length) return end(); run(plan[k++], next, k); };
+  next();
+};
+
 /* кнопки-варианты: K.opts(list, onPick) → контейнер; onPick(i, button) */
 K.opts = (list, onPick, cls = '') => {
   const box = h('div', {class:'kg-btns ' + cls});
