@@ -70,10 +70,12 @@ function hlHtml(src){
 }
 const SQLKW = /\b(SELECT|FROM|WHERE|AND|OR|NOT|ORDER|BY|ASC|DESC|GROUP|HAVING|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|DROP|ALTER|ADD|PRIMARY|KEY|FOREIGN|REFERENCES|JOIN|INNER|LEFT|ON|AS|LIKE|IN|BETWEEN|IS|NULL|DISTINCT|COUNT|SUM|AVG|MIN|MAX|LIMIT|INTEGER|TEXT|REAL|VARCHAR|INT|DATE|CHAR|BOOLEAN|FLOAT)\b/g;
 function hlSql(src){
-  return esc(src).replace(/('[^']*')/g,'<span class="st">$1</span>').replace(SQLKW,'<span class="kw">$1</span>').replace(/\b(\d+)\b/g,'<span class="nu">$1</span>');
+  /* строки в кавычках и комментарии -- — отдельно, иначе экранированная кавычка &#39; ломается подсветкой чисел */
+  return String(src).split(/('(?:[^']|'')*'|--[^\n]*)/).map((part, i) => i % 2 ? `<span class="${part.startsWith('--') ? 'cm' : 'st'}">${esc(part)}</span>`
+    : esc(part).replace(SQLKW,'<span class="kw">$1</span>').replace(/(^|[^&#\w])(\d+(?:\.\d+)?)\b/g,'$1<span class="nu">$2</span>')).join('');
 }
 function hlCss(src){
-  return esc(src).replace(/(\/\*[\s\S]*?\*\/)/g,'<span class="cm">$1</span>').replace(/([a-z-]+)(\s*:)/g,'<span class="at">$1</span>$2').replace(/(#[0-9a-fA-F]{3,6}\b|\b\d+(px|em|%|rem)?\b)/g,'<span class="nu">$1</span>');
+  return esc(src).replace(/(\/\*[\s\S]*?\*\/)/g,'<span class="cm">$1</span>').replace(/([a-z-]+)(\s*:)/g,'<span class="at">$1</span>$2').replace(/(^|[^&#\w])(#[0-9a-fA-F]{3,6}\b|\d+(?:px|em|%|rem)?\b)/g,'$1<span class="nu">$2</span>');
 }
 function highlight(src, lang){
   if (lang === 'html') return hlHtml(src);
