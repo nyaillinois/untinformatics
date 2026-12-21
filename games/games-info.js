@@ -398,31 +398,7 @@ ENT.game('circuit', {title:'Собери схему', emoji:'🔌', chapter:2, t
     newC();
   }});
 
-/* ================= 3-1 Топологии ================= */
-function topoSvg(kind){
-  const P = [], E = []; let extra = '';
-  const node = (x, y, s = 'PC') => { P.push([x, y, s]); return P.length - 1; };
-  if (kind === 'Шина'){ for (let i = 0; i < 5; i++){ const k = node(60 + i * 100, i % 2 ? 150 : 40); E.push([k, null, 60 + i * 100]); } extra = '<path d="M30 95 H530" stroke="var(--ink)" stroke-width="5"/>'; }
-  else if (kind === 'Звезда'){ const c = node(280, 95, 'SW'); for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; E.push([c, node(280 + 170 * Math.cos(a), 95 + 70 * Math.sin(a))]); } }
-  else if (kind === 'Кольцо'){ for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; node(280 + 150 * Math.cos(a), 95 + 70 * Math.sin(a)); } for (let i = 0; i < 6; i++) E.push([i, (i + 1) % 6]); }
-  else if (kind === 'Дерево'){ const r = node(280, 25, 'SW'); const a = node(160, 95, 'SW'), b = node(400, 95, 'SW'); E.push([r, a], [r, b]); [90, 160, 230].forEach(x => E.push([a, node(x, 165)])); [340, 470].forEach(x => E.push([b, node(x, 165)])); }
-  else { for (let i = 0; i < 5; i++){ const a = i * 2 * Math.PI / 5 - Math.PI / 2; node(280 + 150 * Math.cos(a), 100 + 80 * Math.sin(a)); } for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) E.push([i, j]); }
-  const lines = E.map(([a, b, x]) => b == null ? `<path d="M${x} ${P[a][1]} V95" stroke="var(--ink)" stroke-width="3"/>` : `<path d="M${P[a][0]} ${P[a][1]} L${P[b][0]} ${P[b][1]}" stroke="var(--mut)" stroke-width="3"/>`).join('');
-  const nodes = P.map(([x, y, s]) => s === 'SW' ? `<rect x="${x - 26}" y="${y - 14}" width="52" height="28" rx="6" fill="var(--acc)"/><text x="${x}" y="${y + 5}" text-anchor="middle" style="fill:#fff;font-size:11px">switch</text>` : `<rect x="${x - 20}" y="${y - 15}" width="40" height="28" rx="5" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><rect x="${x - 8}" y="${y + 13}" width="16" height="4" fill="var(--ink)"/>`).join('');
-  return `<svg class="circuit" viewBox="0 0 560 195">${extra}${lines}${nodes}</svg>`;
-}
-const TOPO_E = {'Шина':'все компьютеры подключены к одному общему кабелю','Звезда':'все компьютеры подключены к центральному узлу (коммутатору)','Кольцо':'каждый компьютер соединён с двумя соседними','Дерево':'иерархия: узлы верхнего уровня связаны с нижними','Ячеистая':'каждый узел связан со всеми (или многими) другими'};
-ENT.game('topology', {title:'Узнай топологию', emoji:'🕸️', chapter:3, topic:'3-1', short:'Шина, звезда, кольцо, дерево…',
-  desc:'Определите топологию сети по схеме или по описанию.',
-  mount(el, ctx){
-    const K = Object.keys(TOPO_E);
-    G.quizGame(el, ctx, () => {
-      const k = pick(K);
-      const o = [k, ...shuffle(K.filter(x => x !== k)).slice(0, 3)];
-      if (Math.random() < 0.7) return {q:'Какая это топология?', node:h('div',{html:topoSvg(k)}), o, a:0, e:TOPO_E[k] + '.'};
-      return {q:`Топология, в которой ${TOPO_E[k]}:`, o, a:0, e:''};
-    });
-  }});
+/* 3-1 «Сетевой архитектор» — в games/lazy/ch3.js */
 
 /* ================= 3-5 IP-адрес ================= */
 ENT.game('ipgame', {title:'Собери IP-адрес', emoji:'🧩', chapter:3, topic:'3-5', featured:true, short:'Склей обрывки в правильный IP',
