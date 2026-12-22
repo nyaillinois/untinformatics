@@ -1,4 +1,4 @@
-/* Раздел 6: игры по HTML. Загружается по требованию, общий набор — games/kit.js. */
+/* Раздел 6: игры по HTML; «Стройка страницы» (6-1) — в конце файла. Загружается по требованию, общий набор — games/kit.js. */
 (function(){
 'use strict';
 const K = ENT.K, {h, esc, shuffle} = K;
@@ -1494,6 +1494,601 @@ ENT.game('css', {mount(el, ctx){
     box.classList.add('k2');
     F.area.append(box);
     g.say('Три способа: атрибут style у тега, тег &lt;style&gt; в head и внешний файл .css через &lt;link&gt;.');
+  }
+  g.start();
+}});
+
+/* ===================== 6-1 Стройка страницы: теги и структура документа ===================== */
+K.css('kg-pb6-css', `
+.kg-pb6 .duo61{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px;max-width:660px;margin:0 auto;align-items:start}
+.kg-pb6 .duo61 pre.hx6{margin:0;font-size:13px;max-width:none}
+.kg-pb6 .duo61 .brw{margin:0;max-width:none}
+.kg-pb6 pre.code{font-variant-ligatures:none}
+.kg-pb6 .slot61{display:inline-block;min-width:3.2ch;padding:0 3px;border-radius:5px;border:2px dashed #facc15;color:#facc15;text-align:center;line-height:1.2;animation:kgb61 1.1s ease-in-out infinite}
+.kg-pb6 .slot61.ok{border-style:solid;border-color:#4ade80;color:#f7768e;animation:none}
+@keyframes kgb61{50%{border-color:rgba(250,204,21,.3)}}
+.kg-pb6 .brw .tab6{max-width:46%;min-width:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.kg-pb6 .wip61{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;color:#64748b;font-size:14px;text-align:center}
+.kg-pb6 .wip61 i{font-style:normal;font-size:30px;line-height:1}
+.kg-pb6 .tl61{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:480px;margin:12px auto 0}
+.kg-pb6 .tile61{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;transition:border-color .2s,background .2s,transform .15s}
+.kg-pb6 .tile61 code{font:700 15px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:var(--ink);overflow-wrap:anywhere}
+.kg-pb6 .tile61 code.cl61{color:#16a34a;font-size:13.5px}
+.kg-pb6 .tile61 small{font-size:11.5px;color:var(--mut);line-height:1.2}
+.kg-pb6 .tile61[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-pb6 .tile61[data-tap]:hover{border-color:#a78bfa} }
+.kg-pb6 .tile61.sel{border-color:#7c3aed;background:rgba(124,58,237,.13);transform:translateY(-2px)}
+.kg-pb6 .tile61.ok{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-pb6 .tile61.bad{border-color:#dc2626;background:rgba(239,68,68,.16)}
+.kg-pb6 .tile61.miss{border-color:#16a34a;border-style:dashed}
+.kg-pb6 .mk61{position:absolute;right:-6px;top:-9px;padding:0 6px;border-radius:9px;background:#0ea5e9;color:#fff;font:800 10.5px/17px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-pb6 .mk61.s{background:#f59e0b}
+.kg-pb6 .chip61{display:inline-block;padding:0 8px;border-radius:9px;background:#7c3aed;color:#fff;font:800 13px/22px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;white-space:nowrap;pointer-events:none}
+.kg-pb6 .box61{display:flex;align-items:center;justify-content:center;gap:8px;max-width:360px;margin:0 auto;padding:7px 12px;border-radius:12px;border:2px dashed #38bdf8;background:rgba(14,165,233,.08);font-size:14px;text-align:center}
+.kg-pb6 .box61 i{font-style:normal;font-size:22px;line-height:1}
+.kg-pb6 .anat61{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 3px;max-width:600px;margin:4px auto 12px;padding:14px 10px 8px;border-radius:14px;background:var(--code);color:var(--codeink)}
+.kg-pb6 .pt61{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.kg-pb6 .pt61 code{display:block;padding:3px 7px;border-radius:8px;border:2px solid transparent;font:700 17px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;transition:border-color .2s,background .2s}
+.kg-pb6 .pt61.r-tag code{color:#f7768e} .kg-pb6 .pt61.r-at code{color:#bb9af7} .kg-pb6 .pt61.r-st code{color:#9ece6a} .kg-pb6 .pt61.r-tx code{color:#e7ebf3}
+.kg-pb6 .pt61[data-tap] code{border:2px dashed rgba(148,163,184,.5);cursor:pointer}
+@media (hover:hover){ .kg-pb6 .pt61[data-tap]:hover code{border-color:#facc15} }
+.kg-pb6 .pt61 small{font-size:11px;font-weight:700;color:#fde68a;opacity:0;transform:translateY(-4px);transition:opacity .3s,transform .3s;white-space:nowrap}
+.kg-pb6 .pt61.on small{opacity:1;transform:none}
+.kg-pb6 .pt61.ok code{border:2px solid #4ade80;background:rgba(74,222,128,.18)}
+.kg-pb6 .pt61.no code{border:2px solid #f87171;background:rgba(248,113,113,.2)}
+.kg-pb6 .pq61{font:700 17px/35px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:#f7768e;padding:0 1px}
+.kg-pb6 .hs61{position:relative;max-width:400px;margin:34px auto 4px;display:flex;flex-direction:column;gap:8px}
+.kg-pb6 .att61,.kg-pb6 .shp61{position:relative;border-radius:12px;padding:8px 10px;min-height:62px;text-align:left}
+.kg-pb6 .att61{border:2px dashed #94a3b8;background:rgba(148,163,184,.12)}
+.kg-pb6 .att61::before{content:'';position:absolute;left:-8px;right:-8px;top:-32px;height:30px;background:#94a3b8;clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.55}
+.kg-pb6 .shp61{border:2px solid #38bdf8;background:rgba(56,189,248,.1)}
+.kg-pb6 .rf61{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.kg-pb6 .rf61 b{font:800 14px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:#7c3aed}
+.kg-pb6 .rf61 small{font-size:12px;color:var(--mut)}
+.kg-pb6 .in61{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:24px}
+.kg-pb6 .cc61{padding:1px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);font:700 13px/20px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-pb6 .att61 .cc61{opacity:.8;border-style:dashed}
+.kg-pb6 .hl61{display:flex;align-items:center;gap:8px;padding:3px 8px;margin:0 -8px 2px;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1.25;color:#111;transition:background .2s}
+.kg-pb6 .hl61>span{min-width:0;overflow-wrap:anywhere}
+.kg-pb6 .hl61[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-pb6 .hl61[data-tap]:hover{background:#e0f2fe} }
+.kg-pb6 .hl61.ok{background:#dcfce7} .kg-pb6 .hl61.no{background:#fee2e2}
+.kg-pb6 .hl61 .lb61{margin-left:auto;flex:0 0 auto;padding:1px 7px;border-radius:7px;background:#111827;color:#fde68a;font:700 12px/18px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;opacity:0;transition:opacity .3s}
+.kg-pb6 .hl61.on .lb61{opacity:1}
+.kg-pb6 .ws61{display:inline-block;white-space:pre-wrap;font:15px/1.35 Arial,Helvetica,sans-serif;text-align:left}
+.kg-pb6 pre.vac61{position:relative;max-width:520px;margin:0 auto 10px;padding-top:26px;white-space:pre-wrap;font-size:16px;line-height:1.7}
+.kg-pb6 .mk6s,.kg-pb6 .mk6n{display:inline-block;color:#facc15;font-weight:700}
+.kg-pb6 .mk6n{color:#38bdf8}
+.kg-pb6 .vc61{position:absolute;left:8px;top:2px;font-size:22px;line-height:1;transition:left .35s ease,top .35s ease;pointer-events:none;z-index:2}
+.kg-pb6 .vl61{display:block;font:16px/1.4 Arial,Helvetica,sans-serif;color:#111}
+.kg-pb6 .vp61{margin:0 0 8px}
+.kg-pb6 .pg hr{margin:6px 0 8px}
+.kg-pb6 .nb61{display:inline-block;min-width:18px;height:18px;margin-right:6px;padding:0 4px;border-radius:9px;background:#7c3aed;color:#fff;font:800 11px/18px Arial,Helvetica,sans-serif;text-align:center;vertical-align:1px}
+.kg-pb6 .q61{color:#94a3b8;font-size:30px;font-weight:800;text-align:center;line-height:60px}
+.kg-pb6 .tq61{border-radius:5px;transition:background .25s,box-shadow .25s,opacity .25s}
+.kg-pb6 .tq61.c0{background:rgba(250,204,21,.3);box-shadow:0 0 0 1px #facc15}
+.kg-pb6 .tq61.c1{background:rgba(56,189,248,.3);box-shadow:0 0 0 1px #38bdf8}
+.kg-pb6 .tq61.c2{background:rgba(74,222,128,.3);box-shadow:0 0 0 1px #4ade80}
+.kg-pb6 .tq61.c3{background:rgba(244,114,182,.3);box-shadow:0 0 0 1px #f472b6}
+.kg-pb6 .tq61.c4{background:rgba(251,146,60,.32);box-shadow:0 0 0 1px #fb923c}
+.kg-pb6 .tq61.c5{background:rgba(167,139,250,.34);box-shadow:0 0 0 1px #a78bfa}
+.kg-pb6 .tq61.dim61{opacity:.4}
+.kg-pb6 .n61{display:inline-block;min-width:15px;height:15px;margin:0 2px;padding:0 3px;border-radius:8px;background:#7c3aed;color:#fff;font:800 10px/15px Arial,Helvetica,sans-serif;font-style:normal;text-align:center;vertical-align:4px}
+.kg-pb6 .cnt61{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 auto 8px;font-weight:800;font-size:15px}
+.kg-pb6 .cnt61 b{display:inline-block;min-width:34px;padding:1px 8px;border-radius:10px;background:#7c3aed;color:#fff;font:800 18px/26px "JetBrains Mono",ui-monospace,monospace;text-align:center}
+.kg-pb6 pre.hx6.rel61{position:relative}
+.kg-pb6 .cm.inv61{opacity:.22;text-decoration:line-through;transition:opacity .5s}
+.kg-pb6 .uv61{position:absolute;left:0;top:0;font-size:22px;line-height:1;transition:left .3s ease,top .3s ease;pointer-events:none;z-index:2}
+.kg-pb6 pre.hx6 .ln[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-pb6 pre.hx6 .ln[data-tap]:hover{background:rgba(56,189,248,.2)} }
+.kg-pb6 pre.hx6 .ln.bad61{background:rgba(248,113,113,.28);box-shadow:inset 3px 0 0 #f87171}
+.kg-pb6 pre.hx6 .ln.fix61{background:rgba(74,222,128,.2);box-shadow:inset 3px 0 0 #4ade80}
+.kg-pb6 pre.hx6 .ln.no61{background:rgba(250,204,21,.18)}
+.kg-pb6 .tml61{position:relative;max-width:560px;margin:38px auto 6px;display:flex;justify-content:space-between}
+.kg-pb6 .tml61::before{content:'';position:absolute;left:10%;right:10%;top:12px;height:4px;border-radius:2px;background:linear-gradient(90deg,#7c3aed,#38bdf8)}
+.kg-pb6 .yr61{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.kg-pb6 .yr61 i{width:22px;height:22px;border-radius:50%;background:var(--card);border:3px solid #7c3aed;box-sizing:border-box;transition:background .3s,transform .3s}
+.kg-pb6 .yr61.on i{background:#facc15;transform:scale(1.3)}
+.kg-pb6 .yr61 b{font:800 12.5px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-pb6 .yr61 small{font-size:11px;color:var(--mut);text-align:center;line-height:1.15;overflow-wrap:anywhere}
+.kg-pb6 .cap61{position:absolute;top:-34px;left:0;font-size:24px;line-height:1;transition:left 1s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.kg-pb6 .fact61{max-width:460px;margin:10px auto 0;padding:9px 12px;border-radius:12px;background:rgba(250,204,21,.14);border:1px solid #facc15;font-size:14px;text-align:center;line-height:1.4}
+:root[data-theme=dark] .kg-pb6 .tile61 code.cl61{color:#4ade80}
+:root[data-theme=dark] .kg-pb6 .rf61 b{color:#c4b5fd}
+@container (max-width:520px){
+  .kg-pb6 .duo61{grid-template-columns:minmax(0,1fr)}
+  .kg-pb6 .duo61 pre.hx6{font-size:12px;padding:10px 12px}
+  .kg-pb6 .tl61{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-pb6 .tile61 code{font-size:14px}
+  .kg-pb6 .pt61 code{font-size:14.5px;padding:2px 5px}
+  .kg-pb6 .pq61{font-size:14.5px;line-height:30px}
+  .kg-pb6 .anat61{padding:12px 6px 8px}
+  .kg-pb6 pre.vac61{font-size:14px}
+  .kg-pb6 .yr61 b{font-size:11px}
+  .kg-pb6 .yr61 small{font-size:10px}
+}
+`);
+const W61 = ['Абай', 'Алматы', 'Астана', 'Наурыз', 'Каспий', 'Домбра', 'Шымкент', 'Тараз', 'Байтерек', 'Сәлем!'];
+/* выбор нажатием: list — элементы, right — верный; onPick(ok, el) */
+function tap61(g, st, list, right, onPick){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, el === right);
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (st.busy || el.dataset.tap == null) return; st.busy = true; g.clock();
+      list.forEach(x => { delete x.dataset.tap; });
+      onPick(el === right, el);
+    });
+  }
+}
+/* отметить несколько и нажать «Проверить»; onCheck(ok, picked) */
+function multi61(g, st, F, list, good, onCheck){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, good.includes(el));
+    el.addEventListener('click', () => { if (st.busy || el.dataset.tap == null) return; el.classList.toggle('sel'); });
+  }
+  const btn = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+  btn.onclick = () => {
+    if (st.busy) return;
+    const picked = list.filter(x => x.classList.contains('sel'));
+    if (!picked.length){ g.say('Сначала отметьте теги.'); return; }
+    st.busy = true; g.clock(); btn.remove(); list.forEach(x => { delete x.dataset.tap; x.classList.remove('sel'); });
+    const ok = picked.length === good.length && picked.every(x => good.includes(x));
+    picked.forEach(x => x.classList.add(good.includes(x) ? 'ok' : 'bad'));
+    good.filter(x => !picked.includes(x)).forEach(x => x.classList.add('miss'));
+    onCheck(ok, picked);
+  };
+  F.go.append(btn);
+}
+/* значок с текстом летит от from к to */
+async function chip61(root, from, to, text, o = {}){
+  if (!from.isConnected || !to.isConnected) return;
+  const c = h('span', {class:'chip61 kg-ghost'}, text);
+  K.layer(root).append(c);
+  const r = from.getBoundingClientRect(), w = c.offsetWidth, hh = c.offsetHeight;
+  Object.assign(c.style, {left:r.left + r.width / 2 - w / 2 + 'px', top:r.top + r.height / 2 - hh / 2 + 'px', width:w + 'px', height:hh + 'px'});
+  c._r = c.getBoundingClientRect(); c._root = root;
+  await K.fly(null, to, root, {ghost:c, scale:1, duration:o.ms || 520, arc:o.arc != null ? o.arc : 30});
+  if (o.pop !== false) K.pop(to);
+}
+async function type61(el, text, ms = 45){
+  if (K.calm()){ el.textContent = text; return; }
+  el.textContent = '';
+  for (const c of Array.from(text)){ if (!el.isConnected) return; el.textContent += c; await K.wait(ms); }
+}
+/* плавная перестановка элементов */
+function flip61(els, change, ms = 420){
+  const r0 = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+  change();
+  for (const e of els){ const a = r0.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) K.anim(e, [{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:ms, easing:'cubic-bezier(.3,1.2,.5,1)'}); }
+}
+const tg61 = n => `<code>&lt;${n}&gt;</code>`;
+/* строка кода: комментарии серым целиком, остальное — обычная подсветка */
+const hl61 = s => s.split(/(<!--[\s\S]*?-->)/).map((p, i) => i % 2 ? `<span class="cm">${esc(p)}</span>` : ENT.highlight(p, 'html')).join('');
+function code61(lines){
+  const pre = h('pre', {class:'code hx6'});
+  pre.innerHTML = lines.map(s => `<span class="ln">${hl61(s) || ' '}</span>`).join('');
+  return pre;
+}
+/* «браузер»: вкладка с заголовком страницы */
+function brw61(url, tabText){
+  const B = browser(url, '');
+  B.tab = h('span', {class:'tab6'}, tabText);
+  B.bar.insertBefore(B.tab, B.url);
+  return B;
+}
+async function load61(B){
+  B.url.classList.add('load');
+  for (let p = 0; p <= 100; p += 20){ B.url.style.setProperty('--p', p + '%'); await K.wait(70); }
+  B.url.classList.remove('load');
+}
+
+const SK61 = {
+  html:'<code>&lt;html&gt;</code> … <code>&lt;/html&gt;</code> — начало и конец всего документа. Внутри — <code>&lt;head&gt;</code> и <code>&lt;body&gt;</code>.',
+  head:'<code>&lt;head&gt;</code> — служебная часть документа: в ней <code>&lt;title&gt;</code>, <code>&lt;meta&gt;</code>, <code>&lt;style&gt;</code>. В окне браузера её не видно.',
+  title:'<code>&lt;title&gt;</code> — текст на <b>вкладке</b> браузера. Он стоит внутри <code>&lt;head&gt;</code>.',
+  body:'<code>&lt;body&gt;</code> — тело документа: всё, что видно в окне браузера.'};
+const PAIR61 = ['p', 'b', 'i', 'u', 's', 'h1', 'h2', 'title', 'body', 'head', 'html', 'table', 'a', 'center', 'font'];
+const SOLO61 = ['br', 'hr', 'img', 'meta', 'input'];
+const AN61 = [
+  {t:'hr', a:[['width', '60%'], ['align', 'right']]},
+  {t:'hr', a:[['size', '6'], ['color', 'red']]},
+  {t:'font', a:[['color', 'green'], ['size', '5']], c:'Сәлем!'},
+  {t:'font', a:[['face', 'Arial'], ['color', 'blue']], c:'Каспий'},
+  {t:'p', a:[['align', 'center']], c:'Абай'},
+  {t:'h1', a:[['align', 'right']], c:'Алматы'},
+  {t:'img', a:[['src', 'tau.jpg'], ['width', '120']]},
+  {t:'body', a:[['bgcolor', 'yellow']], c:'Наурыз'}];
+const HD61 = [['title', 'текст вкладки'], ['meta', 'кодировка'], ['style', 'стили CSS'], ['link', 'подключение файла']];
+const BD61 = [['h1', 'заголовок'], ['p', 'абзац'], ['img', 'картинка'], ['table', 'таблица'], ['br', 'перенос строки'], ['hr', 'линия'], ['b', 'жирный текст'], ['a', 'ссылка']];
+const HSZ61 = [0, 32, 24, 18.7, 16, 13.3, 10.7];
+const SP61 = [['Алматы', '—', 'город', 'яблок'], ['Сәлем,', 'әлем!'], ['Учим', 'язык', 'HTML'], ['Абай', '—', 'великий', 'поэт'], ['Каспий', '—', 'море'], ['Привет,', 'мир!']];
+const OKL61 = [w => `<h1>${w}</h1>`, w => `<p>${w}</p>`, w => `<b>${w}</b>`, w => `<i>${w}</i>`, () => '<br>', () => '<hr>', w => `<p align="center">${w}</p>`, w => `<u>${w}</u>`, w => `<h3>${w}</h3>`, w => `<!-- ${w} -->`];
+const BUG61 = [
+  {b:w => `<b>${w}<b>`, f:w => `<b>${w}</b>`, why:'закрывающий тег пишется со слешем: <code>&lt;/b&gt;</code>.'},
+  {b:w => `<p>${w}<\\p>`, f:w => `<p>${w}</p>`, why:'в закрывающем теге нужен слеш <code>/</code>, а не обратный слеш <code>\\</code>.'},
+  {b:w => `<-- ${w} -->`, f:w => `<!-- ${w} -->`, why:'комментарий начинается с <code>&lt;!--</code> — с восклицательным знаком.'},
+  {b:w => `<h1>${w}</h2>`, f:w => `<h1>${w}</h1>`, why:'закрывающий тег должен совпадать с открывающим: <code>&lt;h1&gt;…&lt;/h1&gt;</code>.'},
+  {b:w => `<p ${w}</p>`, f:w => `<p>${w}</p>`, why:'открывающий тег закрывается угловой скобкой: <code>&lt;p&gt;</code>.'},
+  {b:w => `<b><i>${w}</b></i>`, f:w => `<b><i>${w}</i></b>`, why:'теги закрываются в обратном порядке: сначала внутренний <code>&lt;/i&gt;</code>, потом <code>&lt;/b&gt;</code>.'}];
+const CNT61 = [w => `<h1>${w}</h1>`, w => `<h2>${w}</h2>`, w => `<p>${w}<br>${w}</p>`, w => `<p><b>${w}</b></p>`, w => `<i>${w}</i><hr>`, () => '<img src="a.png"><br>', () => '<hr>', w => `<u>${w}</u>`, w => `<p>${w}</p><br>`, w => `<b>${w}</b><br>`];
+const TL61 = [['1991', 'HTML'], ['1993', 'браузер Mosaic'], ['1995', 'HTML 2.0'], ['1999', 'HTML 4.01'], ['2014', 'HTML5']];
+const FACT61 = [
+  {q:'Кто создал язык HTML?', a:'Тим Бернерс-Ли', o:['Билл Гейтс', 'Гвидо ван Россум', 'Стив Джобс'], y:0, f:'1991 год: <b>Тим Бернерс-Ли</b> придумал HTML, чтобы связывать документы ссылками.'},
+  {q:'В каком году появился язык HTML?', a:'1991', o:['1985', '1995', '2001'], y:0, f:'HTML появился в <b>1991</b> году. Его автор — Тим Бернерс-Ли.'},
+  {q:'HTML — это…', a:'язык гипертекстовой разметки', o:['язык программирования процессора', 'протокол передачи данных', 'графический редактор'], y:0, f:'HTML — <b>язык гипертекстовой разметки</b>: теги объясняют браузеру, как показать текст.'},
+  {q:'Как расшифровывается HTML?', a:'HyperText Markup Language', o:['High Tech Modern Language', 'Home Tool Markup Language', 'Hyper Transfer Mail Line'], y:0, f:'<b>H</b>yper<b>T</b>ext <b>M</b>arkup <b>L</b>anguage — язык гипертекстовой разметки.'},
+  {q:'Программа для просмотра web-страниц — это…', a:'браузер', o:['текстовый процессор', 'компилятор', 'архиватор'], y:1, f:'Web-страницы открывают в <b>браузере</b>. Mosaic (1993) — один из первых популярных браузеров.'},
+  {q:'Какое расширение у файла web-страницы?', a:'.html', o:['.doc', '.exe', '.txt'], y:0, f:'Web-документ — текстовый файл с тегами, расширение <b>.html</b> или <b>.htm</b>.'},
+  {q:'Как называется современная версия языка HTML?', a:'HTML5', o:['HTML 2.0', 'HTML 4.01', 'HTML 1.0'], y:4, f:'Текущая версия — <b>HTML5</b>.'},
+  {q:'Теги <code>&lt;BR&gt;</code> и <code>&lt;br&gt;</code> — это…', a:'один и тот же тег', o:['разные теги', '&lt;BR&gt; — ошибка', 'перенос двух строк'], y:4, f:'Теги <b>не чувствительны к регистру</b>: <code>&lt;BR&gt;</code> = <code>&lt;br&gt;</code>.'}];
+
+ENT.game('pagebuild', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-h6 kg-pb6', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const odd = g.round % 2 === 1;
+    const plan = ['skeleton', 'zip', 'anatomy', 'attic', 'heads', odd ? 'spaces' : 'lines', odd ? 'comment' : 'fix', odd ? 'count' : 'facts'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({skeleton, zip, anatomy, attic, heads, spaces, lines, comment, fix, count, facts})[kind](next); },
+      () => g.finish({say:'Документ: <code>&lt;html&gt;</code>, внутри <code>&lt;head&gt;</code> (служебная часть, <code>&lt;title&gt;</code> — текст вкладки) и <code>&lt;body&gt;</code> (всё, что видно). Парный тег закрывается слешем, одинарные <code>&lt;br&gt;</code>, <code>&lt;hr&gt;</code>, <code>&lt;img&gt;</code> — нет. Атрибут: <code>имя="значение"</code> в открывающем теге.'}));
+  }
+  /* ---------- скелет документа: какого тега не хватает ---------- */
+  function skeleton(done){
+    const miss = K.pick(['html', 'head', 'title', 'body']);
+    const ttl = K.pick(['Мой сайт', 'Школа', 'Наурыз', 'ЕНТ', 'Алматы']), hd = K.pick(W61.filter(w => w !== ttl && w.length < 8)), tx = K.pick(['Учим HTML', 'Привет, мир!', 'Сәлем, әлем!']);
+    const src = ['<!DOCTYPE html>', '<html>', ' <head>', `  <title>${ttl}</title>`, ' </head>', ' <body>', `  <h1>${hd}</h1>`, `  <p>${tx}</p>`, ' </body>', '</html>'];
+    const pre = code61(src.map(s => s.replace(new RegExp(`<(/?)${miss}>`, 'g'), '<$1§>')));
+    pre.innerHTML = pre.innerHTML.replace(/§/g, '<span class="slot61">?</span>');
+    const slots = [...pre.querySelectorAll('.slot61')];
+    const B = brw61('index.html', '?');
+    B.pg.append(h('div', {class:'wip61'}, h('i', {}, '🚧'), 'Страница строится…'));
+    F.ask.textContent = 'В скелете страницы не хватает одного тега. Какого?';
+    F.scene.append(h('div', {class:'duo61'}, pre, B.el));
+    const list = shuffle([miss, ...K.sample(['html', 'head', 'title', 'body', 'header', 'meta'].filter(x => x !== miss), 3)]);
+    const box = choose(g, st, list, miss, async ok => {
+      const rb = box.children[list.indexOf(miss)];
+      for (const [i, s] of slots.entries()){
+        await chip61(g.root, rb, s, i ? `</${miss}>` : `<${miss}>`, {ms:480});
+        s.textContent = miss; s.classList.add('ok');
+      }
+      for (let i = 0; i < pre.children.length; i++){ markLn(pre, i); await K.wait(90); }
+      markLn(pre, -1);
+      await load61(B);
+      B.pg.replaceChildren();
+      await type61(B.tab, ttl, 55);
+      const a = h('h3', {}, hd), b = h('p', {}, tx);
+      B.pg.append(a, b); K.appear(a); K.appear(b, 140);
+      F.note.innerHTML = SK61[miss];
+      K.after(g, st, ok, 'Скелет собран — страница открылась!', `Не хватало тега ${tg61(miss)}.`, done, 2800);
+    }, tg61);
+    F.area.append(box);
+    g.say('Главные парные теги страницы: html, head, title, body.');
+  }
+  /* ---------- застёжки: парные и одинарные теги ---------- */
+  function zip(done){
+    const nS = K.rint(2, 3), list = shuffle([...K.sample(SOLO61, nS).map(n => ({n, s:true})), ...K.sample(PAIR61, 6 - nS).map(n => ({n, s:false}))]);
+    F.ask.innerHTML = 'Отметьте <b>одинарные</b> теги — у них нет закрывающей пары.';
+    const store = h('div', {class:'box61'}, h('i', {}, '🔗'), h('span', {}, 'Склад закрывающих тегов'));
+    const T = list.map(x => h('div', {class:'tile61'}, h('code', {}, `<${x.n}>`)));
+    F.scene.append(store, h('div', {class:'tl61'}, ...T));
+    multi61(g, st, F, T, T.filter((t, i) => list[i].s), async ok => {
+      for (const [i, t] of T.entries()){
+        const x = list[i];
+        if (x.s){ t.append(h('span', {class:'mk61 s'}, 'одинарный')); K.pop(t); await K.wait(220); continue; }
+        const c = h('code', {class:'cl61', style:'visibility:hidden'}, `</${x.n}>`);
+        t.append(c);
+        await chip61(g.root, store, c, `</${x.n}>`, {ms:440, pop:false});
+        c.style.visibility = ''; t.append(h('span', {class:'mk61'}, 'парный')); K.pop(t);
+      }
+      F.note.innerHTML = 'Одинарные теги не закрываются: <code>&lt;br&gt;</code>, <code>&lt;hr&gt;</code>, <code>&lt;img&gt;</code>, <code>&lt;meta&gt;</code>, <code>&lt;input&gt;</code>. У парного есть закрывающий тег со слешем: <code>&lt;b&gt;…&lt;/b&gt;</code>.';
+      K.after(g, st, ok, 'Верно!', 'Одинарные теги отмечены зелёным.', done, 2800);
+    });
+    g.say('Отметьте нужные плитки и нажмите «Проверить».');
+  }
+  /* ---------- анатомия тега: тег, атрибут, значение ---------- */
+  function anatomy(done){
+    const T = K.pick(AN61), kind = K.pick(['name', 'attr', 'val', ...(T.c ? ['cont'] : [])]), j = K.rint(0, T.a.length - 1);
+    const parts = [], row = h('div', {class:'anat61'});
+    const P = (txt, role, r) => { const e = h('span', {class:'pt61 ' + r}, h('code', {}, txt), h('small', {}, role)); parts.push(e); return e; };
+    const Q = txt => h('span', {class:'pq61'}, txt);
+    const nameEl = P(T.t, 'тег', 'r-tag'), atEls = [], vEls = [];
+    row.append(Q('<'), nameEl);
+    for (const [a, v] of T.a){ const ae = P(a, 'атрибут', 'r-at'), ve = P(`"${v}"`, 'значение', 'r-st'); atEls.push(ae); vEls.push(ve); row.append(ae, Q('='), ve); }
+    row.append(Q('>'));
+    let contEl = null;
+    if (T.c){ contEl = P(T.c, 'содержимое', 'r-tx'); row.append(contEl, Q(`</${T.t}>`)); }
+    const [a0, v0] = T.a[j];
+    const ask = {name:'Нажмите на <b>имя тега</b>.', attr:T.a.length > 1 ? `Нажмите на <b>атрибут</b>, у которого значение <code>"${v0}"</code>.` : 'Нажмите на <b>атрибут</b>.',
+      val:`Нажмите на <b>значение</b> атрибута <code>${a0}</code>.`, cont:'Нажмите на <b>содержимое</b> элемента — текст между тегами.'}[kind];
+    const right = {name:nameEl, attr:atEls[j], val:vEls[j], cont:contEl}[kind];
+    F.ask.innerHTML = ask;
+    const B = browser('index.html', '');
+    B.pg.append(h('div', {class:'q61'}, '?'));
+    F.scene.append(row, B.el);
+    tap61(g, st, parts, right, async (ok, e) => {
+      e.classList.add(ok ? 'ok' : 'no'); if (!ok){ K.shake(e); right.classList.add('ok'); }
+      for (const p of parts){ p.classList.add('on'); K.pop(p); await K.wait(170); }
+      const at = T.a.map(([a, v]) => ` ${a}="${v}"`).join('');
+      B.pg.style.background = '';
+      if (T.t === 'img') B.pg.innerHTML = `<img src="${PIC}" width="120" alt="">`;
+      else if (T.t === 'body'){ B.pg.innerHTML = `<p>${esc(T.c)}</p>`; B.pg.style.background = T.a[0][1]; }
+      else if (T.t === 'hr') B.pg.innerHTML = `<p>Текст</p><hr${at}><p>Текст</p>`;
+      else if (T.t === 'h1') B.pg.innerHTML = `<h1${at} style="font-size:28px;margin:4px 0">${esc(T.c)}</h1>`;
+      else B.pg.innerHTML = `<${T.t}${at}>${esc(T.c)}</${T.t}>`;
+      K.appear(B.pg);
+      F.note.innerHTML = `Тег <code>${T.t}</code>; ` + T.a.map(([a, v]) => `атрибут <code>${a}</code> со значением <code>"${v}"</code>`).join(', ') + '. Атрибуты пишут только в открывающем теге: <code>имя="значение"</code>.';
+      K.after(g, st, ok, 'Верно!', 'Правильная часть подсвечена зелёным.', done, 2900);
+    });
+    g.say('Нажмите на нужную часть тега.');
+  }
+  /* ---------- чердак и витрина: head и body ---------- */
+  function attic(done){
+    const nH = K.rint(2, 3), list = shuffle([...K.sample(HD61, nH).map(x => ({x, hd:true})), ...K.sample(BD61, 6 - nH).map(x => ({x, hd:false}))]);
+    const wantHead = Math.random() < .7;
+    F.ask.innerHTML = `Какие теги размещают внутри ${tg61(wantHead ? 'head' : 'body')}? Отметьте все.`;
+    const att = h('div', {class:'att61'}, h('div', {class:'rf61'}, h('b', {}, '<head>'), h('small', {}, 'чердак: служебная часть, в окне не видна')), h('div', {class:'in61'}));
+    const shop = h('div', {class:'shp61'}, h('div', {class:'rf61'}, h('b', {}, '<body>'), h('small', {}, 'витрина: всё, что видно в окне')), h('div', {class:'in61'}));
+    const T = list.map(({x}) => h('div', {class:'tile61'}, h('code', {}, `<${x[0]}>`)));
+    F.scene.append(h('div', {class:'hs61'}, att, shop), h('div', {class:'tl61'}, ...T));
+    multi61(g, st, F, T, T.filter((t, i) => list[i].hd === wantHead), async ok => {
+      for (const [i, t] of T.entries()){
+        const {x, hd} = list[i], c = h('code', {class:'cc61', style:'visibility:hidden'}, `<${x[0]}>`);
+        (hd ? att : shop).lastChild.append(c);
+        t.append(h('small', {}, x[1]));
+        await chip61(g.root, t, c, `<${x[0]}>`, {ms:430, pop:false});
+        c.style.visibility = ''; K.pop(c);
+      }
+      F.note.innerHTML = 'В <code>&lt;head&gt;</code> — служебные теги: <code>&lt;title&gt;</code> (текст вкладки), <code>&lt;meta&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;link&gt;</code>. Всё, что видно на странице, — в <code>&lt;body&gt;</code>.';
+      K.after(g, st, ok, 'Всё разложено по этажам!', 'Нужные теги отмечены зелёным.', done, 3000);
+    });
+    g.say('Чердак head не виден в окне браузера, а витрина body — видна.');
+  }
+  /* ---------- лестница заголовков h1–h6 ---------- */
+  function heads(done){
+    const lv = K.sample([1, 2, 3, 4, 5, 6], 3), ws = K.sample(['Абай', 'Алматы', 'Наурыз', 'Каспий', 'Домбра', 'Тараз', 'Астана', 'Шымкент'], 3), want = K.pick(lv);
+    const B = browser('zagolovki.html', '');
+    const L = lv.map((l, i) => h('div', {class:'hl61', style:`font-size:${HSZ61[l]}px`}, h('span', {}, ws[i]), h('code', {class:'lb61'}, `<h${l}>`)));
+    B.pg.append(...L);
+    const right = L[lv.indexOf(want)];
+    F.ask.innerHTML = `Нажмите в браузере на заголовок, написанный тегом ${tg61('h' + want)}.`;
+    F.scene.append(B.el);
+    tap61(g, st, L, right, async (ok, e) => {
+      e.classList.add(ok ? 'ok' : 'no'); if (!ok){ K.shake(e); right.classList.add('ok'); }
+      for (const x of L){ x.classList.add('on'); K.pop(x.lastChild); await K.wait(230); }
+      await K.wait(300);
+      flip61(L, () => L.slice().sort((a, b) => lv[L.indexOf(a)] - lv[L.indexOf(b)]).forEach(x => B.pg.append(x)), 650);
+      F.note.innerHTML = 'Заголовков <b>6 уровней</b>: <code>&lt;h1&gt;</code> — самый крупный, <code>&lt;h6&gt;</code> — самый мелкий. Чем больше цифра, тем мельче заголовок.';
+      K.after(g, st, ok, 'Верно!', `Тегом ${tg61('h' + want)} написан «${ws[lv.indexOf(want)]}».`, done, 2900);
+    });
+    g.say('Чем больше цифра в теге, тем мельче заголовок.');
+  }
+  /* ---------- пылесос пробелов ---------- */
+  function spaces(done){
+    const words = K.pick(SP61), n = words.length, gaps = [];
+    for (let i = 0; i < n - 1; i++) gaps.push(Math.random() < .4 ? '\n' + ' '.repeat(K.rint(2, 3)) : ' '.repeat(K.rint(1, 4)));
+    if (!gaps.some(x => x.includes('\n'))) gaps[K.rint(0, n - 2)] = '\n' + ' '.repeat(K.rint(2, 3));
+    const flat = gaps.findIndex(x => !x.includes('\n'));
+    if (flat >= 0 && !gaps.some(x => !x.includes('\n') && x.length > 1)) gaps[flat] = '   ';
+    const raw = words.map((w, i) => w + (gaps[i] || '')).join('');
+    const right = words.join(' '), list = shuffle([right, raw.replace(/\n/g, ' ').replace(/ {5,}/g, '    '), raw.split('\n').map(s => s.trim().replace(/ +/g, ' ')).join('\n'), words.join('')]);
+    F.ask.innerHTML = 'В коде много пробелов и переносов строк. Как браузер покажет этот текст?';
+    const pre = h('pre', {class:'code vac61'}), G = [];
+    pre.append(h('span', {html:ENT.highlight('<p>', 'html')}));
+    words.forEach((w, i) => {
+      pre.append(h('span', {}, w));
+      if (i < n - 1){
+        const gp = h('span', {});
+        for (const ch of gaps[i]) if (ch === '\n') gp.append(h('span', {class:'mk6n'}, '↵'), '\n'); else gp.append(h('span', {class:'mk6s'}, '·'));
+        pre.append(gp); G.push(gp);
+      }
+    });
+    pre.append(h('span', {html:ENT.highlight('</p>', 'html')}));
+    const vac = h('span', {class:'vc61'}, '🧹'); pre.append(vac);
+    const B = browser('index.html', '');
+    B.pg.append(h('div', {class:'q61'}, '?'));
+    F.scene.append(pre, B.el);
+    const box = choose(g, st, list, right, async ok => {
+      for (const gp of G){
+        const pr = pre.getBoundingClientRect(), r = gp.getBoundingClientRect();
+        vac.style.left = Math.max(0, r.left - pr.left - 4) + 'px'; vac.style.top = Math.max(0, r.top - pr.top - 22) + 'px';
+        await K.wait(360);
+        const marks = [...gp.children];
+        for (const m of marks.slice(1)){ await K.anim(m, [{transform:'scale(1)', opacity:1}, {transform:'scale(0)', opacity:0}], {duration:120}); m.remove(); }
+        [...gp.childNodes].forEach(x => { if (x.nodeType === 3) x.remove(); });
+        const m0 = gp.firstChild;
+        if (m0 && m0.classList.contains('mk6n')){ m0.className = 'mk6s'; m0.textContent = '·'; }
+        if (m0) K.pop(m0, 1.5);
+        await K.wait(120);
+      }
+      vac.style.left = (pre.clientWidth - 30) + 'px';
+      B.pg.replaceChildren(h('p', {}, right)); K.appear(B.pg.firstChild);
+      F.note.innerHTML = 'Браузер заменяет любую цепочку пробелов и переводов строк <b>одним пробелом</b>. Новую строку даёт только <code>&lt;br&gt;</code> или новый абзац <code>&lt;p&gt;</code>.';
+      K.after(g, st, ok, 'Верно — лишние пробелы исчезли!', 'Браузер оставляет между словами по одному пробелу.', done, 2900);
+    }, x => `<span class="ws61">${esc(x)}</span>`);
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('Пылесос браузера убирает лишние пробелы. Что останется?');
+  }
+  /* ---------- строки на странице: p, br и переносы в коде ---------- */
+  function lines(done){
+    let G;
+    for (let t = 0; t < 300; t++){
+      const ws = K.sample(['Абай', 'Алматы', 'Астана', 'Тараз', 'Каспий', 'Наурыз', 'Домбра', 'Шымкент', 'Сәлем!', 'HTML', 'Python', 'Байтерек'], 8);
+      const nb = K.rint(2, 3), blocks = [];
+      let k = 0;
+      for (let b = 0; b < nb; b++){
+        const m = K.rint(2, 3), words = ws.slice(k, k + m); k += m;
+        blocks.push({p:b < nb - 1 || Math.random() < .6, words, seps:words.slice(1).map(() => K.pick([' ', '\n', '<br>', '<br>\n'])), hr:b > 0 && Math.random() < .3});
+      }
+      const all = blocks.flatMap(b => b.seps);
+      if (!all.some(s => s.includes('<br>')) || !all.includes('\n')) continue;
+      let src = '';
+      const vis = [];
+      for (const b of blocks){
+        if (b.hr){ src += '<hr>\n'; vis.push({hr:true}); }
+        let s = b.p ? '<p>' : '', cur = [b.words[0]];
+        b.words.forEach((w, i) => { if (i){ s += b.seps[i - 1] + w; if (b.seps[i - 1].includes('<br>')){ vis.push({t:cur.join(' '), p:b.p}); cur = [w]; } else cur.push(w); } else s += w; });
+        vis.push({t:cur.join(' '), p:b.p, last:true});
+        src += s + (b.p ? '</p>' : '') + '\n';
+      }
+      const code = src.trim().split('\n'), right = vis.filter(x => !x.hr).length;
+      const textLines = code.filter(s => /[A-Za-zА-Яа-яӘәҚқ!]/.test(s.replace(/<[^>]*>/g, ''))).length;
+      const noBr = blocks.length, nlBr = right + all.filter(s => s === '\n').length;
+      if (textLines === right && nlBr === right) continue;
+      G = {code, vis, right, cands:[textLines, noBr, nlBr, right + 1, right - 1]};
+      break;
+    }
+    F.ask.innerHTML = 'Сколько строк текста увидит пользователь на странице?';
+    const pre = code61(G.code), B = browser('index.html', '');
+    B.pg.append(h('div', {class:'q61'}, '?'));
+    F.scene.append(h('div', {class:'duo61'}, pre, B.el));
+    const list = fill4(G.right, G.cands.filter(x => x > 0), () => K.rint(1, 8));
+    const box = choose(g, st, list, String(G.right), async ok => {
+      B.pg.replaceChildren();
+      let n = 0;
+      for (const x of G.vis){
+        if (x.hr){ const e = h('hr'); B.pg.append(e); K.appear(e); await K.wait(260); continue; }
+        const e = h('div', {class:'vl61' + (x.last && x.p ? ' vp61' : '')}, h('span', {class:'nb61'}, String(++n)), x.t);
+        B.pg.append(e); K.appear(e); await K.wait(420);
+      }
+      F.note.innerHTML = 'Перенос строки в коде браузер не видит. Новую строку дают <code>&lt;br&gt;</code> и новый абзац <code>&lt;p&gt;</code>; <code>&lt;hr&gt;</code> рисует линию.';
+      K.after(g, st, ok, `Верно, ${G.right} ${K.plural(G.right, ['строка', 'строки', 'строк'])}!`, `На странице ${G.right} ${K.plural(G.right, ['строка', 'строки', 'строк'])}.`, done, 3000);
+    });
+    F.area.append(box);
+    g.say('Считайте строки так, как их нарисует браузер, а не как они записаны в коде.');
+  }
+  /* ---------- невидимые чернила: комментарии ---------- */
+  function comment(done){
+    let C;
+    for (let t = 0; t < 200; t++){
+      const ws = K.sample(W61.filter(w => w !== 'Сәлем!'), 6), kinds = shuffle(['vis', 'vis', 'full', 'inline']);
+      const code = [], vis = [], all = [], inl = [];
+      let k = 0;
+      for (const kd of kinds){
+        const w = ws[k++], tg = K.pick(['p', 'h2', 'b']);
+        if (kd === 'vis'){ code.push(`<${tg}>${w}</${tg}>`); vis.push(w); all.push(w); }
+        else if (kd === 'full'){ code.push(`<!-- <${tg}>${w}</${tg}> -->`); all.push(w); }
+        else { const w2 = ws[k++]; code.push(`<p>${w} <!-- ${w2} --></p>`); vis.push(w); all.push(w, w2); inl.push(w); }
+      }
+      const right = vis.join(', '), wrong = uniq([all.join(', '), vis.filter(w => !inl.includes(w)).join(', '), all.filter(w => !vis.includes(w)).join(', '), all.filter(w => !inl.includes(w)).join(', ')]).filter(x => x && x !== right);
+      if (wrong.length < 3) continue;
+      C = {code, vis, right, list:shuffle([right, ...wrong.slice(0, 3)])};
+      break;
+    }
+    F.ask.innerHTML = 'Какие слова увидит пользователь в окне браузера?';
+    const pre = code61(['<body>', ...C.code.map(s => ' ' + s), '</body>']);
+    pre.classList.add('rel61');
+    const uv = h('span', {class:'uv61', style:'opacity:0'}, '🔦'); pre.append(uv);
+    const B = browser('index.html', '');
+    B.pg.append(h('div', {class:'q61'}, '?'));
+    F.scene.append(h('div', {class:'duo61'}, pre, B.el));
+    const box = choose(g, st, C.list, C.right, async ok => {
+      uv.style.opacity = '1';
+      for (const c of pre.querySelectorAll('.cm')){
+        const pr = pre.getBoundingClientRect(), r = c.getBoundingClientRect();
+        uv.style.left = Math.max(0, r.left - pr.left + r.width / 2 - 11) + 'px'; uv.style.top = Math.max(0, r.top - pr.top - 20) + 'px';
+        await K.wait(380); c.classList.add('inv61'); await K.wait(320);
+      }
+      uv.style.opacity = '0';
+      B.pg.replaceChildren();
+      for (const w of C.vis){ const e = h('p', {}, ''); B.pg.append(e); await type61(e, w, 55); }
+      F.note.innerHTML = 'Всё между <code>&lt;!--</code> и <code>--&gt;</code> — комментарий. Браузер его не показывает, даже если внутри теги.';
+      K.after(g, st, ok, 'Верно — невидимые чернила не видны!', 'Комментарии браузер пропускает.', done, 2900);
+    }, esc);
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('Комментарий <code>&lt;!-- … --&gt;</code> — это невидимые чернила.');
+  }
+  /* ---------- найди ошибку в коде ---------- */
+  function fix(done){
+    const ws = K.sample(W61, 4), bug = K.pick(BUG61), okL = K.sample(OKL61, 3).map((f, i) => f(ws[i])), pos = K.rint(0, 3);
+    const body = okL.slice(); body.splice(pos, 0, bug.b(ws[3]));
+    const pre = code61(['<body>', ...body.map(s => ' ' + s), '</body>']);
+    const L = [...pre.children].slice(1, -1), right = L[pos];
+    F.ask.innerHTML = 'В одной строке кода ошибка. Нажмите на эту строку.';
+    const B = browser('index.html', '');
+    B.pg.append(h('div', {class:'wip61'}, h('i', {}, '🐞'), 'Страница с ошибкой'));
+    F.scene.append(h('div', {class:'duo61'}, pre, B.el));
+    tap61(g, st, L, right, async (ok, e) => {
+      if (!ok){ e.classList.add('no61'); K.shake(e); }
+      right.classList.add('bad61'); K.shake(right);
+      await K.wait(700);
+      right.classList.remove('bad61'); right.classList.add('fix61');
+      right.innerHTML = hl61(' ' + bug.f(ws[3])); K.pop(right, 1.04);
+      await load61(B);
+      B.pg.innerHTML = [...okL.slice(0, pos), bug.f(ws[3]), ...okL.slice(pos)].join('\n');
+      B.pg.querySelectorAll('h1').forEach(x => { x.style.cssText = 'font-size:26px;margin:2px 0 6px'; });
+      K.appear(B.pg);
+      F.note.innerHTML = 'Ошибка: ' + bug.why;
+      K.after(g, st, ok, 'Верно — ошибка исправлена!', 'Строка с ошибкой исправлена и подсвечена зелёным.', done, 3000);
+    });
+    g.say('Проверьте слеши, скобки и пары тегов.');
+  }
+  /* ---------- считаем парные и одинарные теги ---------- */
+  function count(done){
+    const ws = K.sample(W61, 4), head = Math.random() < .75, mode = Math.random() < .7 ? 'pair' : 'solo';
+    const body = K.sample(CNT61, K.rint(2, 3)).map((f, i) => f(ws[i + 1]));
+    const lines = ['<html>', ...(head ? [`<head><title>${ws[0]}</title></head>`] : []), '<body>', ...body, '</body>', '</html>'];
+    const toks = [], stack = [], pairs = [], solos = [];
+    const pre = h('pre', {class:'code hx6'});
+    pre.innerHTML = lines.map(s => '<span class="ln">' + s.split(/(<[^>]+>)/).filter(Boolean).map(p => {
+      if (p[0] !== '<') return esc(p);
+      const i = toks.length, m = p.match(/^<(\/?)([a-z0-9]+)/i), nm = m[2].toLowerCase();
+      toks.push(p);
+      if (m[1]){ const o = stack.pop(); pairs.push([o, i]); }
+      else if (SOLO61.includes(nm)) solos.push(i);
+      else stack.push(i);
+      return `<span class="tq61" data-i="${i}">${ENT.highlight(p, 'html')}</span>`;
+    }).join('') + '</span>').join('');
+    pairs.sort((a, b) => a[0] - b[0]);
+    const E = i => pre.querySelector(`[data-i="${i}"]`), np = pairs.length, ns = solos.length, right = mode === 'pair' ? np : ns;
+    F.ask.innerHTML = `Сколько <b>${mode === 'pair' ? 'парных' : 'одинарных'}</b> тегов в этом коде?`;
+    const cnt = h('b', {}, '0');
+    F.scene.append(h('div', {class:'cnt61', style:'visibility:hidden'}, h('span', {}, mode === 'pair' ? 'Пар тегов:' : 'Одинарных:'), cnt), pre);
+    pre.style.maxWidth = '460px'; pre.style.margin = '0 auto 8px';
+    const list = fill4(right, mode === 'pair' ? [np + ns, 2 * np, np - 1, np + 1] : [np, ns + 1, ns - 1, np + ns], () => K.rint(1, 12));
+    const box = choose(g, st, list, String(right), async ok => {
+      cnt.parentNode.style.visibility = '';
+      const run = mode === 'pair' ? pairs : solos.map(i => [i]);
+      (mode === 'pair' ? solos.map(i => [i]) : pairs).forEach(p => p.forEach(i => E(i).classList.add('dim61')));
+      for (const [k, p] of run.entries()){
+        p.forEach(i => E(i).classList.add('c' + k % 6));
+        E(p[0]).after(h('i', {class:'n61'}, String(k + 1)));
+        cnt.textContent = k + 1; K.pop(cnt, 1.25);
+        await K.wait(420);
+      }
+      F.note.innerHTML = mode === 'pair'
+        ? `Парных тегов — <b>${np}</b>: ${pairs.map(p => tg61(toks[p[0]].match(/^<([a-z0-9]+)/i)[1])).join(', ')}. Пару (открывающий + закрывающий) считают один раз; одинарные <code>&lt;br&gt;</code>, <code>&lt;hr&gt;</code>, <code>&lt;img&gt;</code> не считаются.`
+        : `Одинарных тегов — <b>${ns}</b>: ${solos.map(i => tg61(toks[i].match(/^<([a-z0-9]+)/i)[1])).join(', ')}. У них нет закрывающего тега.`;
+      K.after(g, st, ok, 'Верно!', `Правильный ответ — ${right}.`, done, 3000);
+    });
+    F.area.append(box);
+    g.say(mode === 'pair' ? 'Пара — это открывающий и закрывающий тег. Считайте пару один раз.' : 'Одинарный тег не имеет закрывающей пары.');
+  }
+  /* ---------- машина времени: факты об HTML ---------- */
+  function facts(done){
+    const Q = K.pick(FACT61), tml = h('div', {class:'tml61'}), cap = h('span', {class:'cap61'}, '🚀');
+    const N = TL61.map(([y, s]) => h('div', {class:'yr61'}, h('i'), h('b', {}, y), h('small', {}, s)));
+    tml.append(...N, cap);
+    F.ask.innerHTML = Q.q;
+    const fact = h('div', {class:'fact61', style:'visibility:hidden'});
+    F.scene.append(tml, fact);
+    requestAnimationFrame(() => { cap.style.transition = 'none'; cap.style.left = (tml.clientWidth - 26) + 'px'; requestAnimationFrame(() => { cap.style.transition = ''; }); });
+    const list = shuffle([Q.a, ...Q.o]);
+    const box = choose(g, st, list, Q.a, async ok => {
+      const n = N[Q.y];
+      cap.style.left = (n.offsetLeft + n.offsetWidth / 2 - 12) + 'px';
+      await K.wait(1000);
+      n.classList.add('on'); K.pop(n);
+      fact.innerHTML = Q.f; fact.style.visibility = ''; K.appear(fact);
+      K.after(g, st, ok, 'Верно!', 'Правильный ответ подсвечен зелёным.', done, 3000);
+    }, x => x);
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('Машина времени ждёт ответа, чтобы отправиться в нужный год.');
   }
   g.start();
 }});
