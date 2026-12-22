@@ -1,4 +1,4 @@
-/* Ранние игры разделов 2–3: двоичные карточки, гонка переводов, калькулятор объёма, IP-адреса.
+/* Ранние игры раздела 2: двоичные карточки, гонка переводов, калькулятор объёма.
    Также общие движки ENT.G.* для остальных файлов игр. */
 (function(){
 'use strict';
@@ -226,65 +226,6 @@ ENT.game('volume', {title:'Калькулятор объёма', emoji:'🧮', c
 
 /* 3-1 «Сетевой архитектор» — в games/lazy/ch3.js */
 
-/* ================= 3-5 IP-адрес ================= */
-ENT.game('ipgame', {title:'Собери IP-адрес', emoji:'🧩', chapter:3, topic:'3-5', featured:true, short:'Склей обрывки в правильный IP',
-  desc:'Нажимайте на фрагменты в нужном порядке, чтобы получился правильный IP-адрес: 4 числа от 0 до 255 через точку, без ведущих нулей. Режим «Адрес сети» — поразрядное И с маской.',
-  mount(el, ctx){
-    const seg = h('div',{class:'seg'}); let mode = 'frag';
-    const box = h('div',{style:'margin-top:12px'});
-    [['frag','Обрывки'],['net','Адрес сети'],['valid','Верный или нет']].forEach(([k, l]) => seg.append(h('button',{class:k === mode ? 'on' : '',onclick:e => { mode = k; [...seg.children].forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); draw(); }}, l)));
-    el.append(seg, box);
-    const valid = s => { const p = s.split('.'); return p.length === 4 && p.every(x => /^(0|[1-9]\d{0,2})$/.test(x) && +x <= 255); };
-    function frag(){
-      const sc = G.scoreLine(); sc.setBest(ctx.load('best')); sc.onBest = b => ctx.save('best', Math.max(b, ctx.load('best') || 0));
-      const pieces = h('div',{class:'chips',style:'justify-content:center;margin:14px 0'});
-      const built = h('div',{class:'big-task mono',style:'min-height:48px'});
-      const fb = G.fb(); const btns = h('div',{class:'row',style:'justify-content:center'});
-      box.append(sc.el, h('p',{class:'muted',style:'text-align:center;margin:8px 0 0'},'Листок с IP-адресом порвали. Восстановите адрес:'), pieces, built, btns, fb);
-      let frs, order, answer;
-      const newR = () => {
-        for (let t = 0; t < 300; t++){
-          const ip = [rnd(1, 223), rnd(0, 255), rnd(0, 255), rnd(0, 255)].join('.');
-          const cuts = new Set(); while (cuts.size < 3) cuts.add(rnd(1, ip.length - 1));
-          const cs = [...cuts].sort((a, b) => a - b);
-          const f = [ip.slice(0, cs[0]), ip.slice(cs[0], cs[1]), ip.slice(cs[1], cs[2]), ip.slice(cs[2])];
-          let cnt = 0; const perm = (arr, cur) => { if (!arr.length){ if (valid(cur.join(''))) cnt++; return; } arr.forEach((x, i) => perm(arr.filter((_, j) => j !== i), cur.concat(x))); };
-          perm(f, []);
-          if (cnt === 1){ answer = ip; frs = shuffle(f); break; }
-        }
-        order = []; fb.style.display = 'none'; draw();
-        btns.replaceChildren(h('button',{class:'btn',onclick:() => { order = []; draw(); }},'Сбросить'), h('button',{class:'btn ghost',onclick:newR},'Другой адрес'));
-      };
-      const draw = () => {
-        pieces.replaceChildren(...frs.map((f, i) => h('button',{class:'chipb mono' + (order.includes(i) ? ' on' : ''),style:'font-size:20px;padding:10px 18px',disabled:order.includes(i) ? true : null,onclick:() => { order.push(i); draw(); if (order.length === 4) fin(); }}, `${'АБВГ'[i]}: ${f}`)));
-        built.textContent = order.map(i => frs[i]).join('') || '…';
-      };
-      const fin = () => {
-        const s = order.map(i => frs[i]).join(''); const ok = s === answer;
-        sc.hit(ok); G.flash(built, ok);
-        G.showFb(fb, ok, ok ? `Порядок: ${order.map(i => 'АБВГ'[i]).join('')}` : `${valid(s) ? 'Это тоже похоже на IP, но' : 'Так не получается IP:'} правильный адрес — <b>${answer}</b> (${answer.split('.').length} числа, каждое ≤ 255, без ведущих нулей).`);
-        setTimeout(newR, ok ? 1200 : 2600);
-      };
-      newR();
-    }
-    function net(){
-      G.inputRound(box, ctx, () => {
-        const m = pick([128,192,224,240,248,252]); const ip = [192, 168, rnd(0, 255), rnd(1, 254)];
-        const r = ip[3] & m;
-        return {q:`<span class="mono">IP ${ip.join('.')}<br>маска 255.255.255.${m}</span><br><span style="font-size:.7em" class="muted">Последнее число адреса сети?</span>`,
-          ans:String(r), e:`${ip[3]} = ${ip[3].toString(2).padStart(8,'0')}<br>${m} = ${m.toString(2)}<br>AND = ${r.toString(2).padStart(8,'0')} = ${r}. Адрес сети: 192.168.${ip[2]}.${r}`};
-      }, {ph:'число'});
-    }
-    function vld(){
-      G.quizGame(box, ctx, () => {
-        const ok = Math.random() < 0.5;
-        let s = [rnd(1, 223), rnd(0, 255), rnd(0, 255), rnd(0, 255)];
-        let why = 'Все 4 числа в диапазоне 0–255.';
-        if (!ok){ const t = rnd(0, 3); if (t === 0){ s[rnd(0, 3)] = rnd(256, 400); why = 'Есть число больше 255.'; } else if (t === 1){ s = s.slice(0, 3); why = 'Всего 3 числа, нужно 4.'; } else if (t === 2){ s.push(rnd(0, 255)); why = '5 чисел, нужно 4.'; } else { s[rnd(1, 3)] = '-' + rnd(1, 9); why = 'Отрицательных чисел быть не может.'; } }
-        return {q:`<span class="mono">${s.join('.')}</span>`, o:['Может быть IP-адресом','Не может быть IP-адресом'], a:ok ? 0 : 1, e:why};
-      });
-    }
-    function draw(){ box.innerHTML = ''; mode === 'frag' ? frag() : mode === 'net' ? net() : vld(); }
-    draw();
-  }});
+/* 3-5 «IP-почтамт» — в games/lazy/ch3.js */
+
 })();

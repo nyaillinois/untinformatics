@@ -1,5 +1,5 @@
 /* Раздел 3: игры «Сетевой архитектор» (3-1), «Гонка загрузок» (3-2), «Облачный офис» (3-3),
-   «Кто в коробке?» (3-4), «DNS-почтальон» (3-6). Загружается по требованию, общий набор — games/kit.js. */
+   «Кто в коробке?» (3-4), «IP-почтамт» (3-5), «DNS-почтальон» (3-6). Загружается по требованию, общий набор — games/kit.js. */
 (function(){
 'use strict';
 const K = ENT.K, {h, esc, shuffle} = K;
@@ -1006,6 +1006,505 @@ ENT.game('cloud', {mount(el, ctx){
     K.appear(card);
     go.replaceChildren();
     g.say('');
+  }
+  g.start();
+}});
+
+
+/* ---------- общее для игр раздела ---------- */
+K.css('kg-m3-css', `
+.kg-m3 .ask{text-align:center;font-size:17px;font-weight:700;margin:0 auto 8px;max-width:620px;line-height:1.4}
+.kg-m3 .ask code,.kg-m3 .kg-opt code,.kg-m3 .xn code{font:700 .95em "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-m3 .kg-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:560px;margin:12px auto 0}
+.kg-m3 .kg-btns.k4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:600px}
+.kg-m3 .kg-opt{min-width:0;overflow-wrap:anywhere}
+.kg-m3 .go{display:flex;justify-content:center;gap:10px;margin-top:12px;min-height:44px}
+.kg-m3 .xn{text-align:center;max-width:600px;margin:10px auto 0;font-size:14.5px;color:var(--mut);min-height:20px;line-height:1.45}
+.kg-m3 .xn b{color:var(--ink)}
+.kg-m3 .exm{text-align:center;font-size:15px;line-height:1.4;margin:0 auto 10px;max-width:540px;padding:8px 12px;border-radius:12px;background:rgba(124,58,237,.08);border:1px dashed #a78bfa}
+.kg-m3 .tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:480px;margin:0 auto 8px}
+.kg-m3 .tl.t2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px}
+.kg-m3 .tl.t4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px}
+.kg-m3 .tile{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;transition:border-color .2s,background .2s,box-shadow .2s,opacity .25s}
+.kg-m3 .tile i{font-style:normal;font-size:28px;line-height:34px}
+.kg-m3 .tile b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+.kg-m3 .tile small{font-size:12px;color:var(--mut);line-height:1.25}
+.kg-m3 .tile[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-m3 .tile[data-tap]:hover{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.3)} }
+.kg-m3 .tile.sel{border-color:#7c3aed;background:rgba(124,58,237,.13)}
+.kg-m3 .tile.ok{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-m3 .tile.bad{border-color:#dc2626;background:rgba(239,68,68,.16)}
+.kg-m3 .tile.miss{border-color:#16a34a;border-style:dashed}
+.kg-m3 .tile.dim{opacity:.4}
+.kg-m3 .tile .mk{position:absolute;right:-6px;top:-8px;padding:0 6px;border-radius:9px;background:#16a34a;color:#fff;font:800 11px/18px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-m3 .tile .mk.r{background:#dc2626}
+.kg-m3 .chip7{display:inline-block;padding:0 8px;border-radius:9px;background:#7c3aed;color:#fff;font:800 12px/20px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-m3 .chain{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:560px;margin:8px auto 0}
+.kg-m3 .chain .st9{padding:4px 10px;border-radius:9px;border:2px solid var(--line);font-size:13.5px;opacity:.35;transition:opacity .3s,border-color .3s,background .3s}
+.kg-m3 .chain .st9.on{opacity:1;border-color:#7c3aed;background:rgba(124,58,237,.1)}
+.kg-m3 .chain .ar9{color:var(--mut);opacity:.35;transition:opacity .3s}
+.kg-m3 .chain .ar9.on{opacity:1}
+@container (max-width:520px){
+  .kg-m3 .kg-btns,.kg-m3 .kg-btns.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-m3 .kg-btns.lng{grid-template-columns:minmax(0,1fr);max-width:340px}
+  .kg-m3 .kg-opt{padding:10px 6px;font-size:14px}
+  .kg-m3 .tl.t4,.kg-m3 .tl:not(.t2):not(.m3){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-m3 .tile i{font-size:24px;line-height:30px}
+  .kg-m3 .tile b{font-size:12.5px}
+  .kg-m3 .tile small{font-size:11px}
+  .kg-m3 .exm{font-size:14px}
+}
+`);
+function frame(g){
+  const F = {ask:h('div', {class:'ask'}), scene:h('div'), area:h('div'), note:h('div', {class:'xn'}), go:h('div', {class:'go'})};
+  g.stage.append(F.ask, F.scene, F.area, F.note, F.go);
+  F.clear = () => [F.ask, F.scene, F.area, F.note, F.go].forEach(x => x.replaceChildren());
+  return F;
+}
+const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
+/* длинные варианты на телефоне — в одну колонку */
+const lng = box => { if ([...box.children].some(b => b.textContent.trim().length > 12)) box.classList.add('lng'); return box; };
+const choose = (...a) => lng(K.choose(...a));
+function fill4(right, cands, more = () => K.rint(0, 30)){
+  const r = String(right), o = uniq([r, ...cands.map(String).filter(x => x.trim() !== '')]);
+  for (let i = 0; o.length < 4 && i < 60; i++){ const m = String(more()); if (m.trim() !== '' && !o.includes(m)) o.push(m); }
+  return shuffle(o.slice(0, 4));
+}
+/* плитки: [{k, i (значок), b (подпись), s (мелкий текст)}] → {el, T: {k: плитка}} */
+function tiles(list, cls = ''){
+  const T = {};
+  const el = h('div', {class:'tl ' + cls}, ...list.map(x => (T[x.k] = h('div', {class:'tile'}, h('i', {}, x.i), h('b', {}, x.b), x.s ? h('small', {}, x.s) : ''))));
+  return {el, T};
+}
+/* выбор нажатием: list — элементы, right — верный; onPick(ok, el) */
+function tapPick(g, st, list, right, onPick){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, el === right);
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (st.busy) return; st.busy = true; g.clock();
+      list.forEach(x => { delete x.dataset.tap; });
+      onPick(el === right, el);
+    });
+  }
+}
+/* отметить несколько и нажать «Проверить»: good — верные элементы; onCheck(ok, picked) */
+function multiPick(g, st, F, list, good, onCheck, label = 'Проверить'){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, good.includes(el));
+    el.addEventListener('click', () => { if (st.busy || el.dataset.tap == null) return; el.classList.toggle('sel'); });
+  }
+  const btn = K.tt(h('button', {class:'btn pri', type:'button'}, label), 'go');
+  btn.onclick = () => {
+    if (st.busy) return;
+    const picked = list.filter(x => x.classList.contains('sel'));
+    if (!picked.length){ g.say('Сначала отметьте варианты.'); return; }
+    st.busy = true; g.clock(); btn.remove(); list.forEach(x => { delete x.dataset.tap; x.classList.remove('sel'); });
+    const ok = picked.length === good.length && picked.every(x => good.includes(x));
+    picked.forEach(x => x.classList.add(good.includes(x) ? 'ok' : 'bad'));
+    good.filter(x => !picked.includes(x)).forEach(x => x.classList.add('miss'));
+    onCheck(ok, picked);
+  };
+  F.go.append(btn);
+}
+/* значок с текстом летит от элемента from к элементу to */
+async function chipFly(root, from, to, text, o = {}){
+  if (!from.isConnected || !to.isConnected) return;
+  const c = h('span', {class:'chip7 kg-ghost'}, text);
+  if (o.color) c.style.background = o.color;
+  K.layer(root).append(c);
+  const r = from.getBoundingClientRect(), w = c.offsetWidth, hh = c.offsetHeight;
+  Object.assign(c.style, {left:r.left + r.width / 2 - w / 2 + 'px', top:r.top + r.height / 2 - hh / 2 + 'px', width:w + 'px', height:hh + 'px'});
+  c._r = c.getBoundingClientRect(); c._root = root;
+  await K.fly(null, to, root, {ghost:c, scale:o.scale || 1, duration:o.ms || 560, arc:o.arc != null ? o.arc : 28});
+  if (o.pop !== false) K.pop(to);
+}
+/* цепочка шагов, которые загораются по очереди */
+async function chainShow(box, steps, ms = 420){
+  const el = h('div', {class:'chain'}), parts = [];
+  steps.forEach((s, i) => { if (i) parts.push(el.appendChild(h('span', {class:'ar9'}, '→'))); parts.push(el.appendChild(h('span', {class:'st9'}, s))); });
+  box.append(el);
+  for (const p of parts){ p.classList.add('on'); if (p.classList.contains('st9')) K.pop(p); await K.wait(p.classList.contains('st9') ? ms : 120); }
+  return el;
+}
+/* число плавно меняется от a до b */
+function countTo(el, a, b, ms = 900, fmt = n => n.toLocaleString('ru-RU')){
+  return new Promise(res => {
+    if (K.calm()){ el.textContent = fmt(b); res(); return; }
+    const t0 = performance.now();
+    const step = now => {
+      if (!el.isConnected){ res(); return; }
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(a + (b - a) * e));
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+/* текст печатается по буквам */
+async function typeIn(el, text, ms = 40){
+  if (K.calm()){ el.textContent = text; return; }
+  el.textContent = '';
+  for (const c of Array.from(text)){ if (!el.isConnected) return; el.textContent += c; await K.wait(ms); }
+}
+/* плавная перестановка: change() меняет порядок элементов, а они «переезжают» на новые места */
+function flip(els, change, ms = 320){
+  const r0 = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+  change();
+  for (const e of els){ const a = r0.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) K.anim(e, [{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:ms, easing:'ease-out'}); }
+}
+
+/* ===================== 3-5 IP-почтамт: верные адреса, обрывки, маска, адрес сети, число компьютеров, номер узла ===================== */
+K.css('kg-ipx-css', `
+.kg-ipx .mb3{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:0 auto 8px}
+.kg-ipx .bin3{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;border:2px dashed var(--line);font-weight:800;font-size:14px;background:var(--card)}
+.kg-ipx .bin3 i{font-style:normal;font-size:24px;line-height:1}
+.kg-ipx .bin3 em{font-style:normal;min-width:20px;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px/20px Arial,Helvetica,sans-serif;padding:0 6px;text-align:center;visibility:hidden}
+.kg-ipx .bin3 em.on{visibility:visible}
+.kg-ipx .tl.ev3{max-width:460px}
+.kg-ipx .ev3 .tile{flex-direction:row;justify-content:flex-start;gap:8px;padding:7px 10px}
+.kg-ipx .ev3 .tile i{font-size:22px;line-height:26px}
+.kg-ipx .ev3 .tile b,.kg-ipx .ms3 .tile b{font:800 15px/1.25 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;white-space:nowrap}
+.kg-ipx .ms3 .tile small{font:700 10.5px/1.4 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;min-height:30px;color:var(--mut)}
+.kg-ipx .ms3 .tile small u{text-decoration:none;background:#dc2626;color:#fff;border-radius:3px;padding:0 1px}
+.kg-ipx .ad3{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;align-items:baseline;margin:6px auto;font:800 21px/1.25 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-ipx .ad3 small{font:700 13px/1 "Golos Text",sans-serif;color:var(--mut);margin-right:4px}
+.kg-ipx .ad3 span{padding:1px 5px;border-radius:8px;border:2px solid transparent;transition:background .2s,border-color .2s}
+.kg-ipx .ad3 span.hl{border-color:#f59e0b;background:rgba(245,158,11,.18)}
+.kg-ipx .ad3 span.ok{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-ipx .ad3 span.zr{border-color:var(--line);background:rgba(148,163,184,.14)}
+.kg-ipx .ad3 i{font-style:normal;color:var(--mut)}
+.kg-ipx .fr3{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:6px auto 4px;transition:gap .4s}
+.kg-ipx .fr3.join{gap:0}
+.kg-ipx .fc3{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);transition:border-color .3s,padding .3s,background .3s}
+.kg-ipx .fr3.join .fc3{border-color:transparent;background:transparent;padding:6px 0;border-width:0 0 2px;border-radius:0}
+.kg-ipx .fc3 em{font-style:normal;font:800 12px/18px Arial,Helvetica,sans-serif;color:#fff;background:#7c3aed;border-radius:9px;padding:0 7px}
+.kg-ipx .fc3 b{font:800 23px/1.2 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;white-space:pre}
+.kg-ipx .m32{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:6px auto}
+.kg-ipx .og3{display:flex;flex-direction:column;align-items:center;gap:3px}
+.kg-ipx .og3 small{font:800 13px/1.2 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);min-height:16px}
+.kg-ipx .br3{display:flex;gap:2px}
+.kg-ipx .br3 span{width:15px;height:22px;display:grid;place-items:center;border-radius:4px;font:800 12px/1 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;background:rgba(148,163,184,.16);color:var(--mut);transition:background .2s,color .2s,box-shadow .2s,opacity .2s}
+.kg-ipx .br3 span.b1{background:#7c3aed;color:#fff}
+.kg-ipx .br3 span.z0{background:rgba(245,158,11,.3);color:#b45309}
+.kg-ipx .br3 span.hb{box-shadow:0 0 0 2px #f59e0b}
+.kg-ipx .br3 span.dm{opacity:.35}
+.kg-ipx .an3{display:grid;grid-template-columns:auto auto;gap:6px 10px;align-items:center;justify-content:center;margin:8px auto}
+.kg-ipx .an3 .lb3{font:800 14px/1.2 "Golos Text",sans-serif;text-align:right;white-space:nowrap}
+.kg-ipx .an3 .lb3 b{font-family:"JetBrains Mono",ui-monospace,monospace;color:#7c3aed}
+.kg-ipx .an3 .br3 span{width:22px;height:26px;font-size:14px}
+.kg-ipx .an3 .ln3{grid-column:1/-1;height:2px;background:var(--ink);opacity:.45}
+.kg-ipx .fm3{text-align:center;font:800 18px/1.4 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;margin:6px auto;min-height:25px}
+.kg-ipx .fm3 b{color:#7c3aed}
+.kg-ipx .pc3{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:380px;margin:4px auto;font-size:16px;line-height:1.1}
+.kg-ipx .by3{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:420px;margin:6px auto}
+.kg-ipx .by3 span{padding:4px 6px;border-radius:6px;background:#7c3aed;color:#fff;font:800 11px/1 Arial,Helvetica,sans-serif;white-space:nowrap}
+.kg-ipx .sv3{display:grid;grid-template-columns:auto auto;gap:6px 10px;justify-content:center;align-items:center;margin:6px auto;font-size:15px}
+.kg-ipx .sv3 b{font:800 16px/1.2 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;padding:2px 6px;border-radius:7px;transition:background .3s}
+.kg-ipx .sv3 b.ch{background:rgba(245,158,11,.25)}
+@container (max-width:520px){
+  .kg-ipx .tl.ev3{grid-template-columns:minmax(0,1fr);max-width:300px}
+  .kg-ipx .ev3 .tile b{font-size:14px}
+  .kg-ipx .ms3 .tile b{font-size:11.5px}
+  .kg-ipx .ms3 .tile small{font-size:9.5px}
+  .kg-ipx .ad3{font-size:16px;gap:1px}
+  .kg-ipx .ad3 span{padding:1px 2px}
+  .kg-ipx .ad3 small{font-size:11px;margin-right:3px}
+  .kg-ipx .fc3 b{font-size:19px}
+  .kg-ipx .fc3{padding:5px 8px}
+  .kg-ipx .m32{gap:6px}
+  .kg-ipx .br3{gap:1px}
+  .kg-ipx .br3 span{width:12px;height:19px;font-size:10px}
+  .kg-ipx .an3{gap:5px 6px}
+  .kg-ipx .an3 .lb3{font-size:12.5px}
+  .kg-ipx .an3 .br3 span{width:17px;height:24px;font-size:13px}
+  .kg-ipx .bin3{font-size:12.5px;padding:5px 8px}
+  .kg-ipx .fm3{font-size:16px}
+  .kg-ipx .sv3{font-size:13.5px}
+  .kg-ipx .sv3 b{font-size:14px}
+}
+`);
+const b8 = x => x.toString(2).padStart(8, '0');
+const msk3 = n => [0, 1, 2, 3].map(i => 256 - (1 << (8 - Math.max(0, Math.min(8, n - 8 * i)))));
+const contig3 = m => /^1*0*$/.test(m.map(b8).join(''));
+const okIP3 = s => { const p = s.split('.'); return p.length === 4 && p.every(x => /^(0|[1-9]\d{0,2})$/.test(x) && +x <= 255); };
+const r3 = (a = 0, b = 255) => K.rint(a, b);
+const ipRand3 = () => K.pick([() => [192, 168, r3(), r3(1, 254)], () => [10, r3(), r3(), r3(1, 254)], () => [r3(11, 223), r3(), r3(), r3(1, 254)], () => [172, r3(16, 31), r3(), r3(1, 254)]])();
+const PERM4 = (() => { const out = [], go = (a, cur) => { if (!a.length){ out.push(cur); return; } a.forEach((x, i) => go(a.filter((_, j) => j !== i), [...cur, x])); }; go([0, 1, 2, 3], []); return out; })();
+function badIP3(kind){
+  const a = ipRand3();
+  if (kind === 'big'){ const i = r3(1, 3), v = r3(256, 399); a[i] = v; return {s:a.join('.'), why:`${v} > 255`}; }
+  if (kind === 'three') return {s:a.slice(0, 3).join('.'), why:'3 числа'};
+  if (kind === 'five') return {s:[...a, r3(1, 99)].join('.'), why:'5 чисел'};
+  if (kind === 'letter'){ const i = r3(1, 3); a[i] = r3(1, 9) + K.pick(['a', 'b', 'c', 'f']); return {s:a.join('.'), why:'буква'}; }
+  return {s:a.slice(0, 2).join('.') + ',' + a.slice(2).join('.'), why:'запятая'};
+}
+/* 32 бита маски: 4 группы по 8; hidden — сначала пустые клетки */
+function m32v(oct, hidden){
+  const groups = oct.map(o => h('div', {class:'og3'},
+    h('div', {class:'br3'}, ...b8(o).split('').map(c => h('span', {class:hidden || c === '0' ? '' : 'b1'}, hidden ? '·' : c))),
+    h('small', {}, hidden ? '' : String(o))));
+  const cells = groups.flatMap(gr => [...gr.firstChild.children]);
+  return {el:h('div', {class:'m32'}, ...groups), cells, groups,
+    async fill(n, ms = 28){
+      for (let i = 0; i < 32; i++){ const c = cells[i]; c.textContent = i < n ? '1' : '0'; c.className = i < n ? 'b1' : ''; if (i % 8 === 7) K.pop(groups[i >> 3].firstChild, 1.06); await K.wait(ms); }
+      for (const [i, gr] of groups.entries()){ countTo(gr.lastChild, 0, oct[i], 380, String); await K.wait(140); }
+      await K.wait(260);
+    }};
+}
+/* строка битов с подписью для поразрядного И */
+const anRow3 = (lab, v, hidden) => [h('div', {class:'lb3', html:lab}), h('div', {class:'br3'}, ...b8(v).split('').map(c => h('span', {class:hidden || c === '0' ? '' : 'b1'}, hidden ? '·' : c)))];
+const setBit3 = (cell, c) => { cell.textContent = c; cell.className = c === '1' ? 'b1' : ''; };
+const adr3 = (lab, oct, hl = -1) => h('div', {class:'ad3'}, lab ? h('small', {}, lab) : '', ...oct.flatMap((x, i) => [i ? h('i', {}, '.') : '', h('span', {class:i === hl ? 'hl' : ''}, String(x))]).filter(Boolean));
+const FACT3 = [
+  {q:'Сколько бит занимает IPv4-адрес?', a:'32', o:['128', '8', '64'], show:'v4', e:'IPv4: 4 числа по 1 байту (8 бит) — всего <b>4 байта = 32 бита</b>.'},
+  {q:'Сколько байт занимает IPv4-адрес?', a:'4', o:['8', '32', '16'], show:'v4', e:'Каждое из 4 чисел — 1 байт, поэтому IPv4-адрес занимает <b>4 байта</b> (32 бита).'},
+  {q:'Сколько бит занимает IPv6-адрес?', a:'128', o:['32', '64', '16'], show:'v6', e:'IPv6 — <b>128 бит = 16 байт</b>: в 4 раза длиннее IPv4.'},
+  {q:'Сколько байт занимает IPv6-адрес?', a:'16', o:['4', '8', '128'], show:'v6', e:'IPv6 — 128 бит, а 128 : 8 = <b>16 байт</b>.'},
+  {q:'Какое наибольшее число может стоять в одной части (октете) IPv4-адреса?', a:'255', o:['256', '999', '128'], show:'max', e:'Октет — 8 бит. Наибольшее число — восемь единиц: 11111111<sub>2</sub> = <b>255</b>. Поэтому 256 уже нельзя.'},
+  {q:'Какой IP-адрес нужен серверу сайта, чтобы его всегда можно было найти?', a:'статический', o:['динамический', 'внутренний', 'широковещательный'], show:'static', e:'<b>Статический</b> адрес не меняется — он нужен серверам. Динамический провайдер выдаёт заново при каждом подключении.'},
+  {q:'Какой из адресов записан в формате IPv6?', a:'2001:db8::7334', o:['192.168.1.1', '255.255.0.0', '10.0.0.256'], show:'v6f', e:'IPv6 пишут в шестнадцатеричной системе: <b>8 групп по 16 бит</b> через двоеточие, нули можно сокращать «::».'},
+];
+
+ENT.game('ipgame', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-m3 kg-ipx', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const plan = ['valid', 'restore', 'mask', 'maskok', 'net', 'hosts', 'hostnum', g.round % 2 ? 'kind' : 'facts'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({valid, restore, mask, maskok, net, hosts, hostnum, kind:privK, facts})[kind](next); },
+      () => g.finish({say:'IP-адрес — 4 числа от 0 до 255. Адрес сети = IP ∧ маска. Компьютеров в сети 2<sup>n</sup> − 2, где n — число нулей в маске. Номер компьютера — биты IP под нулями маски.'}));
+  }
+  /* ---------- правильные адреса ---------- */
+  function valid(done){
+    const nOk = K.rint(2, 3), list = shuffle([
+      ...Array.from({length:nOk}, () => ({s:ipRand3().join('.'), ok:true})),
+      ...shuffle(['big', 'big', 'three', 'five', 'letter', 'comma']).slice(0, 6 - nOk).map(badIP3)]);
+    F.ask.innerHTML = 'На почтамт пришли конверты. Отметьте те, где записан <b>правильный IPv4-адрес</b>.';
+    const bin = h('div', {class:'bin3'}, h('i', {}, '📮'), 'Маршрутизатор', h('em', {}, '0'));
+    const T = list.map(x => h('div', {class:'tile'}, h('i', {}, '✉️'), h('b', {}, x.s)));
+    F.scene.append(h('div', {class:'mb3'}, bin), h('div', {class:'tl t2 ev3'}, ...T));
+    multiPick(g, st, F, T, T.filter((t, i) => list[i].ok), async ok => {
+      let n = 0; const em = bin.lastChild;
+      for (const [i, t] of T.entries()){
+        const x = list[i];
+        if (x.ok){ await chipFly(g.root, t, bin, '✉ ' + x.s, {ms:480}); em.textContent = ++n; em.classList.add('on'); }
+        else { t.append(h('span', {class:'mk r'}, x.why)); K.shake(t); await K.wait(260); }
+      }
+      F.note.innerHTML = 'IPv4-адрес — это <b>4 числа от 0 до 255</b>, разделённые точками. Число больше 255, три или пять чисел, буквы и запятые — ошибка.';
+      K.after(g, st, ok, 'Верно!', 'Все правильные адреса отмечены зелёным.', done, 2600);
+    });
+    g.say('Ровно 4 числа через точку, каждое от 0 до 255.');
+  }
+  /* ---------- обрывки адреса ---------- */
+  function restore(done){
+    let ip = '203.123.133.64', fr = ['20', '3.12', '3.133', '.64'];
+    for (let t = 0; t < 400; t++){
+      const s = ipRand3().join('.'), cuts = new Set();
+      while (cuts.size < 3) cuts.add(r3(1, s.length - 1));
+      const cs = [...cuts].sort((a, b) => a - b), f = [s.slice(0, cs[0]), s.slice(cs[0], cs[1]), s.slice(cs[1], cs[2]), s.slice(cs[2])];
+      if (f.some(x => x === '.' || x.length > 5)) continue;
+      if (PERM4.filter(p => okIP3(p.map(i => f[i]).join(''))).length === 1){ ip = s; fr = f; break; }
+    }
+    const L = 'АБВГ', sh = shuffle([0, 1, 2, 3]), cards = sh.map((fi, j) => ({fi, l:L[j], s:fr[fi]}));
+    const right = [0, 1, 2, 3].map(fi => cards.find(c => c.fi === fi).l).join('');
+    const opts = shuffle([right, ...K.sample(PERM4.map(p => p.map(j => L[j]).join('')).filter(x => x !== right), 3)]);
+    F.ask.innerHTML = 'Конверт порвался, и IP-адрес рассыпался на кусочки. В каком порядке их сложить?';
+    const els = cards.map(c => h('div', {class:'fc3'}, h('em', {}, c.l), h('b', {}, c.s)));
+    const row = h('div', {class:'fr3'}, ...els), res = h('div', {class:'ad3'});
+    F.scene.append(row, res);
+    const box = choose(g, st, opts, right, async ok => {
+      const ord = [0, 1, 2, 3].map(fi => els[cards.findIndex(c => c.fi === fi)]);
+      flip(els, () => row.append(...ord), 450);
+      await K.wait(650);
+      ord.forEach(e => { e.firstChild.style.cssText = 'visibility:hidden;width:0;padding:0'; });
+      row.classList.add('join');
+      await K.wait(550);
+      ip.split('.').forEach((p, i) => { if (i) res.append(h('i', {}, '.')); res.append(h('span', {}, p)); });
+      for (const sp of res.querySelectorAll('span')){ sp.classList.add('ok'); K.pop(sp, 1.2); await K.wait(200); }
+      F.note.innerHTML = `Порядок <b>${right}</b> даёт ${ip}: ровно 4 числа, каждое от 0 до 255, без лишних нулей впереди. Другие порядки дают число больше 255 или не 4 числа.`;
+      K.after(g, st, ok, 'Верно!', `Правильный порядок: ${right}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('Кусочек с точкой в начале не может стоять первым, а с точкой в конце — последним.');
+  }
+  /* ---------- маска /n ---------- */
+  function mask(done){
+    const n = K.pick([18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30]), m = msk3(n), ms = m.join('.'), k = n >> 3, toDot = Math.random() < .5;
+    let right, opts;
+    if (toDot){
+      F.ask.innerHTML = `Маска записана как <b>/${n}</b>. Как она выглядит в обычной записи?`;
+      right = ms; opts = fill4(ms, shuffle([n - 1, n + 1, n + 2, n - 2, n + 8, n - 8].filter(x => x >= 9 && x <= 30 && x % 8)).map(x => msk3(x).join('.')));
+    } else {
+      F.ask.innerHTML = `Сколько единиц в маске <b>${ms}</b>?`;
+      right = String(n); opts = fill4(n, [32 - n, n + 1, n - 1, n + 8].filter(x => x !== n));
+    }
+    const M = m32v(m, true);
+    F.scene.append(M.el);
+    const box = choose(g, st, opts, right, async ok => {
+      await M.fill(n);
+      F.note.innerHTML = `/${n} — это ${n} ${K.plural(n, ['единица', 'единицы', 'единиц'])} подряд, потом ${32 - n} ${K.plural(32 - n, ['ноль', 'нуля', 'нулей'])}. Каждые 8 бит — одно число: 11111111 = 255, ${b8(m[k])} = ${m[k]}, 00000000 = 0.`;
+      K.after(g, st, ok, 'Верно!', toDot ? `/${n} = ${ms}.` : `В маске ${n} ${K.plural(n, ['единица', 'единицы', 'единиц'])}.`, done, 2700);
+    });
+    F.area.append(box);
+    g.say('Маска — 32 бита: сначала только единицы, потом только нули.');
+  }
+  /* ---------- какая маска допустима ---------- */
+  function maskok(done){
+    const n = K.pick([18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29]), good = msk3(n), k = n >> 3;
+    const A = good.slice(); A[k] = K.pick([250, 253, 246, 239, 191, 127, 160, 200, 225, 244, 236, 249]);
+    const B = k < 3 ? Object.assign(good.slice(), {[k + 1]:K.pick([1, 3, 15, 128, 255])}) : [255, 255, 0, good[3]];
+    const C = good.slice(); C[k - 1] = K.pick([254, 252, 127]);
+    const list = shuffle([good, A, B, C]);
+    F.ask.innerHTML = 'Какая из масок <b>допустима</b>? Нажмите на неё.';
+    const T = list.map(m => h('div', {class:'tile'}, h('b', {}, m.join('.')), h('small', {}, '')));
+    F.scene.append(h('div', {class:'tl t2 ms3'}, ...T));
+    const win = T[list.indexOf(good)];
+    tapPick(g, st, T, win, async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ win.classList.add('ok'); K.shake(el); }
+      for (const [i, t] of T.entries()){
+        const s = list[i].map(b8).join(''), z = s.indexOf('0'), bad = z >= 0 ? s.indexOf('1', z) : -1;
+        let out = '';
+        for (let j = 0; j < 32; j++){ out += j === 16 ? '<br>' : j && j % 8 === 0 ? '.' : ''; out += j === bad ? `<u>${s[j]}</u>` : s[j]; }
+        t.lastChild.innerHTML = out; K.appear(t.lastChild);
+        await K.wait(380);
+      }
+      F.note.innerHTML = 'В допустимой маске сначала идут <b>только единицы</b>, потом <b>только нули</b>. Единица после нуля (красная) — ошибка.';
+      K.after(g, st, ok, 'Верно!', `Допустима маска ${good.join('.')}.`, done, 2800);
+    });
+    g.say('Переведите числа маски в двоичную систему.');
+  }
+  /* ---------- адрес сети: поразрядное И ---------- */
+  function net(done){
+    const n = K.pick([18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29]), m = msk3(n), k = n >> 3, ip = ipRand3();
+    for (let t = 0; t < 30 && (ip[k] & m[k]) === ip[k]; t++) ip[k] = r3(1, 254);
+    const nt = ip.map((x, i) => x & m[i]), right = nt.join('.');
+    const w = [
+      ip.map((x, i) => i <= k ? x : 0), ip.map((x, i) => i < k ? x : i === k ? m[k] : 0),
+      ip.map((x, i) => i < k ? x : i === k ? x | m[k] : 0), ip.map((x, i) => i <= k ? x & m[i] : 255)].map(a => a.join('.'));
+    const opts = fill4(right, w.filter(x => x !== right), () => ip.map((x, i) => i < k ? x : i === k ? (nt[k] + (256 - m[k]) * K.pick([1, 2, -1])) & 255 : 0).join('.'));
+    F.ask.innerHTML = 'Какой адрес у сети, в которой находится этот компьютер?';
+    const a1 = adr3('IP', ip, k), a2 = adr3('маска', m, k);
+    const [l1, r1] = anRow3(`IP: <b>${ip[k]}</b>`, ip[k]), [l2, r2] = anRow3(`маска: <b>${m[k]}</b>`, m[k]), [l3, r3b] = anRow3('И: <b>?</b>', 0, true);
+    const pan = h('div', {class:'an3'}, l1, r1, l2, r2, h('div', {class:'ln3'}), l3, r3b), res = h('div', {class:'ad3'});
+    F.scene.append(a1, a2, pan, res);
+    const box = choose(g, st, opts, right, async ok => {
+      const c1 = [...r1.children], c2 = [...r2.children], c3 = [...r3b.children];
+      for (let j = 0; j < 8; j++){
+        c1[j].classList.add('hb'); c2[j].classList.add('hb');
+        setBit3(c3[j], c1[j].textContent === '1' && c2[j].textContent === '1' ? '1' : '0'); K.pop(c3[j], 1.3);
+        await K.wait(170);
+        c1[j].classList.remove('hb'); c2[j].classList.remove('hb');
+      }
+      l3.innerHTML = 'И: <b>0</b>'; await countTo(l3.querySelector('b'), 0, nt[k], 500, String);
+      res.append(h('small', {}, 'сеть'));
+      for (let i = 0; i < 4; i++){
+        if (i) res.append(h('i', {}, '.'));
+        const sp = h('span', {class:i < k ? 'ok' : i === k ? 'hl' : 'zr'}, String(nt[i])); res.append(sp); K.pop(sp, 1.2);
+        await K.wait(230);
+      }
+      F.note.innerHTML = `Где в маске 255 — число из IP переписываем, где 0 — пишем 0. В остальной части считаем поразрядное И: ${ip[k]} ∧ ${m[k]} = ${nt[k]} (1 только там, где 1 и сверху, и снизу).`;
+      K.after(g, st, ok, 'Верно!', `Адрес сети: ${right}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say('Адрес сети = IP ∧ маска (поразрядное И).');
+  }
+  /* ---------- сколько компьютеров ---------- */
+  function hosts(done){
+    const n = K.pick([22, 23, 25, 26, 27, 28, 29, 30]), z = 32 - n, m = msk3(n), all = g.round % 2 === 0, right = all ? 2 ** z : 2 ** z - 2;
+    F.ask.innerHTML = all ? `Маска сети <b>${m.join('.')}</b>. Сколько всего адресов в такой сети (вместе с адресом сети и широковещательным)?`
+      : `Маска сети <b>${m.join('.')}</b>. Сколько компьютеров можно подключить к такой сети?`;
+    const opts = fill4(right, all ? [2 ** z - 2, 2 ** (z + 1), 2 ** (z - 1), z] : [2 ** z, 2 ** (z + 1) - 2, 2 ** (z - 1) - 2, 2 ** z - 1]);
+    const M = m32v(m, true), fm = h('div', {class:'fm3'}), pcs = h('div', {class:'pc3'});
+    F.scene.append(M.el, fm, pcs);
+    const box = choose(g, st, opts, String(right), async ok => {
+      await M.fill(n, 16);
+      fm.innerHTML = 'нулей: <b>0</b>'; const b = fm.querySelector('b');
+      for (const [i, c] of M.cells.slice(n).entries()){ c.classList.add('z0'); b.textContent = i + 1; await K.wait(z > 8 ? 30 : 80); }
+      await K.wait(250);
+      fm.innerHTML = all ? `2<sup>${z}</sup> = <b>0</b>` : `2<sup>${z}</sup> − 2 = <b>0</b>`;
+      await countTo(fm.querySelector('b'), 0, right, 800);
+      if (right <= 64) for (let i = 0; i < right; i++){ pcs.append(h('span', {}, '💻')); if (i % 3 === 2) await K.wait(25); }
+      F.note.innerHTML = `В маске ${z} ${K.plural(z, ['ноль', 'нуля', 'нулей'])} — столько бит отдано под номер компьютера. Адресов 2<sup>${z}</sup> = ${2 ** z}, из них два заняты: адрес сети (все нули) и широковещательный (все единицы). Компьютеров: 2<sup>${z}</sup> − 2 = ${2 ** z - 2}.`;
+      K.after(g, st, ok, 'Верно!', `Правильно: ${right}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say(all ? 'Адресов 2<sup>n</sup>, где n — число нулей в маске.' : 'Компьютеров 2<sup>n</sup> − 2, где n — число нулей в маске.');
+  }
+  /* ---------- номер компьютера ---------- */
+  function hostnum(done){
+    const mm = K.pick([192, 224, 240, 248, 252]), zb = b8(mm).replace(/1/g, '').length, wild = 255 - mm;
+    let d = 151, right = d & wild;
+    for (let t = 0; t < 60; t++){ d = r3(1, 254); right = d & wild; if (right > 0 && right < wild) break; }
+    const ip = [192, 168, r3(), d], m = [255, 255, 255, mm];
+    F.ask.innerHTML = `IP-адрес компьютера <b>${ip.join('.')}</b>, маска <b>${m.join('.')}</b>. Какой номер у компьютера в этой сети?`;
+    const opts = fill4(right, [d, d & mm, wild, 2 ** zb - 2].filter(x => x !== right));
+    const [l1, r1] = anRow3(`IP: <b>${d}</b>`, d), [l2, r2] = anRow3(`маска: <b>${mm}</b>`, mm), [l3, r3b] = anRow3('номер: <b>?</b>', 0, true);
+    F.scene.append(h('div', {class:'an3'}, l1, r1, l2, r2, h('div', {class:'ln3'}), l3, r3b));
+    const box = choose(g, st, opts, String(right), async ok => {
+      const c1 = [...r1.children], c2 = [...r2.children], c3 = [...r3b.children], cut = 8 - zb;
+      for (let j = cut; j < 8; j++){ c2[j].classList.add('z0'); c1[j].classList.add('hb'); await K.wait(110); }
+      for (let j = 0; j < cut; j++){ c1[j].classList.add('dm'); setBit3(c3[j], '0'); c3[j].classList.add('dm'); }
+      await K.wait(250);
+      for (let j = cut; j < 8; j++){ setBit3(c3[j], c1[j].textContent); c3[j].classList.add('hb'); K.pop(c3[j], 1.3); await K.wait(170); }
+      l3.innerHTML = 'номер: <b>0</b>'; await countTo(l3.querySelector('b'), 0, right, 500, String);
+      F.note.innerHTML = `Маска ${mm} = ${b8(mm)}: последние ${zb} бит — номер компьютера. Берём последние ${zb} бит числа ${d} = ${b8(d)}: ${b8(d).slice(cut)}<sub>2</sub> = <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Номер компьютера: ${right}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say('Номер — это биты IP под нулями маски.');
+  }
+  /* ---------- внутренние и внешние ---------- */
+  function privK(done){
+    const priv = shuffle([() => `10.${r3()}.${r3()}.${r3(1, 254)}`, () => `172.${r3(16, 31)}.${r3()}.${r3(1, 254)}`, () => `192.168.${r3()}.${r3(1, 254)}`]).slice(0, K.rint(2, 3)).map(f => ({s:f(), p:true}));
+    const pub = shuffle([() => `172.${K.pick([12, 15, 32, 40])}.${r3()}.${r3(1, 254)}`, () => `192.169.${r3()}.${r3(1, 254)}`, () => `${K.pick([8, 11, 46, 77, 93])}.${r3()}.${r3()}.${r3(1, 254)}`, () => `${K.pick([87, 95, 185, 213])}.${r3()}.${r3()}.${r3(1, 254)}`]).slice(0, 6 - priv.length).map(f => ({s:f(), p:false}));
+    const list = shuffle([...priv, ...pub]);
+    F.ask.innerHTML = 'Какие адреса <b>внутренние</b> (частные, «серые»)? Отметьте их.';
+    const home = h('div', {class:'bin3'}, h('i', {}, '🏠'), 'Локальная сеть', h('em', {}, '0')), web = h('div', {class:'bin3'}, h('i', {}, '🌍'), 'Интернет', h('em', {}, '0'));
+    const T = list.map(x => h('div', {class:'tile'}, h('i', {}, '✉️'), h('b', {}, x.s)));
+    F.scene.append(h('div', {class:'mb3'}, home, web), h('div', {class:'tl t2 ev3'}, ...T));
+    multiPick(g, st, F, T, T.filter((t, i) => list[i].p), async ok => {
+      const cnt = {h:0, w:0};
+      for (const [i, t] of T.entries()){
+        const p = list[i].p, to = p ? home : web;
+        await chipFly(g.root, t, to, (p ? '🏠 ' : '🌍 ') + list[i].s, {ms:460, color:p ? '#0f766e' : '#2563eb'});
+        to.lastChild.textContent = p ? ++cnt.h : ++cnt.w; to.lastChild.classList.add('on');
+      }
+      F.note.innerHTML = 'Внутренние адреса: <b>10.x.x.x</b>, <b>172.16.x.x – 172.31.x.x</b>, <b>192.168.x.x</b>. Остальные — внешние («белые»): под ними компьютер виден в Интернете.';
+      K.after(g, st, ok, 'Верно!', 'Внутренние адреса отмечены зелёным.', done, 2800);
+    });
+    g.say('Запомните три диапазона: 10.…, 172.16–31.…, 192.168.…');
+  }
+  /* ---------- факты об адресах ---------- */
+  function facts(done){
+    const f = K.pick(FACT3), sc = h('div');
+    F.ask.innerHTML = f.q;
+    F.scene.append(sc);
+    const box = choose(g, st, shuffle([f.a, ...f.o]), f.a, async ok => {
+      if (f.show === 'v4' || f.show === 'v6'){
+        const nB = f.show === 'v4' ? 4 : 16, by = h('div', {class:'by3'}), fm = h('div', {class:'fm3'}, `${nB} байт × 8 = `, h('b', {}, '0'), ' бит');
+        sc.append(by, fm);
+        for (let i = 0; i < nB; i++){ const s = h('span', {}, '8 бит'); by.append(s); K.pop(s, 1.2); await K.wait(nB > 4 ? 60 : 200); }
+        await countTo(fm.querySelector('b'), 0, nB * 8, 600);
+      } else if (f.show === 'max'){
+        const [l, r] = anRow3('октет: <b>0</b>', 0, true); sc.append(h('div', {class:'an3'}, l, r));
+        const cells = [...r.children];
+        for (const [j, c] of cells.entries()){ setBit3(c, '1'); K.pop(c, 1.3); l.querySelector('b').textContent = 256 - (1 << (7 - j)); await K.wait(150); }
+      } else if (f.show === 'static'){
+        const lap = h('b', {}, '192.168.1.17');
+        sc.append(h('div', {class:'sv3'}, h('span', {}, '🖥️ Сервер сайта'), h('b', {}, '93.184.216.34'), h('span', {}, '💻 Ноутбук'), lap));
+        for (const s of ['192.168.1.42', '192.168.1.5', '192.168.1.230']){ await K.wait(450); lap.textContent = s; lap.classList.add('ch'); K.pop(lap, 1.15); await K.wait(200); lap.classList.remove('ch'); }
+      } else {
+        const by = h('div', {class:'by3'}); sc.append(h('div', {class:'fm3'}, '2001:0db8:0000:…:7334'), by);
+        for (const s of ['2001', '0db8', '0000', '0000', '0000', '0000', '0000', '7334']){ const x = h('span', {}, s); by.append(x); K.pop(x, 1.2); await K.wait(140); }
+      }
+      F.note.innerHTML = f.e;
+      K.after(g, st, ok, 'Верно!', `Правильный ответ: ${f.a}.`, done, 2700);
+    });
+    F.area.append(box);
+    g.say('IPv4 — 32 бита, IPv6 — 128 бит.');
   }
   g.start();
 }});
