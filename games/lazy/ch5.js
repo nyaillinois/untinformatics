@@ -3566,4 +3566,846 @@ ENT.game('exc', {mount(el, ctx){
   g.start();
 }});
 
+/* ===================== 5-4 Детектив переменных: трассировка программ ===================== */
+K.css('kg-dt5-css', `
+.kg-dt5 .wr5{display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:640px;margin:0 auto}
+.kg-dt5 .wr5 pre.pc{flex:1 1 260px;margin:0;max-width:330px}
+.kg-dt5 .sd5{flex:0 1 230px;display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0}
+.kg-dt5 .vr5{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.kg-dt5 .vx5{display:flex;flex-direction:column;align-items:center;min-width:52px;border:2px solid var(--line);border-radius:10px;padding:2px 8px 4px;background:var(--card);transition:border-color .25s,background .25s}
+.kg-dt5 .vx5 small{font:700 12px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--mut)}
+.kg-dt5 .vx5 b{font:800 19px/1.2 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;min-height:23px;white-space:nowrap}
+.kg-dt5 .vx5.ch{border-color:#f59e0b;background:rgba(245,158,11,.16)}
+.kg-dt5 .con5{background:#0f172a;color:#a7f3d0;border-radius:10px;padding:6px 10px;min-height:22px;font:700 15px/1.4 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;font-variant-ligatures:none}
+.kg-dt5 .con5::before{content:'>>> вывод';display:block;font:600 11px/1.3 "Golos Text",sans-serif;color:#64748b}
+.kg-dt5 .cnt5{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.kg-dt5 .cnt5 b{color:#7c3aed;font-size:19px}
+.kg-dt5 .loop5{display:inline-block;margin-right:4px}
+.kg-dt5 .loop5.sp{animation:kgdt-sp .5s ease-in-out}
+@keyframes kgdt-sp{to{transform:rotate(360deg)}}
+.kg-dt5 table.trc5{border-collapse:collapse;margin:8px auto 0;font:700 14px/1.3 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-dt5 .trc5 th,.kg-dt5 .trc5 td{border:1px solid var(--line);padding:4px 10px;text-align:center;min-width:34px}
+.kg-dt5 .trc5 th{background:var(--soft);font-size:12.5px;color:var(--mut)}
+.kg-dt5 .trc5 tr.hid{opacity:0}
+.kg-dt5 .trc5 tr.in{animation:kgdt-in .35s ease-out}
+@keyframes kgdt-in{from{opacity:0;transform:translateY(-6px)}}
+.kg-dt5 .trc5 td.q5{background:rgba(124,58,237,.14);color:#7c3aed}
+.kg-dt5 .ls5{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:16px auto 6px;position:relative}
+.kg-dt5 .ls5 span{position:relative;min-width:34px;height:36px;display:grid;place-items:center;border:2px solid var(--line);border-radius:9px;background:var(--card);font:800 17px/1 "JetBrains Mono",ui-monospace,monospace;transition:border-color .2s,background .2s}
+.kg-dt5 .ls5 span.cur{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.3)}
+.kg-dt5 .ls5 span.cur::before{content:'▼';position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:12px;color:#f59e0b}
+.kg-dt5 .ls5 span.yes{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-dt5 .ls5 span.mis{border-style:dashed;color:var(--mut)}
+.kg-dt5 .ch5{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;margin:8px auto 0;font:800 16px/1 "JetBrains Mono",ui-monospace,monospace}
+.kg-dt5 .ch5 span{padding:5px 9px;border-radius:9px;border:2px solid #7c3aed;background:rgba(124,58,237,.1)}
+.kg-dt5 .ch5 i{font-style:normal;color:var(--mut)}
+@container (max-width:520px){
+  .kg-dt5 .wr5{gap:8px}
+  .kg-dt5 .wr5 pre.pc{max-width:100%}
+  .kg-dt5 .sd5{flex:1 1 100%}
+  .kg-dt5 .vx5{min-width:44px;padding:2px 6px 3px}
+  .kg-dt5 .vx5 b{font-size:16px;min-height:20px}
+  .kg-dt5 .con5{font-size:13.5px}
+  .kg-dt5 .trc5 th,.kg-dt5 .trc5 td{padding:3px 6px;min-width:26px;font-size:13px}
+  .kg-dt5 .ls5 span{min-width:28px;height:32px;font-size:15px}
+  .kg-dt5 .kg-btns.one5{grid-template-columns:minmax(0,1fr)}
+}
+`);
+/* программы-шаблоны: код и запись выполнения по шагам {l — строка, v — переменные, it — начало повтора, out — вывод} */
+function prog5(kind){
+  const S = [], v = {}, put = (l, o = {}) => S.push(Object.assign({l, v:Object.assign({}, v)}, o));
+  let code, out, wrong = [], names, lim, vk;
+  if (kind === 'sum'){
+    const a = K.rint(1, 3), b = a + K.rint(3, 5);
+    code = `s = 0\nfor i in range(${a}, ${b}):\n    s = s + i\nprint(s)`; names = ['s', 'i'];
+    v.s = 0; put(0);
+    for (let i = a; i < b; i++){ v.i = i; put(1, {it:true}); v.s += i; put(2); }
+    out = String(v.s); put(3, {out, ex:true}); wrong = [v.s + b, v.s - (b - 1), v.s - a];
+  } else if (kind === 'fact'){
+    const n = K.rint(3, 5);
+    code = `p = 1\nfor i in range(1, ${n + 1}):\n    p = p * i\nprint(p)`; names = ['p', 'i'];
+    v.p = 1; put(0);
+    for (let i = 1; i <= n; i++){ v.i = i; put(1, {it:true}); v.p *= i; put(2); }
+    out = String(v.p); put(3, {out, ex:true}); wrong = [v.p / n, v.p * (n + 1), n * (n + 1) / 2];
+  } else if (kind === 'dbl'){
+    const x0 = K.rint(1, 5), L = K.rint(20, 70);
+    code = `x = ${x0}\nk = 0\nwhile x < ${L}:\n    x = x * 2\n    k = k + 1\nprint(x, k)`; names = ['x', 'k']; vk = 'x';
+    v.x = x0; put(0); v.k = 0; put(1);
+    while (v.x < L){ put(2, {it:true}); v.x *= 2; put(3); v.k++; put(4); }
+    put(2, {ex:true}); out = `${v.x} ${v.k}`; put(5, {out}); wrong = [`${v.x / 2} ${v.k - 1}`, `${v.x} ${v.k - 1}`, `${v.x * 2} ${v.k + 1}`, `${v.x / 2} ${v.k}`];
+  } else if (kind === 'dig'){
+    const n0 = K.rint(102, 989);
+    code = `n = ${n0}\ns = 0\nwhile n > 0:\n    s = s + n % 10\n    n = n // 10\nprint(s)`; names = ['n', 's']; vk = 'n';
+    v.n = n0; put(0); v.s = 0; put(1);
+    while (v.n > 0){ put(2, {it:true}); v.s += v.n % 10; put(3); v.n = Math.floor(v.n / 10); put(4); }
+    put(2, {ex:true}); out = String(v.s); put(5, {out}); wrong = [String(n0).length, n0 % 10, v.s - n0 % 10, [...String(n0)].reduce((p, d) => p * +d, 1)];
+  } else if (kind === 'gcd'){
+    let A, B;
+    for (let t = 0; t < 100; t++){ A = K.rint(8, 40); B = K.rint(8, 40); let a = A, b = B, c = 0; while (a !== b && c < 9){ if (a > b) a -= b; else b -= a; c++; } if (A !== B && c >= 2 && c <= 6) break; }
+    code = `a = ${A}\nb = ${B}\nwhile a != b:\n    if a > b:\n        a = a - b\n    else:\n        b = b - a\nprint(a)`; names = ['a', 'b']; vk = 'a';
+    v.a = A; put(0); v.b = B; put(1);
+    while (v.a !== v.b){ put(2, {it:true}); put(3); if (v.a > v.b){ v.a -= v.b; put(4); } else { put(5); v.b -= v.a; put(6); } }
+    put(2, {ex:true}); out = String(v.a); put(7, {out}); wrong = [Math.min(A, B), Math.abs(A - B), v.a * 2, 1];
+  } else {
+    const d = K.rint(2, 4), n0 = K.rint(7, 15);
+    code = `n = ${n0}\nc = 0\nwhile n > 0:\n    n = n - ${d}\n    c = c + 1\nprint(c)`; names = ['n', 'c']; vk = 'n';
+    v.n = n0; put(0); v.c = 0; put(1);
+    while (v.n > 0){ put(2, {it:true}); v.n -= d; put(3); v.c++; put(4); }
+    put(2, {ex:true}); out = String(v.c); put(5, {out}); wrong = [Math.floor(n0 / d), v.c + 1, n0 - d, v.c - 1];
+  }
+  const its = S.filter(s => s.it).length;
+  /* значения переменных в конце каждого повтора */
+  const itIdx = S.map((x, i) => x.it ? i : -1).filter(i => i >= 0), ex = S.findIndex(x => x.ex);
+  const ends = itIdx.map((i, k) => S[(k + 1 < itIdx.length ? itIdx[k + 1] : ex) - 1].v);
+  return {kind, code, S, out, wrong:wrong.map(String), names, its, ends, vk};
+}
+const vars5 = names => { const B = {}; const el = h('div', {class:'vr5'}, ...names.map(n => (B[n] = h('div', {class:'vx5'}, h('small', {}, n), h('b', {}, '—'))))); return {el, B}; };
+/* значок летит от элемента к элементу */
+async function fly5(root, from, to, text){
+  if (!from.isConnected || !to.isConnected) return;
+  const c = h('span', {class:'chip7 kg-ghost', style:'display:inline-block;padding:0 8px;border-radius:9px;background:#7c3aed;color:#fff;font:800 13px/22px "JetBrains Mono",monospace;white-space:nowrap;pointer-events:none'}, text);
+  K.layer(root).append(c);
+  const r = from.getBoundingClientRect(), w = c.offsetWidth, hh = c.offsetHeight;
+  Object.assign(c.style, {left:r.left + r.width / 2 - w / 2 + 'px', top:r.top + r.height / 2 - hh / 2 + 'px', width:w + 'px', height:hh + 'px'});
+  c._r = c.getBoundingClientRect(); c._root = root;
+  await K.fly(null, to, root, {ghost:c, duration:480, arc:26});
+  K.pop(to);
+}
+
+ENT.game('detective', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-dt5', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    K.seq(g, ['final', 'iters', 'table', 'after', 'swap', 'count', 'order', 'bug'], (kind, next) => { st.busy = false; F.clear(); ({final, iters, table, after:afterK, swap, count, order, bug})[kind](next); },
+      () => g.finish({say:'Трассировка — выполнение программы «вручную»: строка за строкой записываем, как меняются переменные. Так можно найти и ответ, и ошибку.'}));
+  }
+  const opt = (right, wrong, more) => fill4(right, wrong.filter(x => x !== String(right)), more);
+  /* сцена: код слева, переменные и консоль справа */
+  function scene(P){
+    const pre = pyCode(P.code), V = vars5(P.names), con = h('div', {class:'con5'}), side = h('div', {class:'sd5'}, V.el, con);
+    F.scene.append(h('div', {class:'wr5'}, pre, side));
+    return {pre, V, con, side};
+  }
+  async function run(P, Sc, o = {}){
+    const ms = o.ms || (P.S.length > 26 ? 150 : 260), upto = o.upto != null ? o.upto : P.S.length;
+    let it = 0;
+    for (let i = 0; i < upto; i++){
+      const s = P.S[i];
+      markLn(Sc.pre, s.l);
+      if (s.it){ it++; if (o.onIt) o.onIt(it); }
+      for (const n of P.names){
+        const b = Sc.V.B[n], val = s.v[n] == null ? '—' : String(s.v[n]);
+        if (b.lastChild.textContent !== val){ b.lastChild.textContent = val; b.classList.add('ch'); K.pop(b.lastChild, 1.25); setTimeout(() => b.classList.remove('ch'), ms); }
+      }
+      if (s.out != null){ await typeOut(Sc.con, s.out, 40); }
+      await K.wait(ms);
+    }
+    if (o.keep !== true) markLn(Sc.pre, -1);
+  }
+  /* ---------- что выведет ---------- */
+  function final(done){
+    const P = prog5(K.pick(['sum', 'fact', 'dbl', 'dig', 'gcd']));
+    F.ask.innerHTML = 'Что выведет программа?';
+    const Sc = scene(P);
+    const box = K.choose(g, st, opt(P.out, P.wrong, () => +P.out.split(' ')[0] + K.pick([1, -1, 2])), P.out, async ok => {
+      await run(P, Sc);
+      F.note.innerHTML = `Проходим строки по порядку и записываем каждое изменение переменных. После ${P.its} ${K.plural(P.its, ['повтора', 'повторов', 'повторов'])} цикла программа печатает <b>${P.out}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Программа выведет ${P.out}.`, done, 2600);
+    });
+    box.classList.add('mono'); F.area.append(box);
+    g.say('Следите за каждой переменной после каждой строки.');
+  }
+  /* ---------- сколько повторов ---------- */
+  function iters(done){
+    const P = prog5(K.pick(['dbl', 'dig', 'gcd', 'dec']));
+    F.ask.innerHTML = 'Сколько раз выполнится тело цикла <code>while</code>?';
+    const Sc = scene(P), cnt = h('div', {class:'cnt5'});
+    Sc.side.append(cnt);
+    const box = K.choose(g, st, opt(P.its, [P.its + 1, P.its - 1, P.its + 2].filter(x => x >= 0)), String(P.its), async ok => {
+      const lp = h('span', {class:'loop5'}, '🔁'), b = h('b', {}, '0'); cnt.replaceChildren(lp, 'повторов: ', b);
+      await run(P, Sc, {onIt:k => { b.textContent = k; K.pop(b, 1.3); lp.classList.remove('sp'); void lp.offsetWidth; lp.classList.add('sp'); }});
+      F.note.innerHTML = `Условие проверяется перед каждым повтором. Оно было истинным ${P.its} ${K.plural(P.its, ['раз', 'раза', 'раз'])}, а в последний раз стало ложным — цикл закончился.`;
+      K.after(g, st, ok, 'Верно!', `Тело цикла выполнится ${P.its} ${K.plural(P.its, ['раз', 'раза', 'раз'])}.`, done, 2600);
+    });
+    F.area.append(box);
+    g.say('Считайте, сколько раз условие окажется истинным.');
+  }
+  /* ---------- пропуск в таблице трассировки ---------- */
+  function table(done){
+    const P = prog5(K.pick(['sum', 'fact', 'dbl', 'dig']));
+    const cols = P.names, rows = P.ends.map((v, i) => [String(i + 1), ...cols.map(n => String(v[n]))]);
+    const qr = K.rint(1, rows.length - 1), qcc = P.kind === 'sum' || P.kind === 'fact' ? 1 : K.rint(1, 2), right = rows[qr][qcc];
+    F.ask.innerHTML = 'Таблица трассировки показывает значения после каждого повтора цикла. Какое число скрыто под «?»';
+    F.scene.append(pyCode(P.code));
+    const t = h('table', {class:'trc5'}, h('tr', {}, h('th', {}, 'повтор'), ...cols.map(n => h('th', {}, n))));
+    const trs = rows.map((r, i) => h('tr', {}, ...r.map((x, j) => h('td', {class:i === qr && j === qcc ? 'q5' : ''}, i === qr && j === qcc ? '?' : x))));
+    t.append(...trs); F.scene.append(t);
+    const prev = +rows[qr - 1][qcc], cand = [prev, +right + 1, +right - 1, +right * 2, prev * 2].map(String);
+    const box = K.choose(g, st, opt(right, cand), right, async ok => {
+      trs.forEach(tr => tr.classList.add('hid'));
+      for (const tr of trs){ tr.classList.remove('hid'); tr.classList.add('in'); await K.wait(300); }
+      const cell = trs[qr].children[qcc]; cell.textContent = right; K.pop(cell, 1.4);
+      F.note.innerHTML = `Строка «повтор ${qr + 1}»: ${cols.map(n => `${n} = ${P.ends[qr][n]}`).join(', ')}. Каждая строка получается из предыдущей по коду тела цикла.`;
+      K.after(g, st, ok, 'Верно!', `Под «?» — ${right}.`, done, 2700);
+    });
+    F.area.append(box);
+    g.say('Возьмите предыдущую строку и выполните тело цикла ещё раз.');
+  }
+  /* ---------- значение после k-го повтора ---------- */
+  function afterK(done){
+    let P; for (let t = 0; t < 20; t++){ P = prog5(K.pick(['sum', 'fact', 'dbl'])); if (P.its >= 3) break; }
+    const k = K.rint(2, P.its - 1), nm = P.names[0], right = String(P.ends[k - 1][nm]);
+    F.ask.innerHTML = `Чему будет равна переменная <code>${nm}</code> после ${k}-го повтора цикла?`;
+    const Sc = scene(P), cnt = h('div', {class:'cnt5'});
+    Sc.side.append(cnt);
+    const stop = P.S.findIndex((s, i) => s.it && P.S.slice(0, i + 1).filter(x => x.it).length === k + 1);
+    const box = K.choose(g, st, opt(right, [P.ends[k - 2] ? P.ends[k - 2][nm] : 0, P.ends[k] ? P.ends[k][nm] : +right + 1, +right + 1].map(String)), right, async ok => {
+      const b = h('b', {}, '0'); cnt.replaceChildren('повтор: ', b);
+      await run(P, Sc, {upto:stop, keep:true, onIt:x => { b.textContent = x; K.pop(b, 1.3); }});
+      cnt.replaceChildren(`⏸ после ${k}-го повтора: ${nm} = `, h('b', {}, right));
+      Sc.V.B[nm].classList.add('ch');
+      F.note.innerHTML = `Останавливаемся, когда ${k}-й повтор закончился: ${P.names.map(n => `${n} = ${P.ends[k - 1][n]}`).join(', ')}.`;
+      K.after(g, st, ok, 'Верно!', `После ${k}-го повтора ${nm} = ${right}.`, done, 2700);
+    });
+    F.area.append(box);
+    g.say('Первый повтор — первый проход по телу цикла.');
+  }
+  /* ---------- обмен значений ---------- */
+  function swap(done){
+    const x = K.rint(2, 9), y = x + K.rint(1, 6);
+    const V = K.pick([
+      {c:`a = ${x}\nb = ${y}\na = b\nb = a\nprint(a, b)`, o:`${y} ${y}`, st:[[2, 'b', 'a', y], [3, 'a', 'b', y]]},
+      {c:`a = ${x}\nb = ${y}\na, b = b, a\nprint(a, b)`, o:`${y} ${x}`, st:[[2, 'b', 'a', y], [2, 'a', 'b', x]]},
+      {c:`a = ${x}\nb = ${y}\nt = a\na = b\nb = t\nprint(a, b)`, o:`${y} ${x}`, st:[[2, 'a', 't', x], [3, 'b', 'a', y], [4, 't', 'b', x]], t:true},
+      {c:`a = ${x}\nb = ${y}\nb = a\na = b\nprint(a, b)`, o:`${x} ${x}`, st:[[2, 'a', 'b', x], [3, 'b', 'a', x]]}]);
+    F.ask.innerHTML = 'Что выведет программа?';
+    const pre = pyCode(V.c), names = V.t ? ['a', 'b', 't'] : ['a', 'b'], B = vars5(names), con = h('div', {class:'con5'});
+    F.scene.append(h('div', {class:'wr5'}, pre, h('div', {class:'sd5'}, B.el, con)));
+    const opts = uniq([V.o, `${x} ${y}`, `${y} ${x}`, `${y} ${y}`, `${x} ${x}`]).slice(0, 4);
+    const box = K.choose(g, st, shuffle(opts), V.o, async ok => {
+      markLn(pre, 0); B.B.a.lastChild.textContent = x; K.pop(B.B.a.lastChild); await K.wait(350);
+      markLn(pre, 1); B.B.b.lastChild.textContent = y; K.pop(B.B.b.lastChild); await K.wait(350);
+      for (const [l, from, to, val] of V.st){
+        markLn(pre, l);
+        await fly5(g.root, B.B[from], B.B[to], String(val));
+        B.B[to].lastChild.textContent = val; B.B[to].classList.add('ch'); await K.wait(300); B.B[to].classList.remove('ch');
+      }
+      markLn(pre, pre.children.length - 1); await typeOut(con, V.o, 50); markLn(pre, -1);
+      F.note.innerHTML = V.o === `${y} ${x}` ? 'Значения поменялись местами: старое значение сохранили (во временной переменной или через a, b = b, a).' : 'Первое присваивание стёрло старое значение, поэтому обе переменные стали одинаковыми. Для обмена нужна временная переменная или <code>a, b = b, a</code>.';
+      K.after(g, st, ok, 'Верно!', `Программа выведет ${V.o}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('Присваивание стирает старое значение переменной.');
+  }
+  /* ---------- проход по списку ---------- */
+  function count(done){
+    const a = Array.from({length:K.rint(5, 7)}, () => K.rint(1, 20)), C = K.pick([
+      {c:'x % 2 == 0', f:x => x % 2 === 0, t:'чётные'}, {c:`x > ${K.rint(8, 12)}`}, {c:'x % 3 == 0', f:x => x % 3 === 0, t:'кратные 3'}, {max:true}]);
+    if (C.c && C.c.startsWith('x >')){ const t = +C.c.split('> ')[1]; C.f = x => x > t; C.t = `больше ${t}`; }
+    const code = C.max ? `a = [${a.join(', ')}]\nm = a[0]\nfor x in a:\n    if x > m:\n        m = x\nprint(m)` : `a = [${a.join(', ')}]\nc = 0\nfor x in a:\n    if ${C.c}:\n        c = c + 1\nprint(c)`;
+    const right = String(C.max ? Math.max(...a) : a.filter(C.f).length);
+    F.ask.innerHTML = 'Что выведет программа?';
+    const pre = pyCode(code), nm = C.max ? 'm' : 'c', B = vars5(['x', nm]), con = h('div', {class:'con5'}), ls = h('div', {class:'ls5'}, ...a.map(x => h('span', {}, String(x))));
+    F.scene.append(h('div', {class:'wr5'}, pre, h('div', {class:'sd5'}, B.el, con)), ls);
+    const wrong = C.max ? [a[0], a[a.length - 1], Math.min(...a), a.reduce((s, x) => s + x, 0)] : [a.length - +right, +right + 1, +right - 1, a.length];
+    const box = K.choose(g, st, opt(right, wrong.map(String)), right, async ok => {
+      let acc = C.max ? a[0] : 0;
+      markLn(pre, 1); B.B[nm].lastChild.textContent = acc; K.pop(B.B[nm].lastChild); await K.wait(300);
+      for (const [i, x] of a.entries()){
+        const cell = ls.children[i];
+        [...ls.children].forEach(s => s.classList.toggle('cur', s === cell));
+        markLn(pre, 2); B.B.x.lastChild.textContent = x; K.pop(B.B.x.lastChild); await K.wait(260);
+        markLn(pre, 3); await K.wait(220);
+        const hit = C.max ? x > acc : C.f(x);
+        if (hit){ markLn(pre, 4); acc = C.max ? x : acc + 1; cell.classList.add('yes'); B.B[nm].lastChild.textContent = acc; B.B[nm].classList.add('ch'); K.pop(B.B[nm].lastChild, 1.3); await K.wait(300); B.B[nm].classList.remove('ch'); }
+      }
+      [...ls.children].forEach(s => s.classList.remove('cur'));
+      markLn(pre, 5); await typeOut(con, right, 50); markLn(pre, -1);
+      F.note.innerHTML = C.max ? `Переменная m запоминает самое большое число, которое встретилось: каждый раз, когда x больше m, m заменяется. Ответ — <b>${right}</b>.` : `Счётчик c увеличивается, только когда условие истинно (${C.t}): таких чисел <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Программа выведет ${right}.`, done, 2700);
+    });
+    F.area.append(box);
+    g.say('Цикл for берёт числа списка по очереди.');
+  }
+  /* ---------- какие значения принимает переменная ---------- */
+  function order(done){
+    const P = prog5(K.pick(['dbl', 'dig', 'dec'])), seq = uniq([P.S[0].v[P.vk], ...P.S.map(s => s.v[P.vk]).filter(x => x != null)]);
+    const fmt = a => a.join(' → '), right = fmt(seq);
+    const w = [fmt(seq.slice(0, -1)), fmt(seq.slice(1)), fmt([...seq, P.vk === 'x' ? seq[seq.length - 1] * 2 : seq[seq.length - 1] - 1])].filter(x => x && x !== right);
+    F.ask.innerHTML = `Какие значения по очереди принимает переменная <code>${P.vk}</code>?`;
+    const Sc = scene(P), ch = h('div', {class:'ch5'});
+    F.scene.append(ch);
+    const box = K.choose(g, st, opt(right, w), right, async ok => {
+      let last = null;
+      await run(P, Sc, {onIt:() => {}});
+      for (const [i, x] of seq.entries()){ if (i) ch.append(h('i', {}, '→')); const s = h('span', {}, String(x)); ch.append(s); K.pop(s, 1.25); await K.wait(230); last = s; }
+      void last;
+      F.note.innerHTML = `Первое значение даёт присваивание в начале, потом оно меняется в каждом повторе. Последнее — то, при котором условие цикла стало ложным.`;
+      K.after(g, st, ok, 'Верно!', `Значения: ${right}.`, done, 2700);
+    });
+    box.classList.add('mono', 'k2', 'one5'); F.area.append(box);
+    g.say('Не забудьте начальное и последнее значение.');
+  }
+  /* ---------- найти ошибку ---------- */
+  function bug(done){
+    const n = K.rint(4, 7), sum = n * (n + 1) / 2, wrongSum = sum - n;
+    F.ask.innerHTML = `Программа должна вывести сумму чисел от 1 до ${n} (= ${sum}), но выводит ${wrongSum}. Что нужно исправить?`;
+    const pre = pyCode(`s = 0\nfor i in range(1, ${n}):\n    s = s + i\nprint(s)`);
+    const ls = h('div', {class:'ls5'}, ...Array.from({length:n}, (_, i) => h('span', {class:i === n - 1 ? 'mis' : ''}, String(i + 1))));
+    const right = `range(1, ${n}) → range(1, ${n + 1})`;
+    const opts = shuffle([right, 's = 0 → s = 1', 's = s + i → s = s + 1', `range(1, ${n}) → range(0, ${n})`]);
+    F.scene.append(pre);
+    const box = K.choose(g, st, opts, right, async ok => {
+      markLn(pre, 1); F.scene.append(ls); ls.children[n - 1].style.visibility = 'hidden';
+      for (const s of [...ls.children].slice(0, n - 1)){ s.classList.add('yes'); K.pop(s, 1.2); await K.wait(180); }
+      const m = ls.children[n - 1]; m.style.visibility = ''; K.shake(m); await K.wait(500);
+      pre.children[1].innerHTML = ENT.highlight(`for i in range(1, ${n + 1}):`, 'py'); K.pop(pre.children[1], 1.04);
+      m.classList.remove('mis'); m.classList.add('yes'); K.pop(m, 1.4); await K.wait(300); markLn(pre, -1);
+      F.note.innerHTML = `<code>range(1, ${n})</code> заканчивается на ${n - 1}: конец не входит. Чтобы ${n} тоже сложилось, нужно <code>range(1, ${n + 1})</code>. Тогда s = ${sum}.`;
+      K.after(g, st, ok, 'Верно!', `Нужно ${right}.`, done, 2800);
+    });
+    box.classList.add('mono', 'k2', 'one5'); F.area.append(box);
+    g.say('Какие числа на самом деле перебирает range?');
+  }
+  g.start();
+}});
+
+/* ===================== 5-14 Полка сортировки: пузырёк, выбор, вставки, поиск ===================== */
+K.css('kg-so5-css', `
+.kg-so5 .bs5{display:flex;justify-content:center;align-items:flex-end;gap:6px;min-height:130px;margin:6px auto 4px;max-width:520px;padding-top:14px}
+.kg-so5 .br5{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:40px;transition:opacity .25s}
+.kg-so5 .br5 i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(#a78bfa,#7c3aed);transition:background .25s,box-shadow .25s}
+.kg-so5 .br5 b{font:800 15px/1 "JetBrains Mono",ui-monospace,monospace}
+.kg-so5 .br5 em{font:800 12px/14px "JetBrains Mono",ui-monospace,monospace;font-style:normal;color:#d97706;min-height:14px;white-space:nowrap}
+.kg-so5 .br5.cmp i{background:linear-gradient(#fcd34d,#f59e0b);box-shadow:0 0 10px rgba(245,158,11,.6)}
+.kg-so5 .br5.ok i{background:linear-gradient(#86efac,#16a34a)}
+.kg-so5 .br5.mn i{background:linear-gradient(#f9a8d4,#db2777)}
+.kg-so5 .br5.dim{opacity:.25}
+.kg-so5 .br5.up{transform:translateY(-22px)}
+.kg-so5 .br5.hit i{background:linear-gradient(#86efac,#16a34a);box-shadow:0 0 12px #22c55e}
+.kg-so5 .cnt5{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.kg-so5 .cnt5 b{color:#7c3aed;font-size:19px}
+.kg-so5 .lr5{display:flex;flex-direction:column;gap:6px;align-items:center;margin:8px auto}
+.kg-so5 .lr5 div{display:flex;gap:3px;align-items:center;font:800 14px/1 "JetBrains Mono",ui-monospace,monospace}
+.kg-so5 .lr5 span{min-width:26px;height:28px;display:grid;place-items:center;border:2px solid var(--line);border-radius:7px;background:var(--card)}
+.kg-so5 .lr5 i{font-style:normal;min-width:12px;text-align:center;font-size:12px}
+.kg-so5 .lr5 i.g{color:#16a34a}
+.kg-so5 .lr5 i.r{color:#dc2626}
+.kg-so5 .lr5 div.yes span{border-color:#16a34a;background:rgba(34,197,94,.12)}
+.kg-so5 .lr5 div.no span{opacity:.55}
+.kg-so5 pre.pc{max-width:420px}
+.kg-so5 .con5{background:#0f172a;color:#a7f3d0;border-radius:10px;padding:6px 10px;min-height:22px;font:700 15px/1.4 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;font-variant-ligatures:none}
+.kg-so5 .con5::before{content:'>>> вывод';display:block;font:600 11px/1.3 "Golos Text",sans-serif;color:#64748b}
+@container (max-width:520px){
+  .kg-so5 .bs5{gap:3px;min-height:112px}
+  .kg-so5 .br5{width:26px}
+  .kg-so5 .br5 b{font-size:12.5px}
+  .kg-so5 .br5 em{font-size:10px}
+  .kg-so5 .kg-btns.one5{grid-template-columns:minmax(0,1fr)}
+  .kg-so5 .lr5 span{min-width:22px;height:25px;font-size:12px}
+}
+`);
+const lst5 = a => '[' + a.join(', ') + ']';
+const distinct5 = (n, lo = 1, hi = 30) => { const s = new Set(); while (s.size < n) s.add(K.rint(lo, hi)); return [...s]; };
+const bubPass5 = a => { const b = a.slice(); for (let j = 0; j < b.length - 1; j++) if (b[j] > b[j + 1]) [b[j], b[j + 1]] = [b[j + 1], b[j]]; return b; };
+const selStep5 = (a, k) => { const b = a.slice(); for (let i = 0; i < k; i++){ let m = i; for (let j = i + 1; j < b.length; j++) if (b[j] < b[m]) m = j; [b[i], b[m]] = [b[m], b[i]]; } return b; };
+const inv5 = a => { let c = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[i] > a[j]) c++; return c; };
+/* плавная перестановка элементов */
+function flip5(els, change, ms = 320){
+  const r0 = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+  change();
+  for (const e of els){ const a = r0.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) K.anim(e, [{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:ms, easing:'ease-in-out'}); }
+}
+function bars5(vals){
+  const max = Math.max(...vals), el = h('div', {class:'bs5'});
+  const items = vals.map(v => h('div', {class:'br5'}, h('em', {}, ''), h('i', {style:`height:${16 + Math.round(84 * v / max)}px`}), h('b', {}, String(v))));
+  el.append(...items);
+  const B = {el, items, vals:vals.slice()};
+  B.swap = async (i, j, ms = 300) => {
+    if (i === j) return;
+    [B.items[i], B.items[j]] = [B.items[j], B.items[i]]; [B.vals[i], B.vals[j]] = [B.vals[j], B.vals[i]];
+    flip5(B.items, () => el.append(...B.items), ms); await K.wait(ms + 40);
+  };
+  B.move = async (from, to, ms = 420) => {
+    const [it] = B.items.splice(from, 1), [v] = B.vals.splice(from, 1);
+    B.items.splice(to, 0, it); B.vals.splice(to, 0, v);
+    flip5(B.items, () => el.append(...B.items), ms); await K.wait(ms + 40);
+  };
+  B.cls = (i, c, on = true) => B.items[i].classList.toggle(c, on);
+  B.lab = (i, t) => { B.items[i].firstChild.textContent = t; };
+  return B;
+}
+
+ENT.game('shelf', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-so5', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    K.seq(g, ['bubble', 'select', 'swaps', 'binary', 'linear', 'builtin', 'which', 'insert'], (kind, next) => { st.busy = false; F.clear(); ({bubble, select, swaps, binary, linear, builtin, which, insert})[kind](next); },
+      () => g.finish({say:'Пузырёк меняет соседей, выбор ставит минимум в начало, вставки вставляют элемент на место. Двоичный поиск работает только в отсортированном списке и каждый раз отбрасывает половину.'}));
+  }
+  const opt = (right, cands, more) => fill4(right, cands.filter(x => x !== right), more || (right[0] === '[' ? () => lst5(shuffle(right.slice(1, -1).split(', ').map(Number))) : undefined));
+  const choice = (opts, right, cb, cls = []) => { const box = K.choose(g, st, opts, right, cb); box.classList.add('mono', ...cls); F.area.append(box); return box; };
+  const unsorted = n => { for (;;){ const a = distinct5(n); if (inv5(a) >= 3) return a; } };
+  /* ---------- один проход пузырьком ---------- */
+  function bubble(done){
+    const a = unsorted(6), right = lst5(bubPass5(a)), B = bars5(a);
+    F.ask.innerHTML = `Сортировка пузырьком. Каким станет список <code>${lst5(a)}</code> после <b>первого прохода</b>?`;
+    F.scene.append(B.el);
+    const sorted = a.slice().sort((x, y) => x - y);
+    choice(opt(right, [lst5(sorted), lst5(selStep5(a, 1)), lst5(a.length > 1 && a[0] > a[1] ? [a[1], a[0], ...a.slice(2)] : [...a.slice(0, -2), a[a.length - 1], a[a.length - 2]]), lst5(bubPass5(bubPass5(a)))]), right, async ok => {
+      for (let j = 0; j < a.length - 1; j++){
+        B.cls(j, 'cmp'); B.cls(j + 1, 'cmp'); await K.wait(260);
+        if (B.vals[j] > B.vals[j + 1]) await B.swap(j, j + 1);
+        B.cls(j, 'cmp', false); B.cls(j + 1, 'cmp', false);
+      }
+      B.cls(a.length - 1, 'ok'); K.pop(B.items[a.length - 1], 1.15);
+      F.note.innerHTML = `Сравниваем соседей слева направо и меняем, если левый больше. Самое большое число «всплывает» в конец: <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `После первого прохода: ${right}.`, done, 2700);
+    }, ['one5', 'k2']);
+    g.say('Пузырёк: сравниваем соседние пары слева направо.');
+  }
+  /* ---------- сортировка выбором ---------- */
+  function select(done){
+    let a, k; for (;;){ a = unsorted(6); k = K.rint(1, 2); if (lst5(selStep5(a, k)) !== lst5(bubPass5(a))) break; }
+    const right = lst5(selStep5(a, k)), B = bars5(a);
+    F.ask.innerHTML = `Сортировка выбором. Каким станет список <code>${lst5(a)}</code> после <b>${k}-го</b> шага?`;
+    F.scene.append(B.el);
+    choice(opt(right, [lst5(bubPass5(a)), lst5(selStep5(a, k === 1 ? 2 : 1)), lst5(a.slice().sort((x, y) => x - y)), lst5(selStep5(a, k + 1))]), right, async ok => {
+      for (let i = 0; i < k; i++){
+        let m = i; B.cls(m, 'mn'); B.lab(m, 'min');
+        for (let j = i + 1; j < a.length; j++){
+          B.cls(j, 'cmp'); await K.wait(200);
+          if (B.vals[j] < B.vals[m]){ B.cls(m, 'mn', false); B.lab(m, ''); m = j; B.cls(m, 'mn'); B.lab(m, 'min'); K.pop(B.items[m], 1.1); }
+          B.cls(j, 'cmp', false);
+        }
+        B.cls(m, 'mn', false); B.lab(m, '');
+        await B.swap(i, m, 380);
+        B.cls(i, 'ok'); K.pop(B.items[i], 1.12);
+        await K.wait(200);
+      }
+      F.note.innerHTML = `На каждом шаге ищем минимум в неотсортированной части и меняем его с первым элементом этой части. После ${k}-го шага: <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `После ${k}-го шага: ${right}.`, done, 2700);
+    }, ['one5', 'k2']);
+    g.say('Выбор: найти минимум и поставить его в начало.');
+  }
+  /* ---------- сколько обменов ---------- */
+  function swaps(done){
+    const a = unsorted(5), n = inv5(a), B = bars5(a), cnt = h('div', {class:'cnt5'});
+    F.ask.innerHTML = `Сколько обменов сделает сортировка пузырьком, чтобы упорядочить <code>${lst5(a)}</code>?`;
+    F.scene.append(B.el, cnt);
+    choice(opt(String(n), [n + 1, n - 1, 10, a.length - 1, n + 2].map(String)), String(n), async ok => {
+      const b = h('b', {}, '0'); cnt.replaceChildren('обменов: ', b); let c = 0;
+      for (let i = 0; i < a.length - 1; i++){
+        for (let j = 0; j < a.length - 1 - i; j++){
+          B.cls(j, 'cmp'); B.cls(j + 1, 'cmp'); await K.wait(130);
+          if (B.vals[j] > B.vals[j + 1]){ await B.swap(j, j + 1, 240); b.textContent = ++c; K.pop(b, 1.3); }
+          B.cls(j, 'cmp', false); B.cls(j + 1, 'cmp', false);
+        }
+        B.cls(a.length - 1 - i, 'ok');
+      }
+      B.cls(0, 'ok');
+      F.note.innerHTML = `Каждый обмен исправляет ровно одну пару «большее стоит раньше меньшего». Таких пар в списке ${n} — столько и обменов.`;
+      K.after(g, st, ok, 'Верно!', `Обменов: ${n}.`, done, 2700);
+    });
+    g.say('Считайте пары, где большее число стоит левее меньшего.');
+  }
+  /* ---------- двоичный поиск ---------- */
+  function binary(done){
+    const n = K.rint(7, 9), a = distinct5(n, 1, 60).sort((x, y) => x - y), x = K.pick(a), steps = [];
+    let l = 0, r = n - 1;
+    while (l <= r){ const m = (l + r) >> 1; steps.push([l, r, m]); if (a[m] === x) break; if (a[m] < x) l = m + 1; else r = m - 1; }
+    const right = String(steps.length), B = bars5(a), cnt = h('div', {class:'cnt5'});
+    F.ask.innerHTML = `Двоичный поиск ищет число <b>${x}</b> в списке <code>${lst5(a)}</code>. Сколько раз он сравнит x с серединой?`;
+    F.scene.append(pyCode('l, r = 0, len(a) - 1\nwhile l <= r:\n    m = (l + r) // 2\n    if a[m] == x: break\n    if a[m] < x: l = m + 1\n    else: r = m - 1'), B.el, cnt);
+    choice(opt(right, [steps.length + 1, steps.length - 1, a.indexOf(x) + 1, Math.ceil(n / 2)].filter(v => v > 0).map(String)), right, async ok => {
+      const b = h('b', {}, '0'); cnt.replaceChildren('сравнений: ', b);
+      for (const [i, [l1, r1, m]] of steps.entries()){
+        B.items.forEach((it, k) => { it.classList.toggle('dim', k < l1 || k > r1); B.lab(k, [k === l1 ? 'l' : '', k === m ? 'm' : '', k === r1 ? 'r' : ''].filter(Boolean).join(' ')); });
+        await K.wait(420);
+        B.cls(m, a[m] === x ? 'hit' : 'cmp'); b.textContent = i + 1; K.pop(b, 1.3);
+        await K.wait(520); B.cls(m, 'cmp', false);
+      }
+      F.note.innerHTML = `Каждый раз смотрим на середину и отбрасываем половину, где числа быть не может. Нашли ${x} за <b>${right}</b> ${K.plural(+right, ['сравнение', 'сравнения', 'сравнений'])}. Линейному поиску понадобилось бы ${a.indexOf(x) + 1}.`;
+      K.after(g, st, ok, 'Верно!', `Сравнений: ${right}.`, done, 2800);
+    });
+    g.say('m = (l + r) // 2 — индекс середины.');
+  }
+  /* ---------- линейный поиск ---------- */
+  function linear(done){
+    const a = distinct5(7, 1, 40), miss = Math.random() < .3, x = miss ? K.pick([...Array(40).keys()].map(i => i + 1).filter(v => !a.includes(v))) : K.pick(a);
+    const k = miss ? a.length : a.indexOf(x) + 1, right = String(k), B = bars5(a), cnt = h('div', {class:'cnt5'});
+    F.ask.innerHTML = `Линейный поиск ищет число <b>${x}</b> в списке <code>${lst5(a)}</code>, просматривая элементы по очереди. Сколько сравнений он сделает?`;
+    F.scene.append(B.el, cnt);
+    choice(opt(right, [k + 1, k - 1, a.length, 1, Math.ceil(Math.log2(a.length + 1))].filter(v => v > 0).map(String)), right, async ok => {
+      const b = h('b', {}, '0'); cnt.replaceChildren('сравнений: ', b);
+      for (let i = 0; i < k; i++){
+        B.lab(i, '▼'); B.cls(i, a[i] === x ? 'hit' : 'cmp'); b.textContent = i + 1; K.pop(b, 1.25);
+        await K.wait(320);
+        if (a[i] !== x){ B.cls(i, 'cmp', false); B.cls(i, 'dim'); } B.lab(i, '');
+      }
+      F.note.innerHTML = miss ? `Числа ${x} в списке нет, поэтому пришлось проверить все ${a.length} элементов.` : `Число ${x} стоит на ${k}-м месте: пришлось проверить ${k} ${K.plural(k, ['элемент', 'элемента', 'элементов'])}.`;
+      K.after(g, st, ok, 'Верно!', `Сравнений: ${k}.`, done, 2600);
+    });
+    g.say('Линейный поиск идёт слева направо, пока не найдёт число.');
+  }
+  /* ---------- sorted, sort, reverse, key ---------- */
+  function builtin(done){
+    const a = distinct5(5, 1, 30), V = K.pick([
+      {c:`a = ${lst5(a)}\nprint(sorted(a))`, r:a.slice().sort((x, y) => x - y)},
+      {c:`a = ${lst5(a)}\na.sort(reverse=True)\nprint(a)`, r:a.slice().sort((x, y) => y - x)},
+      {c:`a = ${lst5(a)}\nb = sorted(a)\nprint(b[0], b[-1])`, r:a.slice().sort((x, y) => x - y), o:s => `${s[0]} ${s[s.length - 1]}`},
+      {c:`a = ${lst5(a)}\nb = sorted(a, reverse=True)\nprint(b[1])`, r:a.slice().sort((x, y) => y - x), o:s => String(s[1])}]);
+    const out = V.o ? V.o(V.r) : lst5(V.r), B = bars5(a);
+    const asc = a.slice().sort((x, y) => x - y), desc = asc.slice().reverse();
+    const cands = V.o ? [V.o(asc), V.o(desc), V.o(a), `${a[0]} ${a[a.length - 1]}`, String(asc[1])] : [lst5(asc), lst5(desc), lst5(a), lst5(a.slice().reverse())];
+    F.ask.innerHTML = 'Что выведет программа?';
+    const con = h('div', {class:'con5', style:'max-width:420px;margin:6px auto 0'});
+    F.scene.append(pyCode(V.c), B.el, con);
+    choice(opt(out, cands), out, async ok => {
+      const order = V.r.map(v => a.indexOf(v));
+      const items = order.map(i => B.items[i]);
+      flip5(B.items, () => B.el.append(...items), 700); await K.wait(760);
+      B.items = items; B.vals = V.r.slice();
+      await typeOut(con, out, 40);
+      F.note.innerHTML = `<code>sorted(a)</code> возвращает новый список по возрастанию, <code>a.sort()</code> сортирует сам список. <code>reverse=True</code> — по убыванию. Индекс [-1] — последний элемент.`;
+      K.after(g, st, ok, 'Верно!', `Программа выведет ${out}.`, done, 2700);
+    }, ['one5', 'k2']);
+    g.say('reverse=True — по убыванию.');
+  }
+  /* ---------- где можно искать двоичным поиском ---------- */
+  function which(done){
+    const s = distinct5(6, 1, 40).sort((x, y) => x - y), L = [s];
+    while (L.length < 4){ const t = distinct5(6, 1, 40); if (inv5(t) > 0 && inv5(t) < 15) L.push(t); }
+    L[1] = s.slice().reverse(); L[2] = (() => { const t = s.slice(); const i = K.rint(1, 4); [t[i], t[i + 1]] = [t[i + 1], t[i]]; return t; })();
+    const list = shuffle(L.map(lst5)), right = lst5(s);
+    F.ask.innerHTML = 'Для какого списка подойдёт <b>двоичный поиск</b> (по возрастанию)?';
+    const rows = h('div', {class:'lr5'});
+    F.scene.append(rows);
+    choice(list, right, async ok => {
+      for (const ls of list){
+        const a = ls.slice(1, -1).split(', ').map(Number), row = h('div', {});
+        a.forEach((v, i) => { if (i) row.append(h('i', {class:a[i - 1] <= v ? 'g' : 'r'}, a[i - 1] <= v ? '≤' : '>')); row.append(h('span', {}, String(v))); });
+        row.classList.add(ls === right ? 'yes' : 'no'); rows.append(row); K.appear(row); await K.wait(300);
+      }
+      F.note.innerHTML = 'Двоичный поиск работает только в <b>отсортированном</b> списке: каждое число не меньше предыдущего. Одна пара не по порядку — и поиск может «проскочить» нужное число.';
+      K.after(g, st, ok, 'Верно!', `Подходит ${right}.`, done, 2700);
+    }, ['one5', 'k2']);
+    g.say('Проверьте, что каждое следующее число не меньше предыдущего.');
+  }
+  /* ---------- сортировка вставками ---------- */
+  function insert(done){
+    let a, k, e, pos;
+    for (;;){ a = distinct5(6, 1, 30); k = K.rint(2, 4); const left = a.slice(0, k).sort((x, y) => x - y); a = [...left, ...a.slice(k)]; e = a[k]; pos = left.filter(v => v < e).length; if (pos < k) break; }
+    const res = a.slice(); res.splice(k, 1); res.splice(pos, 0, e);
+    const right = lst5(res), B = bars5(a);
+    B.items.slice(0, k).forEach(it => it.classList.add('ok'));
+    F.ask.innerHTML = `Сортировка вставками: первые ${k} ${K.plural(k, ['число', 'числа', 'чисел'])} уже упорядочены (зелёные). Каким станет список после вставки числа <b>${e}</b>?`;
+    F.scene.append(B.el);
+    const w1 = a.slice(); [w1[k - 1], w1[k]] = [w1[k], w1[k - 1]];
+    const w2 = a.slice(); w2.splice(k, 1); w2.unshift(e);
+    choice(opt(right, [lst5(w1), lst5(w2), lst5(a.slice().sort((x, y) => x - y)), lst5(a)]), right, async ok => {
+      B.cls(k, 'up'); B.cls(k, 'cmp'); await K.wait(350);
+      for (let i = k - 1; i >= pos; i--){ B.cls(i, 'cmp'); await K.wait(220); B.cls(i, 'cmp', false); }
+      await B.move(k, pos, 520);
+      B.cls(pos, 'up', false); B.cls(pos, 'cmp', false); B.cls(pos, 'ok'); K.pop(B.items[pos], 1.15);
+      F.note.innerHTML = `Берём ${e} и сдвигаем вправо все упорядоченные числа, которые больше него. ${e} встаёт на своё место: <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Получится ${right}.`, done, 2700);
+    }, ['one5', 'k2']);
+    g.say('Вставки: очередное число вставляем в упорядоченную левую часть.');
+  }
+  g.start();
+}});
+
+/* ===================== 5-18 Курьер по графу: степень, маршрут, кратчайший путь, число путей, обходы ===================== */
+K.css('kg-gr5-css', `
+.kg-gr5 svg.gs5{display:block;width:100%;max-width:400px;height:auto;margin:0 auto;overflow:visible}
+.kg-gr5 .ed5{stroke:#94a3b8;stroke-width:3.5;stroke-linecap:round;transition:stroke .25s,opacity .25s}
+.kg-gr5 .ed5.on{stroke:#f59e0b;stroke-width:5}
+.kg-gr5 .ed5.ok{stroke:#16a34a;stroke-width:5}
+.kg-gr5 .ed5.bad{stroke:#dc2626;stroke-width:5}
+.kg-gr5 .ed5.hid{opacity:0}
+.kg-gr5 .wt5{font:800 13px "JetBrains Mono",ui-monospace,monospace;fill:#7c3aed;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--card);stroke-width:5px}
+.kg-gr5 .vx5c{fill:var(--card);stroke:#4f46e5;stroke-width:3;transition:fill .25s,stroke .25s}
+.kg-gr5 .vx5c.vis{fill:#7c3aed;stroke:#5b21b6}
+.kg-gr5 .vx5c.hl{fill:#fde68a;stroke:#d97706}
+.kg-gr5 .vx5c.bad{fill:#fecaca;stroke:#dc2626}
+.kg-gr5 .vl5{font:800 15px "Golos Text",sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.kg-gr5 .vx5c.vis + .vl5{fill:#fff}
+.kg-gr5 .vx5c.hl + .vl5,.kg-gr5 .vx5c.bad + .vl5{fill:#111}
+.kg-gr5 .ct5{font:800 13px "JetBrains Mono",ui-monospace,monospace;fill:#16a34a;text-anchor:middle;dominant-baseline:central}
+.kg-gr5 .bike5{font-size:22px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.kg-gr5 .cnt5{text-align:center;font-weight:800;font-size:15px;min-height:22px}
+.kg-gr5 .cnt5 b{color:#7c3aed;font-size:19px}
+.kg-gr5 .q5{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap;min-height:30px;margin:4px auto;font:800 14px/1 "JetBrains Mono",ui-monospace,monospace}
+.kg-gr5 .q5 small{font:700 12px "Golos Text",sans-serif;color:var(--mut)}
+.kg-gr5 .q5 span{padding:4px 8px;border-radius:8px;border:2px solid #7c3aed;background:rgba(124,58,237,.1)}
+.kg-gr5 table.mx5{border-collapse:collapse;margin:4px auto 6px;font:700 14px/1 "JetBrains Mono",ui-monospace,monospace}
+.kg-gr5 .mx5 th,.kg-gr5 .mx5 td{border:1px solid var(--line);width:32px;height:28px;text-align:center;transition:background .2s}
+.kg-gr5 .mx5 th{background:var(--soft);color:var(--mut)}
+.kg-gr5 .mx5 td.on{background:#fde68a;color:#111}
+.kg-gr5 .gw5{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.kg-gr5 .gw5 > *{flex:1 1 220px;min-width:0}
+.kg-gr5 .tg5 .tile{padding:4px}
+.kg-gr5 .tg5 .tile small{font-size:12px;min-height:16px;font-weight:700}
+.kg-gr5 .tg5 svg.gs5{max-width:220px}
+.kg-gr5 .tg5 .tile[data-tap]{cursor:pointer}
+@container (max-width:520px){
+  .kg-gr5 .mx5 th,.kg-gr5 .mx5 td{width:28px;height:26px;font-size:13px}
+  .kg-gr5 .wt5{font-size:15px}
+  .kg-gr5 .vl5{font-size:17px}
+}
+`);
+const POS6 = {A:[40, 105], B:[125, 35], C:[125, 175], D:[230, 35], E:[230, 175], F:[305, 105]};
+const CAND6 = [['A', 'B'], ['A', 'C'], ['B', 'C'], ['B', 'D'], ['C', 'E'], ['D', 'E'], ['D', 'F'], ['E', 'F']];
+const DIAG6 = [['B', 'E'], ['C', 'D']];
+const conn6 = (V, E) => { const seen = new Set([V[0]]), st = [V[0]]; while (st.length){ const v = st.pop(); for (const [a, b] of E) for (const [x, y] of [[a, b], [b, a]]) if (x === v && !seen.has(y)){ seen.add(y); st.push(y); } } return seen.size === V.length; };
+function graph6(n, m){
+  const V = 'ABCDEF'.slice(0, n).split(''), cand = [...CAND6, K.pick(DIAG6)].filter(([a, b]) => V.includes(a) && V.includes(b));
+  for (;;){ const E = shuffle(cand).slice(0, Math.min(m, cand.length)); if (conn6(V, E)) return {V, E:E.map(e => [e[0], e[1]])}; }
+}
+const nb6 = (G, v) => G.E.flatMap(([a, b]) => a === v ? [b] : b === v ? [a] : []).sort();
+const ekey6 = (a, b) => a < b ? a + b : b + a;
+const reach6 = (E, s) => { const seen = new Set([s]), stk = [s]; while (stk.length){ const v = stk.pop(); for (const [a, b] of E) for (const [p, q] of [[a, b], [b, a]]) if (p === v && !seen.has(q)){ seen.add(q); stk.push(q); } } return seen; };
+/* рисунок графа: вершины, рёбра (вес), стрелки; методы для анимации */
+function gsvg6(G, o = {}){
+  const P = o.pos || POS6, sv = K.s('svg', {class:'gs5', viewBox:o.vb || '0 0 345 210'});
+  if (o.arrows) sv.append(K.s('defs', {}, K.s('marker', {id:'ar5' + o.arrows, viewBox:'0 0 10 10', refX:'10', refY:'5', markerWidth:'7', markerHeight:'7', orient:'auto-start-reverse'}, K.s('path', {d:'M0 0 L10 5 L0 10 z', fill:'#94a3b8'}))));
+  const ed = {}, vx = {}, lb = {};
+  for (const [a, b, w] of G.E){
+    const [x1, y1] = P[a], [x2, y2] = P[b], d = Math.hypot(x2 - x1, y2 - y1), r = 20 / d;
+    const line = K.s('line', {class:'ed5', x1:x1 + (x2 - x1) * (o.arrows ? r : 0), y1:y1 + (y2 - y1) * (o.arrows ? r : 0), x2:x2 - (x2 - x1) * (o.arrows ? r + .02 : 0), y2:y2 - (y2 - y1) * (o.arrows ? r + .02 : 0)});
+    if (o.arrows) line.setAttribute('marker-end', `url(#ar5${o.arrows})`);
+    ed[o.arrows ? a + b : ekey6(a, b)] = line; sv.append(line);
+    if (w != null){ const t = K.s('text', {class:'wt5', x:(x1 + x2) / 2, y:(y1 + y2) / 2, text:String(w)}); sv.append(t); }
+  }
+  for (const v of G.V){ const [x, y] = P[v]; vx[v] = K.s('circle', {class:'vx5c', cx:x, cy:y, r:17}); sv.append(vx[v], K.s('text', {class:'vl5', x, y, text:v})); if (o.counts) sv.append(lb[v] = K.s('text', {class:'ct5', x, y:y - 28, text:''})); }
+  const bike = K.s('text', {class:'bike5', x:0, y:0, visibility:'hidden', text:'🛵'}); sv.append(bike);
+  const D = {sv, ed, vx, lb, bike, P};
+  D.e = (a, b) => ed[o.arrows ? a + b : ekey6(a, b)];
+  D.put = v => { bike.setAttribute('x', P[v][0]); bike.setAttribute('y', P[v][1] - 26); bike.setAttribute('visibility', 'visible'); };
+  D.ride = (a, b, ms = 520) => new Promise(res => {
+    const [x1, y1] = P[a], [x2, y2] = P[b], t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      bike.setAttribute('x', x1 + (x2 - x1) * e); bike.setAttribute('y', y1 + (y2 - y1) * e - 26); if (k < 1 && sv.isConnected) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+  return D;
+}
+const wsum6 = (W, path) => path.slice(1).reduce((s, v, i) => s + W[ekey6(path[i], v)], 0);
+function allPaths6(G, s, t){
+  const out = [], go = (v, path) => { if (v === t){ out.push(path); return; } for (const u of nb6(G, v)) if (!path.includes(u)) go(u, [...path, u]); };
+  go(s, [s]); return out;
+}
+function tapPick6(g, st, list, right, onPick){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, el === right);
+    el.addEventListener('click', ev => { ev.stopPropagation(); if (st.busy) return; st.busy = true; g.clock(); list.forEach(x => { delete x.dataset.tap; }); onPick(el === right, el); });
+  }
+}
+
+ENT.game('courier', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-py kg-gr5', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    K.seq(g, ['degree', 'route', 'shortest', 'paths', 'bfs', 'dfs', 'tree', 'edges'], (kind, next) => { st.busy = false; F.clear(); ({degree, route, shortest, paths, bfs, dfs, tree, edges})[kind](next); },
+      () => g.finish({say:'Степень вершины — число её рёбер. Кратчайший путь ищем перебором маршрутов (или алгоритмом Дейкстры). Число путей в вершину = сумма путей в вершины, откуда ведут дуги. BFS идёт «волнами», DFS — вглубь.'}));
+  }
+  const opt = (right, cands, more) => fill4(right, cands.map(String).filter(x => x !== String(right)), more);
+  const choice = (opts, right, cb, cls = []) => { const box = K.choose(g, st, opts, String(right), cb); box.classList.add(...cls); F.area.append(box); return box; };
+  /* ---------- степень вершины ---------- */
+  function degree(done){
+    const G = graph6(6, K.rint(7, 8)), v = K.pick(G.V), inc = G.E.filter(e => e.includes(v)), d = inc.length;
+    F.ask.innerHTML = `Какова <b>степень</b> вершины ${v}?`;
+    const D = gsvg6(G), cnt = h('div', {class:'cnt5'});
+    D.vx[v].classList.add('hl'); F.scene.append(D.sv, cnt);
+    choice(opt(d, [d + 1, d - 1, G.E.length, d * 2].filter(x => x > 0)), d, async ok => {
+      const b = h('b', {}, '0'); cnt.replaceChildren('рёбер у вершины: ', b);
+      for (const [i, [a, c]] of inc.entries()){ D.e(a, c).classList.add('on'); b.textContent = i + 1; K.pop(b, 1.3); await K.wait(380); }
+      F.note.innerHTML = `Степень вершины — число рёбер, которые из неё выходят. У ${v}: ${inc.map(([a, c]) => a + c).join(', ')} — <b>${d}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Степень ${v} равна ${d}.`, done, 2600);
+    });
+    g.say('Считайте линии, которые касаются вершины.');
+  }
+  /* ---------- длина маршрута ---------- */
+  function route(done){
+    const G = graph6(6, 8), W = {}; G.E.forEach(e => { e[2] = K.rint(1, 9); W[ekey6(e[0], e[1])] = e[2]; });
+    let path; for (;;){ const P = allPaths6(G, 'A', K.pick(['D', 'E', 'F'])).filter(p => p.length >= 4); if (P.length){ path = K.pick(P); break; } }
+    const s = wsum6(W, path);
+    F.ask.innerHTML = `Курьер едет по маршруту <b>${path.join('–')}</b>. Какова длина маршрута?`;
+    const D = gsvg6(G), cnt = h('div', {class:'cnt5'});
+    F.scene.append(D.sv, cnt);
+    choice(opt(s, [s + K.rint(1, 3), s - K.rint(1, 3), s - W[ekey6(path[0], path[1])], s + W[ekey6(path[path.length - 2], path[path.length - 1])]].filter(x => x > 0)), s, async ok => {
+      D.put(path[0]); const b = h('b', {}, '0'); cnt.replaceChildren('пройдено: ', b); let acc = 0;
+      for (let i = 1; i < path.length; i++){
+        D.e(path[i - 1], path[i]).classList.add('on'); await D.ride(path[i - 1], path[i]);
+        acc += W[ekey6(path[i - 1], path[i])]; b.textContent = acc; K.pop(b, 1.3); D.vx[path[i]].classList.add('hl');
+      }
+      F.note.innerHTML = `Складываем веса рёбер по порядку: ${path.slice(1).map((v, i) => W[ekey6(path[i], v)]).join(' + ')} = <b>${s}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Длина маршрута ${s}.`, done, 2600);
+    });
+    g.say('Сложите числа на рёбрах маршрута.');
+  }
+  /* ---------- кратчайший путь по матрице ---------- */
+  function shortest(done){
+    let G, W, best, all, t;
+    for (;;){
+      G = graph6(5, 6); W = {}; G.E.forEach(e => { e[2] = K.rint(1, 9); W[ekey6(e[0], e[1])] = e[2]; });
+      t = K.pick(['D', 'E']); all = allPaths6(G, 'A', t).map(p => [wsum6(W, p), p]).sort((x, y) => x[0] - y[0]);
+      if (all.length >= 3 && all[0][0] < all[1][0] && all[0][1].length >= 3) { best = all[0]; break; }
+    }
+    const V = G.V, tb = h('table', {class:'mx5'}, h('tr', {}, h('th', {}, ''), ...V.map(v => h('th', {}, v))), ...V.map(r => h('tr', {}, h('th', {}, r), ...V.map(c => h('td', {}, W[ekey6(r, c)] && r !== c ? String(W[ekey6(r, c)]) : '')))));
+    F.ask.innerHTML = `По таблице расстояний найдите длину <b>кратчайшего</b> пути из A в ${t}.`;
+    const D = gsvg6(G, {vb:'0 0 270 210'});
+    D.sv.style.opacity = .12;
+    F.scene.append(h('div', {class:'gw5'}, tb, D.sv));
+    const cands = [all[1][0], all[all.length - 1][0], W[ekey6('A', t)] || best[0] + 2, best[0] - 1];
+    choice(opt(best[0], cands.filter(x => x > 0)), best[0], async ok => {
+      K.anim(D.sv, [{opacity:.12}, {opacity:1}], {duration:400, fill:'forwards'}); await K.wait(450);
+      const cells = [...tb.querySelectorAll('tr')].slice(1).map(tr => [...tr.children].slice(1));
+      D.put('A');
+      for (let i = 1; i < best[1].length; i++){
+        const a = best[1][i - 1], b = best[1][i], ia = V.indexOf(a), ib = V.indexOf(b);
+        cells[ia][ib].classList.add('on'); cells[ib][ia].classList.add('on');
+        D.e(a, b).classList.add('ok'); await D.ride(a, b);
+      }
+      F.note.innerHTML = `Сравниваем маршруты: ${all.slice(0, 3).map(([s, p]) => `${p.join('–')} = ${s}`).join(', ')}. Самый короткий — <b>${best[1].join('–')} = ${best[0]}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Кратчайший путь: ${best[0]}.`, done, 2900);
+    });
+    g.say('Иногда путь через другие вершины короче прямой дороги.');
+  }
+  /* ---------- число путей в орграфе ---------- */
+  function paths(done){
+    const P = {A:[25, 105], B:[105, 45], C:[105, 165], D:[190, 30], E:[190, 105], F:[190, 180], K:[315, 105]};
+    let E, cnt;
+    for (;;){
+      E = [['A', 'B'], ['A', 'C'], ['D', 'K'], ['E', 'K'], ['F', 'K']];
+      for (const e of [['B', 'D'], ['B', 'E'], ['C', 'E'], ['C', 'F'], ['B', 'C'], ['D', 'E'], ['E', 'F'], ['A', 'E']]) if (Math.random() < .55) E.push(e);
+      const has = (a, b) => E.some(e => e[0] === a && e[1] === b);
+      if (has('A', 'E') && has('B', 'C')) E = E.filter(e => !(e[0] === 'A' && e[1] === 'E'));
+      if (!['D', 'E', 'F'].every(v => E.some(e => e[1] === v)) || !['B', 'C'].every(v => E.some(e => e[0] === v && e[1] !== 'C'))) continue;
+      void has;
+      const order = ['A', 'B', 'C', 'D', 'E', 'F', 'K']; cnt = {A:1};
+      for (const v of order.slice(1)) cnt[v] = E.filter(e => e[1] === v).reduce((s, e) => s + cnt[e[0]], 0);
+      if (cnt.K >= 4 && cnt.K <= 12) break;
+    }
+    const G = {V:Object.keys(P), E};
+    F.ask.innerHTML = 'Сколько существует различных путей из A в K (двигаться можно только по стрелкам)?';
+    const D = gsvg6(G, {pos:P, arrows:'p', counts:true});
+    F.scene.append(D.sv);
+    const right = cnt.K;
+    choice(opt(right, [right + 1, right - 1, E.length, right + 2].filter(x => x > 0)), right, async ok => {
+      for (const v of ['A', 'B', 'C', 'D', 'E', 'F', 'K']){
+        const inc = E.filter(e => e[1] === v);
+        inc.forEach(([a]) => D.e(a, v).classList.add('on'));
+        D.vx[v].classList.add('hl'); D.lb[v].textContent = String(cnt[v]); K.pop(D.vx[v], 1.2);
+        await K.wait(520);
+        inc.forEach(([a]) => D.e(a, v).classList.remove('on')); D.vx[v].classList.remove('hl');
+      }
+      D.vx.K.classList.add('vis');
+      F.note.innerHTML = `Идём от A к K: в каждую вершину пишем сумму чисел тех вершин, из которых в неё входят стрелки. A = 1, …, K = ${E.filter(e => e[1] === 'K').map(e => cnt[e[0]]).join(' + ')} = <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Путей из A в K: ${right}.`, done, 2900);
+    });
+    g.say('Число путей в вершину = сумма путей во все вершины, откуда к ней идут стрелки.');
+  }
+  /* ---------- обходы ---------- */
+  const bfsOrder = (G, s) => { const vis = [s], q = [s], steps = []; while (q.length){ const v = q.shift(), add = []; for (const u of nb6(G, v)) if (!vis.includes(u)){ vis.push(u); q.push(u); add.push(u); } steps.push([v, add, q.slice()]); } return {order:vis, steps}; };
+  const dfsOrder = (G, s) => { const vis = [], moves = []; const go = v => { vis.push(v); for (const u of nb6(G, v)) if (!vis.includes(u)){ moves.push([v, u]); go(u); moves.push([u, v, true]); } }; go(s); return {order:vis, moves}; };
+  const lists6 = G => G.V.map(v => `${v}: ${nb6(G, v).join(', ')}`).join('<br>');
+  function walkGraph(){ for (;;){ const G = graph6(6, K.rint(7, 8)); if (bfsOrder(G, 'A').order.join('') !== dfsOrder(G, 'A').order.join('')) return G; } }
+  function bfs(done){
+    const G = walkGraph(), R = bfsOrder(G, 'A'), right = R.order.join(' '), dfo = dfsOrder(G, 'A').order.join(' ');
+    F.ask.innerHTML = 'В каком порядке <b>поиск в ширину (BFS)</b> посетит вершины, начиная с A? Соседей берём по алфавиту.';
+    const D = gsvg6(G), q = h('div', {class:'q5'});
+    F.scene.append(D.sv, q);
+    choice(opt(right, [dfo, G.V.join(' '), [...R.order.slice(0, 2), ...R.order.slice(2).reverse()].join(' ')], () => ['A', ...shuffle(G.V.slice(1))].join(' ')), right, async ok => {
+      let n = 1; D.vx.A.classList.add('vis');
+      for (const [v, add, rest] of R.steps){
+        D.vx[v].classList.add('hl'); q.replaceChildren(h('small', {}, `из ${v}:`), ...add.map(u => h('span', {}, u)));
+        for (const u of add){ D.e(v, u).classList.add('ok'); D.vx[u].classList.add('vis'); K.pop(D.vx[u], 1.25); n++; await K.wait(320); }
+        await K.wait(260); D.vx[v].classList.remove('hl');
+        q.replaceChildren(h('small', {}, 'очередь:'), ...rest.map(u => h('span', {}, u)));
+        await K.wait(200);
+      }
+      void n;
+      F.note.innerHTML = `BFS идёт «волнами»: сначала все соседи A, потом соседи соседей. Очередь хранит, кого посетить дальше. Порядок: <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Порядок BFS: ${right}.`, done, 2900);
+    }, ['k2']);
+    g.say('BFS: сначала все соседи, потом соседи соседей.');
+  }
+  function dfs(done){
+    const G = walkGraph(), R = dfsOrder(G, 'A'), right = R.order.join(' '), bfo = bfsOrder(G, 'A').order.join(' ');
+    F.ask.innerHTML = 'В каком порядке <b>поиск в глубину (DFS)</b> посетит вершины, начиная с A? Соседей берём по алфавиту.';
+    const D = gsvg6(G);
+    F.scene.append(D.sv);
+    choice(opt(right, [bfo, G.V.join(' '), ['A', ...R.order.slice(1).reverse()].join(' ')], () => ['A', ...shuffle(G.V.slice(1))].join(' ')), right, async ok => {
+      D.put('A'); D.vx.A.classList.add('vis');
+      for (const [a, b, back] of R.moves){
+        if (!back){ D.e(a, b).classList.add('ok'); await D.ride(a, b, 460); D.vx[b].classList.add('vis'); K.pop(D.vx[b], 1.25); }
+        else await D.ride(a, b, 300);
+      }
+      F.note.innerHTML = `DFS идёт вглубь, пока есть непосещённый сосед, а в тупике возвращается назад к развилке. Порядок: <b>${right}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Порядок DFS: ${right}.`, done, 2900);
+    }, ['k2']);
+    g.say('DFS: идём как можно дальше, а в тупике возвращаемся.');
+  }
+  /* ---------- какой граф — дерево ---------- */
+  function tree(done){
+    const V = ['A', 'B', 'C', 'D', 'E'], cand = [...CAND6, DIAG6[K.rint(0, 1)]].filter(([a, b]) => V.includes(a) && V.includes(b)).map(e => [e[0], e[1]]);
+    const acyc = E => E.length === V.length - 1 && conn6(V, E);
+    let T; for (;;){ T = shuffle(cand).slice(0, 4); if (acyc(T)) break; }
+    const extra = cand.find(e => !T.some(x => ekey6(...x) === ekey6(...e)));
+    const cyc = [...T, extra];
+    let dis; for (;;){ dis = shuffle(cand).slice(0, 4); if (!conn6(V, dis)) break; }
+    const forest = T.slice(0, 3);
+    const L = shuffle([{E:T, ok:true, why:'дерево ✓'}, {E:cyc, why:'есть цикл'}, {E:dis, why:'цикл, не связный'}, {E:forest, why:'не связный'}]);
+    F.ask.innerHTML = 'Какой из графов является <b>деревом</b>? Нажмите на него.';
+    const tiles = L.map(x => { const D = gsvg6({V, E:x.E}, {vb:'0 0 270 210'}); return {x, D, el:h('div', {class:'tile'}, D.sv, h('small', {}, ''))}; });
+    F.scene.append(h('div', {class:'tl t2 tg5', style:'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:480px;margin:0 auto'}, ...tiles.map(t => t.el)));
+    const win = tiles.find(t => t.x.ok).el;
+    tapPick6(g, st, tiles.map(t => t.el), win, async (ok, el) => {
+      el.classList.add(ok ? 'ok' : 'bad'); if (!ok){ win.classList.add('ok'); K.shake(el); }
+      for (const t of tiles){
+        const E = t.x.E;
+        for (const e of E){ const onCyc = reach6(E.filter(x => x !== e), e[0]).has(e[1]); t.D.e(e[0], e[1]).classList.add(t.x.ok ? 'ok' : onCyc ? 'bad' : 'on'); }
+        const comp = V.map(v => reach6(E, v)).sort((x, y) => y.size - x.size)[0];
+        V.filter(v => !comp.has(v)).forEach(v => t.D.vx[v].classList.add('bad'));
+        t.el.lastChild.textContent = t.x.why; K.appear(t.el.lastChild);
+        await K.wait(380);
+      }
+      F.note.innerHTML = `<b>Дерево</b> — связный граф без циклов. У дерева из ${V.length} вершин ровно ${V.length - 1} ${K.plural(V.length - 1, ['ребро', 'ребра', 'рёбер'])}. Красным отмечены циклы и оторванные вершины.`;
+      K.after(g, st, ok, 'Верно!', 'Дерево отмечено зелёным.', done, 2800);
+    });
+    g.say('Дерево: всё связано и нет ни одного цикла.');
+  }
+  /* ---------- рёбра по матрице смежности ---------- */
+  function edges(done){
+    const G = graph6(5, K.rint(5, 7)), V = G.V, has = (a, b) => G.E.some(e => ekey6(e[0], e[1]) === ekey6(a, b)), m = G.E.length;
+    const tb = h('table', {class:'mx5'}, h('tr', {}, h('th', {}, ''), ...V.map(v => h('th', {}, v))), ...V.map(r => h('tr', {}, h('th', {}, r), ...V.map(c => h('td', {}, r !== c && has(r, c) ? '1' : '0')))));
+    F.ask.innerHTML = 'Дана матрица смежности неориентированного графа. Сколько в нём <b>рёбер</b>?';
+    const D = gsvg6(G, {vb:'0 0 270 210'}), cnt = h('div', {class:'cnt5'});
+    Object.values(D.ed).forEach(e => e.classList.add('hid'));
+    F.scene.append(h('div', {class:'gw5'}, tb, D.sv), cnt);
+    choice(opt(m, [2 * m, m + 1, m - 1, V.length]), m, async ok => {
+      const cells = [...tb.querySelectorAll('tr')].slice(1).map(tr => [...tr.children].slice(1)), b = h('b', {}, '0');
+      cnt.replaceChildren('рёбер: ', b); let k = 0;
+      for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) if (has(V[i], V[j])){
+        cells[i][j].classList.add('on'); cells[j][i].classList.add('on');
+        const e = D.e(V[i], V[j]); e.classList.remove('hid'); e.classList.add('on'); K.anim(e, [{opacity:0}, {opacity:1}], {duration:300});
+        b.textContent = ++k; K.pop(b, 1.3); await K.wait(420); e.classList.remove('on');
+      }
+      F.note.innerHTML = `Матрица симметрична: каждое ребро записано дважды (A–B и B–A). Единиц в матрице ${2 * m}, значит рёбер <b>${m}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Рёбер: ${m}.`, done, 2700);
+    });
+    g.say('Каждое ребро в матрице встречается два раза.');
+  }
+  g.start();
+}});
+
 })();
