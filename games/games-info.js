@@ -194,11 +194,11 @@ ENT.game('volume', {title:'Калькулятор объёма', emoji:'🧮', c
       if (mode === 'img'){
         const [l1, W] = sel('Ширина, пикс.', [64,128,256,320,512,640,800,1024], 256), [l2, H] = sel('Высота, пикс.', [64,128,200,256,480,512,600,768], 256), [l3, C] = sel('Цветов в палитре', [2,4,16,256,65536,16777216], 256, x => x === 16777216 ? '16 777 216 (24 бит)' : String(x));
         fields = [l1, l2, l3]; calc = () => { const i = Math.log2(+C.value); return {bits: +W.value * +H.value * i, f:`I = K · i = ${W.value} · ${H.value} · ${i} бит <span class="muted">(i = log₂${C.value} = ${i})</span>`}; };
-        const gw = pick([128,256,512]), gh = pick([128,256,512]), gi = pick([1,2,4,8]); goal = gw * gh * gi / 8 / 1024;
+        do { const gw = pick([128,256,512]), gh = pick([128,256,512]), gi = pick([1,2,4,8]); goal = gw * gh * gi / 8 / 1024; } while (goal === 64); /* 64 Кбайт уже стоит на старте */
       } else if (mode === 'txt'){
         const [l1, P] = sel('Страниц', [1,2,4,8,10,16,32], 4), [l2, L] = sel('Строк на странице', [16,32,40,50,64], 32), [l3, Cc] = sel('Символов в строке', [32,40,60,64,128], 64), [l4, E] = sel('Кодировка', [8,16], 8, x => x === 8 ? '8 бит (ASCII, КОИ-8)' : '16 бит (Unicode)');
         fields = [l1, l2, l3, l4]; calc = () => ({bits: P.value * L.value * Cc.value * E.value, f:`I = ${P.value} · ${L.value} · ${Cc.value} символов · ${E.value} бит`});
-        goal = pick([4,8,16,32,64]);
+        goal = pick([4,16,32,64]); /* 8 Кбайт уже стоит на старте */
       } else {
         const [l1, F] = sel('Частота, кГц', [8,11,16,22,32,44,48], 16), [l2, B] = sel('Глубина, бит', [8,16,24], 16), [l3, T] = sel('Время, с', [1,2,4,8,10,30,60], 4), [l4, K] = sel('Каналы', [1,2], 1, x => x === 1 ? 'моно' : 'стерео');
         fields = [l1, l2, l3, l4]; calc = () => ({bits: F.value * 1000 * B.value * T.value * K.value, f:`A = f · b · t · k = ${F.value * 1000} · ${B.value} · ${T.value} · ${K.value}`});
