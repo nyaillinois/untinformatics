@@ -1,4 +1,4 @@
-/* Раздел 7: игры по базам данных и SQL. Загружается по требованию, общий набор — games/kit.js. */
+/* Раздел 7: игры по базам данных и SQL; «Сито запросов» (7-5) — в конце файла. Загружается по требованию, общий набор — games/kit.js. */
 (function(){
 'use strict';
 const K = ENT.K, {h, esc, shuffle} = K;
@@ -1610,6 +1610,463 @@ ENT.game('reports', {mount(el, ctx){
     });
     F.area.append(box);
     g.say('GROUP BY делит записи на группы, а агрегатная функция считает итог для каждой группы.');
+  }
+  g.start();
+}});
+
+/* ===================== 7-5 Сито запросов: SELECT, WHERE, ORDER BY, DISTINCT, агрегаты ===================== */
+K.css('kg-sq5-css', `
+.kg-sq5 .two75{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px;max-width:640px;margin:0 auto;align-items:start}
+.kg-sq5 .bk75{max-width:420px;margin:6px auto 0;padding:7px 10px;border-radius:12px;border:2px dashed #a78bfa;background:rgba(124,58,237,.06);text-align:center;min-height:56px}
+.kg-sq5 .bk75>b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.kg-sq5 .bk75>b em{font-style:normal;color:#7c3aed;font-size:15px}
+.kg-sq5 .in75{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:22px}
+.kg-sq5 .cc75{padding:1px 8px;border-radius:8px;background:#7c3aed;color:#fff;font:700 12.5px/20px Arial,Helvetica,sans-serif;white-space:nowrap}
+.kg-sq5 .dbt tr.sel td{background:#ede9fe;color:#111}
+.kg-sq5 .dbt tr.miss td{background:#dcfce7;color:#111;box-shadow:inset 0 -2px 0 #16a34a}
+.kg-sq5 .dbt tr.fall td{opacity:.22;transform:translateY(4px);transition:opacity .4s,transform .4s}
+.kg-sq5 .dbt .gone75{opacity:0;font-size:0;padding-left:0;padding-right:0;transition:opacity .3s,font-size .45s .15s,padding .45s .15s}
+.kg-sq5 .dbt td.key75{background:#e0f2fe;color:#111;font-weight:700}
+.kg-sq5 .beam75{position:absolute;left:0;right:0;height:3px;margin-top:-1px;background:linear-gradient(90deg,transparent,#f43f5e 20%,#f43f5e 80%,transparent);box-shadow:0 0 12px #f43f5e;pointer-events:none;z-index:4;transition:top .28s linear}
+.kg-sq5 .cut75{position:absolute;left:0;right:0;height:0;border-top:2px dashed #f43f5e;pointer-events:none;z-index:4}
+.kg-sq5 .cut75 i{position:absolute;top:-13px;left:0;font-style:normal;font-size:20px;line-height:1;transition:left .9s linear}
+.kg-sq5 .calc75{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;max-width:380px;margin:8px auto 0;padding:8px 12px;border-radius:14px;background:var(--code);color:var(--codeink)}
+.kg-sq5 .calc75 .fn75{font:700 14px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:#7dcfff}
+.kg-sq5 .calc75 b{min-width:44px;padding:2px 10px;border-radius:10px;background:#facc15;color:#111;font:800 20px/30px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;text-align:center}
+.kg-sq5 .calc75 small:empty{display:none}
+.kg-sq5 .calc75 small{width:100%;text-align:center;font:13px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;color:#cbd5e1;min-height:17px}
+.kg-sq5 .bks75{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin:10px auto 0}
+.kg-sq5 .bkt75{position:relative;min-width:0;padding:6px 4px 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);text-align:center;transition:opacity .3s,border-color .3s}
+.kg-sq5 .bkt75>b{display:block;font-size:13px;margin-bottom:4px}
+.kg-sq5 .bkt75>em{position:absolute;right:-6px;top:-9px;min-width:20px;padding:0 6px;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px/20px Arial,Helvetica,sans-serif;font-style:normal}
+.kg-sq5 .bkt75 .cc75{font-size:11.5px;padding:0 6px}
+.kg-sq5 .bkt75.off{opacity:.4;border-style:dashed}
+.kg-sq5 .bkt75.on{border-color:#16a34a;background:rgba(34,197,94,.1)}
+.kg-sq5 .qp75{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;max-width:640px;margin:0 auto 10px;padding:12px 8px 8px;border-radius:14px;background:var(--code);color:var(--codeink)}
+.kg-sq5 .pt75{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.kg-sq5 .pt75 code{display:block;padding:3px 8px;border-radius:8px;border:2px dashed rgba(148,163,184,.5);font:700 14.5px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;white-space:nowrap}
+.kg-sq5 .pt75[data-tap] code{cursor:pointer}
+@media (hover:hover){ .kg-sq5 .pt75[data-tap]:hover code{border-color:#facc15} }
+.kg-sq5 .pt75.ok code{border:2px solid #4ade80;background:rgba(74,222,128,.18)}
+.kg-sq5 .pt75.no code{border:2px solid #f87171;background:rgba(248,113,113,.2)}
+.kg-sq5 .pt75 small{font-size:11px;font-weight:700;color:#fde68a;opacity:0;transition:opacity .3s}
+.kg-sq5 .pt75.on small{opacity:1}
+.kg-sq5 .nms75{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:480px;margin:10px auto 0}
+.kg-sq5 .nt75{position:relative;min-width:0;padding:10px 4px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;font:700 17px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;letter-spacing:.5px;transition:border-color .2s,background .2s,opacity .3s}
+.kg-sq5 .nt75[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-sq5 .nt75[data-tap]:hover{border-color:#a78bfa} }
+.kg-sq5 .nt75.sel{border-color:#7c3aed;background:rgba(124,58,237,.13)}
+.kg-sq5 .nt75.okr{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-sq5 .nt75.bad{border-color:#dc2626;background:rgba(239,68,68,.16)}
+.kg-sq5 .nt75.miss{border-color:#16a34a;border-style:dashed}
+.kg-sq5 .nt75 .mk{position:absolute;right:-6px;top:-9px;padding:0 6px;border-radius:9px;background:#16a34a;color:#fff;font:800 11px/18px Arial,Helvetica,sans-serif;letter-spacing:0;pointer-events:none}
+.kg-sq5 .nt75 .mk.r{background:#dc2626}
+.kg-sq5 .nt75 i{font-style:normal;border-radius:4px;transition:background .25s,box-shadow .25s}
+.kg-sq5 .nt75 i.lit75{background:#fde68a;color:#111}
+.kg-sq5 .nt75 i.any75{box-shadow:inset 0 -3px 0 #38bdf8}
+.kg-sq5 .stc75{display:flex;justify-content:center;margin:2px auto 6px}
+.kg-sq5 .stc75 code{padding:3px 12px;border-radius:9px;background:#facc15;color:#111;font:800 18px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-sq5 .lb75{text-align:center;font-size:13px;color:var(--mut);margin:0 0 4px}
+@container (max-width:520px){
+  .kg-sq5 .two75{grid-template-columns:minmax(0,1fr)}
+  .kg-sq5 .pt75 code{font-size:12.5px;padding:2px 6px;white-space:normal}
+  .kg-sq5 .nms75{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-sq5 .nt75{font-size:15px}
+  .kg-sq5 .bks75{gap:8px}
+  .kg-sq5 .bkt75>b{font-size:11.5px}
+  .kg-sq5 .bkt75 .cc75{font-size:10.5px;padding:0 4px}
+}
+`);
+const COLS75 = ['id', 'name', 'age', 'city'];
+const NM75 = ['Алтынай', 'Арман', 'Жанель', 'Аскар', 'Аружан', 'Мадияр', 'Дана', 'Ерлан', 'Айгерим', 'Нурлан', 'Тимур', 'Камила', 'Бекзат', 'Сания'];
+const CT75 = ['Алматы', 'Астана', 'Шымкент', 'Тараз'];
+const LIKE75 = ['А%', '%н', '%ан', '_р%', 'А%н', '%а', '_а%', 'Е%', 'М%', '%им', 'А_м%', '%р%'];
+/* таблица учеников: o.uniqAge — все возрасты разные, o.cities — из каких городов */
+function gen75(n = 6, o = {}){
+  let R = [];
+  for (let t = 0; t < 300; t++){
+    const names = K.sample(NM75, n), ages = o.uniqAge ? K.sample([14, 15, 16, 17, 18, 19], n) : names.map(() => K.rint(15, 18));
+    R = names.map((nm, i) => ({id:i + 1, name:nm, age:ages[i], city:K.pick(o.cities || CT75)}));
+    const nc = new Set(R.map(r => r.city)).size;
+    if (nc < 2 || nc === n || (!o.uniqAge && new Set(ages).size < 3)) continue;
+    break;
+  }
+  return R;
+}
+const like75 = p => new RegExp('^' + [...p].map(c => c === '%' ? '.*' : c === '_' ? '.' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('') + '$');
+/* случайное условие WHERE: {sql, f} */
+function cond75(R, kinds){
+  const kind = K.pick(kinds), ages = [...new Set(R.map(r => r.age))].sort((a, b) => a - b), cities = [...new Set(R.map(r => r.city))];
+  if (kind === 'cmp'){
+    const op = K.pick(['>', '<', '>=', '<=', '=', '<>']), v = K.pick(ages);
+    return {sql:`age ${op} ${v}`, f:r => ({'>':r.age > v, '<':r.age < v, '>=':r.age >= v, '<=':r.age <= v, '=':r.age === v, '<>':r.age !== v})[op]};
+  }
+  if (kind === 'city'){ const op = K.pick(['=', '=', '<>']), v = K.pick(cities); return {sql:`city ${op} '${v}'`, f:r => op === '=' ? r.city === v : r.city !== v}; }
+  if (kind === 'between' && ages.length > 1){ const a = K.pick(ages.slice(0, -1)), b = K.pick(ages.filter(x => x > a)); return {sql:`age BETWEEN ${a} AND ${b}`, f:r => r.age >= a && r.age <= b}; }
+  if (kind === 'in' && cities.length > 1){ const vs = K.sample(cities, 2); return {sql:`city IN (${vs.map(v => `'${v}'`).join(', ')})`, f:r => vs.includes(r.city)}; }
+  if (kind === 'like'){ const p = K.pick(LIKE75), re = like75(p); return {sql:`name LIKE '${p}'`, f:r => re.test(r.name)}; }
+  if (kind === 'and'){ const a = cond75(R, ['cmp', 'between']), b = cond75(R, ['city', 'like']); return {sql:`${a.sql} AND ${b.sql}`, f:r => a.f(r) && b.f(r)}; }
+  if (kind === 'or'){ const a = cond75(R, ['cmp']), b = cond75(R, ['city', 'like']); return {sql:`${a.sql} OR ${b.sql}`, f:r => a.f(r) || b.f(r)}; }
+  if (kind === 'not'){ const a = cond75(R, ['city', 'like']); return {sql:`NOT ${a.sql}`, f:r => !a.f(r)}; }
+  return cond75(R, ['cmp', 'city']);
+}
+/* отметить несколько и нажать «Проверить»; классы sel → okr / bad / miss */
+function multi75(g, st, F, list, good, onCheck){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, good.includes(el));
+    el.addEventListener('click', () => { if (st.busy || el.dataset.tap == null) return; el.classList.toggle('sel'); });
+  }
+  const btn = K.tt(h('button', {class:'btn pri', type:'button'}, 'Проверить'), 'go');
+  btn.onclick = () => {
+    if (st.busy) return;
+    const picked = list.filter(x => x.classList.contains('sel'));
+    if (!picked.length){ g.say('Сначала отметьте нужные варианты.'); return; }
+    st.busy = true; g.clock(); btn.remove(); list.forEach(x => { delete x.dataset.tap; x.classList.remove('sel'); });
+    const ok = picked.length === good.length && picked.every(x => good.includes(x));
+    picked.forEach(x => x.classList.add(good.includes(x) ? 'okr' : 'bad'));
+    good.filter(x => !picked.includes(x)).forEach(x => x.classList.add('miss'));
+    onCheck(ok, picked);
+  };
+  F.go.append(btn);
+}
+/* строки таблицы плавно переезжают в новый порядок */
+function flipRows(T, order, ms = 650){
+  const r0 = new Map(order.map(tr => [tr, tr.getBoundingClientRect().top]));
+  order.forEach(tr => T.body.append(tr));
+  for (const tr of order){
+    const dy = r0.get(tr) - tr.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) [...tr.children].forEach(td => K.anim(td, [{transform:`translateY(${dy}px)`}, {transform:'none'}], {duration:ms, easing:'cubic-bezier(.3,1.1,.5,1)'}));
+  }
+}
+const dropCols75 = (T, keep) => COLS75.forEach((c, i) => { if (keep.includes(i)) return; T.th[i].classList.add('gone75'); T.trs.forEach(tr => tr.children[i].classList.add('gone75')); });
+const yIn75 = (box, el) => el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+const zap75 = n => `${n} ${K.plural(n, ['запись', 'записи', 'записей'])}`;
+const qc75 = x => `<code>${esc(x)}</code>`;
+
+ENT.game('sqlsieve', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-d7 kg-sq5', total:8, start:build});
+  const st = {};
+  let F;
+  const tbl = (R, name = 'Students') => dbTable(name, COLS75, R.map(r => COLS75.map(c => r[c])));
+  function build(){
+    st.busy = false; F = frame(g); st.go = F.go;
+    const odd = g.round % 2 === 1;
+    const plan = ['count', 'rows', 'cols', 'order', odd ? 'distinct' : 'like', 'agg', odd ? 'group' : 'limit', odd ? 'parts' : 'which'];
+    K.seq(g, plan, (kind, next) => { st.busy = false; F.clear(); ({count, rows, cols, order, distinct, like, agg, group, limit, parts, which})[kind](next); },
+      () => g.finish({say:'<code>SELECT поля FROM таблица WHERE условие ORDER BY поле ASC|DESC</code>. <code>*</code> — все поля, DISTINCT убирает повторы, COUNT, SUM, AVG, MIN, MAX считают по записям, GROUP BY собирает группы, LIMIT оставляет первые записи.'}));
+  }
+  /* ---------- сито WHERE: сколько записей пройдёт ---------- */
+  function count(done){
+    let R, C, n;
+    for (let t = 0; t < 200; t++){ R = gen75(6); C = cond75(R, ['cmp', 'city', 'between', 'in', 'like', 'and', 'or', 'not']); n = R.filter(C.f).length; if (n >= 1 && n <= 5) break; }
+    F.ask.textContent = 'Сколько записей выведет запрос?';
+    const T = tbl(R), em = h('em', {}, '0'), inn = h('div', {class:'in75'});
+    F.scene.append(sqlCode(`SELECT * FROM Students\nWHERE ${C.sql};`), T.el, h('div', {class:'bk75'}, h('b', {}, 'Сито пропустило: ', em), inn));
+    const box = choose(g, st, fill4(n, [n + 1, n - 1, R.length - n, R.length], () => K.rint(0, 6)), String(n), async ok => {
+      let k = 0;
+      for (const [i, r] of R.entries()){
+        const tr = T.trs[i]; tr.classList.add('hl'); await K.wait(240); tr.classList.remove('hl');
+        if (C.f(r)){
+          tr.classList.add('okr');
+          const c = h('span', {class:'cc75', style:'visibility:hidden'}, r.name); inn.append(c);
+          await chipFly(g.root, tr.children[1], c, r.name, {ms:420, pop:false});
+          c.style.visibility = ''; em.textContent = ++k; K.pop(em, 1.4);
+        } else { tr.classList.add('fall'); await K.wait(160); }
+      }
+      F.note.innerHTML = `Сито WHERE с условием ${qc75(C.sql)} пропускает ${zap75(k)}. Остальные записи проваливаются.`;
+      K.after(g, st, ok, `Верно, ${zap75(n)}!`, `Запрос выведет ${zap75(n)}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('WHERE — как сито: остаются только записи, для которых условие истинно.');
+  }
+  /* ---------- сканер: отметить записи результата ---------- */
+  function rows(done){
+    let R, C, n;
+    for (let t = 0; t < 200; t++){ R = gen75(6); C = cond75(R, ['cmp', 'city', 'between', 'in', 'like', 'and', 'or']); n = R.filter(C.f).length; if (n >= 2 && n <= 4) break; }
+    F.ask.textContent = 'Отметьте в таблице записи, которые выведет запрос.';
+    const T = tbl(R);
+    F.scene.append(sqlCode(`SELECT * FROM Students\nWHERE ${C.sql};`), T.el);
+    multi75(g, st, F, T.trs, T.trs.filter((tr, i) => C.f(R[i])), async ok => {
+      const beam = h('div', {class:'beam75', style:`top:${yIn75(T.el, T.trs[0])}px;left:${T.t.offsetLeft - 8}px;width:${T.t.offsetWidth + 16}px;right:auto`}); T.el.append(beam);
+      for (const [i, tr] of T.trs.entries()){
+        beam.style.top = (yIn75(T.el, tr) + tr.offsetHeight / 2) + 'px';
+        await K.wait(330);
+        mark(tr.children[1], C.f(R[i]) ? '✓' : '✗', C.f(R[i]) ? 'g' : 'r');
+      }
+      beam.remove();
+      F.note.innerHTML = `Сканер проверил условие ${qc75(C.sql)} у каждой записи: подходят ${zap75(n)}.`;
+      K.after(g, st, ok, 'Верно — все нужные записи найдены!', 'Нужные записи подсвечены зелёным.', done, 2800);
+    });
+    g.say('Нажимайте на строки таблицы, потом «Проверить».');
+  }
+  /* ---------- SELECT поля: лишние столбцы исчезают ---------- */
+  function cols(done){
+    let R, C;
+    for (let t = 0; t < 100; t++){ R = gen75(5); C = cond75(R, ['cmp', 'city']); const n = R.filter(C.f).length; if (n > 0 && n < R.length) break; }
+    const keep = K.sample([0, 1, 2, 3], K.rint(1, 2)).sort(), names = keep.map(c => COLS75[c]), fl = names.join(', ');
+    const right = `SELECT ${fl} FROM Students;`;
+    const list = shuffle([right, 'SELECT * FROM Students;', `SELECT ${fl} FROM Students WHERE ${C.sql};`, `FROM Students SELECT ${fl};`]);
+    F.ask.innerHTML = `Какой запрос выведет ${names.length > 1 ? 'поля' : 'поле'} ${names.map(x => `<code>${x}</code>`).join(' и ')} <b>всех</b> учеников?`;
+    const T = tbl(R);
+    F.scene.append(T.el);
+    const box = choose(g, st, list, right, async ok => {
+      keep.forEach(c => mark(T.th[c], '✓', 'g'));
+      await K.wait(500);
+      dropCols75(T, keep);
+      await K.wait(700);
+      F.note.innerHTML = 'После SELECT через запятую перечисляют нужные поля, <code>*</code> — все поля. Порядок частей: SELECT → FROM → WHERE. WHERE оставил бы не всех учеников.';
+      K.after(g, st, ok, 'Верно — лишние столбцы исчезли!', 'Правильный запрос подсвечен зелёным.', done, 2800);
+    }, qc75);
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('SELECT говорит, какие столбцы показать.');
+  }
+  /* ---------- ORDER BY: чьё имя будет k-м ---------- */
+  function order(done){
+    const key = K.pick(['age', 'age', 'name']), dir = K.pick(['ASC', 'DESC', 'DESC', '']), R = gen75(5, {uniqAge:true});
+    const sorted = R.slice().sort((a, b) => key === 'age' ? a.age - b.age : a.name.localeCompare(b.name, 'ru'));
+    if (dir === 'DESC') sorted.reverse();
+    const pos = K.pick([0, 0, 1, 2, 4]), posW = ['первым', 'вторым', 'третьим', 'четвёртым', 'последним'][pos], right = sorted[pos].name;
+    F.ask.innerHTML = `Чьё имя будет <b>${posW}</b> в результате запроса?`;
+    const T = tbl(R);
+    F.scene.append(sqlCode(`SELECT name, age FROM Students\nORDER BY ${key}${dir ? ' ' + dir : ''};`), T.el);
+    const list = shuffle([right, ...K.sample(R.filter(r => r.name !== right).map(r => r.name), 3)]);
+    const box = choose(g, st, list, right, async ok => {
+      mark(T.th[COLS75.indexOf(key)], dir === 'DESC' ? '↓ DESC' : '↑ ASC');
+      await K.wait(450);
+      flipRows(T, sorted.map(r => T.trs[R.indexOf(r)]));
+      await K.wait(750);
+      const tr = T.trs[R.indexOf(sorted[pos])]; tr.classList.add('okr'); mark(tr.children[1], String(pos + 1), 'g');
+      F.note.innerHTML = `<code>ORDER BY ${key}</code> сортирует ${dir === 'DESC' ? '<b>по убыванию</b> (DESC)' : '<b>по возрастанию</b>' + (dir ? ' (ASC)' : ': ASC стоит по умолчанию')}${key === 'name' ? (dir === 'DESC' ? ', текст — в обратном алфавитном порядке' : ', текст — по алфавиту') : ''}.`;
+      K.after(g, st, ok, 'Верно!', `${posW[0].toUpperCase() + posW.slice(1)} будет ${right}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say(dir === '' ? 'Если ASC или DESC не написано, сортировка идёт по возрастанию.' : 'ASC — по возрастанию, DESC — по убыванию.');
+  }
+  /* ---------- DISTINCT: повторы сливаются ---------- */
+  function distinct(done){
+    const key = K.pick(['city', 'city', 'age']), ci = COLS75.indexOf(key);
+    let R, uq;
+    for (let t = 0; t < 100; t++){ R = gen75(6); uq = [...new Set(R.map(r => r[key]))]; if (uq.length >= 2 && uq.length <= 4) break; }
+    const n = uq.length;
+    F.ask.textContent = 'Сколько строк выведет запрос?';
+    const T = tbl(R);
+    F.scene.append(sqlCode(`SELECT DISTINCT ${key} FROM Students;`), T.el);
+    const box = choose(g, st, fill4(n, [R.length, n + 1, n - 1, R.length - n], () => K.rint(1, 6)), String(n), async ok => {
+      dropCols75(T, [ci]);
+      await K.wait(650);
+      const first = new Map(), cnt = new Map(), mk = new Map();
+      for (const [i, r] of R.entries()){
+        const td = T.trs[i].children[ci];
+        if (!first.has(r[key])){ first.set(r[key], td); cnt.set(r[key], 1); td.classList.add('key75'); K.pop(td); await K.wait(260); continue; }
+        const f = first.get(r[key]);
+        await chipFly(g.root, td, f, String(r[key]), {ms:430});
+        T.trs[i].classList.add('fall');
+        cnt.set(r[key], cnt.get(r[key]) + 1);
+        if (mk.has(f)) mk.get(f).remove();
+        mk.set(f, mark(f, '×' + cnt.get(r[key])));
+      }
+      F.note.innerHTML = `DISTINCT оставляет каждое значение один раз: ${uq.map(v => `<code>${esc(String(v))}</code>`).join(', ')} — ${n} ${K.plural(n, ['строка', 'строки', 'строк'])}.`;
+      K.after(g, st, ok, 'Верно — повторы слились!', `Запрос выведет ${n} ${K.plural(n, ['строку', 'строки', 'строк'])}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say('DISTINCT убирает повторяющиеся значения.');
+  }
+  /* ---------- LIKE: трафарет для имён ---------- */
+  function like(done){
+    let R, p, re, good;
+    for (let t = 0; t < 200; t++){ R = gen75(6); p = K.pick(LIKE75); re = like75(p); good = R.filter(r => re.test(r.name)); if (good.length >= 1 && good.length <= 4) break; }
+    F.ask.innerHTML = `Отметьте имена, которые выведет запрос <code>SELECT name FROM Students WHERE name LIKE '${p}'</code>.`;
+    const N = R.map(r => h('div', {class:'nt75'}, ...[...r.name].map(c => h('i', {}, c))));
+    F.scene.append(h('div', {class:'stc75'}, h('code', {}, `'${p}'`)), h('div', {class:'nms75'}, ...N));
+    const toks = [...p], reG = new RegExp('^' + toks.map(c => c === '%' ? '(.*?)' : c === '_' ? '(.)' : '(' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')').join('') + '$');
+    multi75(g, st, F, N, N.filter((x, i) => good.includes(R[i])), async ok => {
+      for (const [i, x] of N.entries()){
+        const m = R[i].name.match(reG);
+        if (m){
+          let at = 0;
+          for (const [k, c] of toks.entries()){
+            const len = m[k + 1].length;
+            for (let j = at; j < at + len; j++) x.children[j].classList.add(c === '%' ? 'x' : c === '_' ? 'any75' : 'lit75');
+            at += len;
+          }
+          x.append(h('span', {class:'mk'}, '✓')); K.pop(x);
+        } else { x.append(h('span', {class:'mk r'}, '✗')); x.style.opacity = '.55'; }
+        await K.wait(300);
+      }
+      F.note.innerHTML = 'В шаблоне LIKE <b>%</b> — любое количество любых символов (даже ноль), <b>_</b> — ровно один символ. Жёлтым — буквы шаблона, синей чертой — символы под <b>_</b>.';
+      K.after(g, st, ok, 'Верно — трафарет совпал!', 'Подходящие имена отмечены зелёным.', done, 3000);
+    });
+    g.say('% — сколько угодно любых символов, _ — ровно один.');
+  }
+  /* ---------- агрегатные функции: калькулятор ---------- */
+  function agg(done){
+    const fn = K.pick(['COUNT(*)', 'MAX(age)', 'MIN(age)', 'SUM(age)', 'AVG(age)', 'MAX(age) - MIN(age)']);
+    let R, C, sel, val, ages;
+    for (let t = 0; t < 300; t++){
+      R = gen75(6); C = Math.random() < .6 ? cond75(R, ['cmp', 'city', 'in']) : null;
+      sel = C ? R.filter(C.f) : R;
+      if (sel.length < 2 || (C && sel.length === R.length)) continue;
+      ages = sel.map(r => r.age);
+      const sum = ages.reduce((a, b) => a + b, 0);
+      val = {'COUNT(*)':sel.length, 'MAX(age)':Math.max(...ages), 'MIN(age)':Math.min(...ages), 'SUM(age)':sum, 'AVG(age)':sum / ages.length, 'MAX(age) - MIN(age)':Math.max(...ages) - Math.min(...ages)}[fn];
+      if (fn === 'AVG(age)' && !Number.isInteger(val * 2)) continue;
+      if (fn === 'MAX(age) - MIN(age)' && val === 0) continue;
+      break;
+    }
+    const all = R.map(r => r.age), sum = ages.reduce((a, b) => a + b, 0), fmt = v => String(v), n = sel.length;
+    const cands = {'COUNT(*)':[R.length, n + 1, n - 1, sum], 'MAX(age)':[Math.min(...ages), Math.max(...all), n, sum], 'MIN(age)':[Math.max(...ages), Math.min(...all), n, sum],
+      'SUM(age)':[sum + 1, sum - 1, all.reduce((a, b) => a + b, 0), n], 'AVG(age)':[sum, val + .5, val - .5, n], 'MAX(age) - MIN(age)':[Math.max(...ages), Math.min(...ages), val + 1, val - 1]}[fn];
+    F.ask.textContent = 'Что выведет запрос?';
+    const T = tbl(R), out = h('b', {}, '?'), sub = h('small', {}, '');
+    const calc = h('div', {class:'calc75'}, h('span', {}, '🧮'), h('span', {class:'fn75'}, fn), out, sub);
+    F.scene.append(sqlCode(`SELECT ${fn} FROM Students${C ? `\nWHERE ${C.sql}` : ''};`), T.el, calc);
+    const box = choose(g, st, fill4(fmt(val), cands.filter(x => x > 0).map(fmt), () => K.rint(2, 90)), fmt(val), async ok => {
+      if (C){ R.forEach((r, i) => { if (!C.f(r)) T.trs[i].classList.add('fall'); }); await K.wait(500); }
+      let k = 0, s = 0, mx = -1e9, mn = 1e9;
+      for (const [i, r] of R.entries()){
+        if (C && !C.f(r)) continue;
+        const td = T.trs[i].children[fn === 'COUNT(*)' ? 1 : 2];
+        td.classList.add('key75');
+        await chipFly(g.root, td, out, fn === 'COUNT(*)' ? '+1' : String(r.age), {ms:420});
+        k++; s += r.age; mx = Math.max(mx, r.age); mn = Math.min(mn, r.age);
+        out.textContent = {'COUNT(*)':k, 'MAX(age)':mx, 'MIN(age)':mn, 'SUM(age)':s, 'AVG(age)':s, 'MAX(age) - MIN(age)':mx}[fn];
+        if (fn === 'MAX(age) - MIN(age)') sub.textContent = `MAX = ${mx}, MIN = ${mn}`;
+        if (fn === 'AVG(age)') sub.textContent = `сумма ${s}, записей ${k}`;
+      }
+      if (fn === 'AVG(age)'){ await K.wait(300); sub.textContent = `${s} ÷ ${k} = ${fmt(val)}`; out.textContent = fmt(val); K.pop(out, 1.3); }
+      if (fn === 'MAX(age) - MIN(age)'){ await K.wait(300); sub.textContent = `${mx} − ${mn} = ${val}`; out.textContent = val; K.pop(out, 1.3); }
+      const what = {'COUNT(*)':'считает записи', 'MAX(age)':'находит наибольшее значение', 'MIN(age)':'находит наименьшее значение', 'SUM(age)':'складывает значения', 'AVG(age)':'считает среднее: сумма ÷ количество', 'MAX(age) - MIN(age)':'— разность наибольшего и наименьшего'}[fn];
+      F.note.innerHTML = `<code>${fn}</code> ${what}${C ? ' — только по записям, которые прошли WHERE' : ''}.`;
+      K.after(g, st, ok, `Верно, ${fmt(val)}!`, `Запрос выведет ${fmt(val)}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say('Агрегатная функция сворачивает много записей в одно число.');
+  }
+  /* ---------- GROUP BY: корзины по городам ---------- */
+  function group(done){
+    let R, cities, cnt;
+    for (let t = 0; t < 300; t++){
+      R = gen75(6, {cities:K.sample(CT75, 3)}); cities = uniq(R.map(r => r.city)).sort((a, b) => a.localeCompare(b, 'ru'));
+      cnt = Object.fromEntries(cities.map(c => [c, R.filter(r => r.city === c).length]));
+      const v = Object.values(cnt);
+      if (cities.length === 3 && v.includes(1) && Math.max(...v) >= 2) break;
+    }
+    const mx = Math.max(...Object.values(cnt)), having = Math.random() < .6 ? K.pick([1, 2].filter(x => x < mx)) : 0;
+    const outC = cities.filter(c => !having || cnt[c] > having), line = cs => cs.map(c => `${c} ${cnt[c]}`).join(', ');
+    let list, right;
+    if (having){
+      right = line(outC);
+      list = shuffle(uniq([right, line(cities), line(cities.filter(c => cnt[c] <= having)), cities.filter(c => cnt[c] > having).map(c => `${c} ${cnt[c] - 1}`).join(', '), outC.join(', ')]).filter(Boolean).slice(0, 4));
+      if (!list.includes(right)) list[0] = right;
+      F.ask.textContent = 'Что выведет запрос?';
+    } else {
+      right = String(cities.length); list = fill4(right, [R.length, cities.length + 1, cities.length - 1, mx], () => K.rint(1, 6));
+      F.ask.textContent = 'Сколько строк выведет запрос?';
+    }
+    const T = tbl(R), B = cities.map(c => h('div', {class:'bkt75'}, h('b', {}, c), h('div', {class:'in75'}), h('em', {}, '0')));
+    F.scene.append(sqlCode(`SELECT city, COUNT(*) FROM Students\nGROUP BY city${having ? `\nHAVING COUNT(*) > ${having}` : ''};`), T.el, h('div', {class:'bks75'}, ...B));
+    const box = choose(g, st, list, right, async ok => {
+      for (const [i, r] of R.entries()){
+        const b = B[cities.indexOf(r.city)], c = h('span', {class:'cc75', style:'visibility:hidden'}, r.name);
+        b.children[1].append(c);
+        await chipFly(g.root, T.trs[i].children[3], c, r.city, {ms:400, pop:false});
+        c.style.visibility = ''; b.lastChild.textContent = +b.lastChild.textContent + 1; K.pop(b.lastChild, 1.4);
+      }
+      await K.wait(300);
+      B.forEach((b, i) => { b.classList.add(outC.includes(cities[i]) ? 'on' : 'off'); if (!outC.includes(cities[i])) K.shake(b); });
+      F.note.innerHTML = having
+        ? `GROUP BY собрал ${cities.length} ${K.plural(cities.length, ['группу', 'группы', 'групп'])}, а HAVING ${qc75('COUNT(*) > ' + having)} оставил только: ${esc(right)}.`
+        : `GROUP BY city собирает записи с одинаковым городом в одну группу: ${cities.length} ${K.plural(cities.length, ['группа', 'группы', 'групп'])} — ${cities.length} ${K.plural(cities.length, ['строка', 'строки', 'строк'])} результата.`;
+      K.after(g, st, ok, 'Верно!', having ? 'Правильный ответ подсвечен зелёным.' : `Строк будет ${cities.length}.`, done, 3000);
+    }, x => esc(x));
+    if (having) box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('GROUP BY раскладывает записи по корзинам, COUNT(*) считает каждую корзину.');
+  }
+  /* ---------- LIMIT: ножницы после сортировки ---------- */
+  function limit(done){
+    const R = gen75(6, {uniqAge:true}), dir = K.pick(['DESC', 'ASC']), N = K.rint(2, 3);
+    const sorted = R.slice().sort((a, b) => a.age - b.age); if (dir === 'DESC') sorted.reverse();
+    const nm = rs => rs.map(r => r.name).join(', '), right = nm(sorted.slice(0, N));
+    const list = shuffle(uniq([right, nm(sorted.slice(-N).reverse()), nm(R.slice(0, N)), nm(sorted.slice(0, N + 1)), nm(sorted.slice(1, N + 1))]).slice(0, 4));
+    if (!list.includes(right)) list[0] = right;
+    F.ask.textContent = 'Какие имена выведет запрос?';
+    const T = tbl(R);
+    F.scene.append(sqlCode(`SELECT name FROM Students\nORDER BY age ${dir}\nLIMIT ${N};`), T.el);
+    const box = choose(g, st, list, right, async ok => {
+      mark(T.th[2], dir === 'DESC' ? '↓ DESC' : '↑ ASC');
+      flipRows(T, sorted.map(r => T.trs[R.indexOf(r)]));
+      await K.wait(800);
+      const last = T.trs[R.indexOf(sorted[N - 1])], cut = h('div', {class:'cut75', style:`top:${yIn75(T.el, last) + last.offsetHeight}px;left:${T.t.offsetLeft - 10}px;width:${T.t.offsetWidth + 20}px;right:auto`}, h('i', {}, '✂️'));
+      T.el.append(cut);
+      await K.wait(30); cut.firstChild.style.left = (T.t.offsetWidth - 4) + 'px';
+      await K.wait(900);
+      sorted.forEach((r, i) => T.trs[R.indexOf(r)].classList.add(i < N ? 'okr' : 'fall'));
+      F.note.innerHTML = `Сначала ORDER BY сортирует ${dir === 'DESC' ? 'по убыванию' : 'по возрастанию'} возраста, потом <code>LIMIT ${N}</code> оставляет только первые ${N} ${K.plural(N, ['запись', 'записи', 'записей'])}.`;
+      K.after(g, st, ok, 'Верно — ножницы отрезали лишнее!', 'Правильный ответ подсвечен зелёным.', done, 3000);
+    }, x => esc(x));
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('LIMIT оставляет только первые записи после сортировки.');
+  }
+  /* ---------- части запроса: что за что отвечает ---------- */
+  function parts(done){
+    let R, C;
+    for (let t = 0; t < 100; t++){ R = gen75(5, {uniqAge:true}); C = cond75(R, ['cmp', 'city']); const n = R.filter(C.f).length; if (n >= 2 && n < R.length) break; }
+    const dir = K.pick(['ASC', 'DESC']);
+    const P = [['SELECT name, age', 'какие поля'], ['FROM Students', 'откуда'], [`WHERE ${C.sql}`, 'условие'], [`ORDER BY age ${dir};`, 'сортировка']];
+    const want = K.rint(0, 3), askW = ['какие поля вывести', 'из какой таблицы брать данные', 'условие отбора записей', 'сортировку результата'][want];
+    F.ask.innerHTML = `Нажмите на часть запроса, которая задаёт <b>${askW}</b>.`;
+    const E = P.map(([s, lb]) => h('span', {class:'pt75'}, h('code', {html:ENT.highlight(s, 'sql')}), h('small', {}, lb)));
+    const T = tbl(R);
+    F.scene.append(h('div', {class:'qp75'}, ...E), T.el);
+    tapPick(g, st, E, E[want], async (ok, e) => {
+      e.classList.add(ok ? 'ok' : 'no'); if (!ok){ K.shake(e); E[want].classList.add('ok'); }
+      for (const x of E){ x.classList.add('on'); K.pop(x); await K.wait(200); }
+      await K.wait(300);
+      K.pop(T.el.firstChild, 1.04); await K.wait(350);
+      R.forEach((r, i) => { if (!C.f(r)) T.trs[i].classList.add('fall'); });
+      await K.wait(600);
+      const sorted = R.filter(C.f).sort((a, b) => dir === 'DESC' ? b.age - a.age : a.age - b.age);
+      flipRows(T, [...sorted, ...R.filter(r => !C.f(r))].map(r => T.trs[R.indexOf(r)]));
+      await K.wait(750);
+      dropCols75(T, [1, 2]);
+      F.note.innerHTML = 'Порядок частей: <b>SELECT</b> (какие поля) → <b>FROM</b> (из какой таблицы) → <b>WHERE</b> (условие) → <b>ORDER BY</b> (сортировка).';
+      K.after(g, st, ok, 'Верно!', `Это делает часть ${qc75(P[want][0].replace(/;$/, ''))}.`, done, 3000);
+    });
+    g.say('Каждая часть запроса отвечает за своё.');
+  }
+  /* ---------- какой запрос дал такой результат ---------- */
+  function which(done){
+    let R, Q;
+    for (let t = 0; t < 300; t++){
+      R = gen75(5);
+      const cs = Array.from({length:12}, () => cond75(R, ['cmp', 'city', 'between', 'in', 'like', 'and', 'or'])).map(c => ({c, set:R.filter(c.f).map(r => r.id).join(',')}));
+      const right = cs.find(x => { const k = x.set ? x.set.split(',').length : 0; return k >= 1 && k <= 3; });
+      if (!right) continue;
+      const others = [];
+      for (const x of cs) if (x.set !== right.set && !others.some(o => o.set === x.set) && others.length < 3) others.push(x);
+      if (others.length < 3) continue;
+      Q = {right, list:shuffle([right, ...others])};
+      break;
+    }
+    const sq = x => `SELECT name FROM Students WHERE ${x.c.sql};`, res = R.filter(Q.right.c.f);
+    F.ask.textContent = 'Какой запрос выведет такой результат?';
+    const T = tbl(R), O = dbTable('Результат', ['name'], res.map(r => [r.name]));
+    const wrap = h('div', {class:'two75'}, T.el, O.el);
+    F.scene.append(wrap);
+    const strs = Q.list.map(sq);
+    const box = choose(g, st, strs, sq(Q.right), async ok => {
+      R.forEach((r, i) => T.trs[i].classList.add(Q.right.c.f(r) ? 'okr' : 'fall'));
+      await K.wait(400);
+      for (const [k, r] of res.entries()){ wire(wrap, T.trs[R.indexOf(r)].children[1], O.trs[k].children[0], {color:'#16a34a'}); await K.wait(300); }
+      F.note.innerHTML = `Условию ${qc75(Q.right.c.sql)} подходят только: ${res.map(r => esc(r.name)).join(', ')}.`;
+      K.after(g, st, ok, 'Верно — запрос найден!', 'Правильный запрос подсвечен зелёным.', done, 3000);
+    }, qc75);
+    box.classList.add('k2', 'lng');
+    F.area.append(box);
+    g.say('Проверьте каждое условие на таблице слева.');
   }
   g.start();
 }});
