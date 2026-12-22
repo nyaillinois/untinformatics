@@ -1,53 +1,11 @@
-/* Игры разделов 4–7: копирование формул, трассировка Python, сортировки, графы,
+/* Игры разделов 5–7: трассировка Python, сортировки, графы,
    песочница HTML/CSS и SQL-тренажёр. */
 (function(){
 'use strict';
 const {h, rnd, pick, shuffle, esc, toast} = ENT;
 const G = ENT.G;
 
-/* ================= 4-5 Копирование формул ================= */
-ENT.game('sheetcopy', {title:'Копирование формул и $', emoji:'📑', chapter:4, topic:'4-5', short:'Куда «поедут» ссылки при копировании?',
-  desc:'Формула записана в жёлтой ячейке. Нажмите на любую другую ячейку — увидите, какой станет формула после копирования. Знак $ «замораживает» столбец или строку. Затем проверьте себя в режиме «Тест».',
-  mount(el, ctx){
-    const COLS = 'ABCDEF', ROWS = 7;
-    const seg = h('div',{class:'seg'}); let mode = 'see';
-    [['see','Исследовать'],['test','Тест']].forEach(([k, l]) => seg.append(h('button',{class:k === mode ? 'on' : '',onclick:e => { mode = k; [...seg.children].forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); newF(); }}, l)));
-    const sc = G.scoreLine(); sc.setBest(ctx.load('best')); sc.onBest = b => ctx.save('best', Math.max(b, ctx.load('best') || 0));
-    const task = h('div',{style:'text-align:center;font-size:18px;margin:10px 0'}); const gridBox = h('div',{style:'overflow:auto'}); const out = h('div',{class:'formula',style:'text-align:center'}); const chips = h('div',{class:'chips',style:'justify-content:center;margin:10px 0'}); const fb = G.fb();
-    el.append(h('div',{class:'row',style:'justify-content:space-between'}, seg, sc.el), task, gridBox, out, chips, fb);
-    const vals = {}; COLS.split('').forEach((c, i) => { for (let r = 1; r <= ROWS; r++) vals[c + r] = (i + 1) * r + rnd(0, 3); });
-    let src, f, tgt, locked;
-    const shift = (f, dc, dr) => f.replace(/(\$?)([A-F])(\$?)(\d+)/g, (m, a, c, b, r) => { const ci = COLS.indexOf(c) + (a ? 0 : dc), ri = +r + (b ? 0 : dr); if (ci < 0 || ci >= COLS.length || ri < 1) return '#ССЫЛ!'; return (a ? '$' : '') + COLS[ci] + (b ? '$' : '') + ri; });
-    const evalF = s => { if (s.includes('#')) return '#ССЫЛ!'; try { const e = s.slice(1).replace(/\$/g, '').replace(/([A-F])(\d+)/g, (m, c, r) => (vals[c + r] ?? 0)); return Function('return (' + e + ')')(); } catch(_){ return '?'; } };
-    const draw = () => {
-      let t = '<table class="grid-sheet"><tr><th></th>' + COLS.split('').map(c => `<th>${c}</th>`).join('') + '</tr>';
-      for (let r = 1; r <= ROWS; r++){ t += `<tr><th>${r}</th>` + COLS.split('').map(c => { const id = c + r; const cls = id === src ? 'src' : id === tgt ? 'hl' : ''; return `<td data-c="${id}" class="${cls}" style="cursor:pointer">${id === src ? '<small>' + esc(f) + '</small>' : vals[id]}</td>`; }).join('') + '</tr>'; }
-      gridBox.innerHTML = t + '</table>';
-      gridBox.querySelectorAll('td[data-c]').forEach(td => td.addEventListener('click', () => { if (mode !== 'see') return; const id = td.dataset.c; if (id === src) return; tgt = id; draw(); show(); }));
-    };
-    const pos = id => [COLS.indexOf(id[0]), +id.slice(1)];
-    const show = () => { const [c1, r1] = pos(src), [c2, r2] = pos(tgt); const nf = shift(f, c2 - c1, r2 - r1); out.innerHTML = `${src}: <b>${esc(f)}</b> → ${tgt}: <b>${esc(nf)}</b> = ${evalF(nf)}<br><span class="small muted">сдвиг: ${c2 - c1} по столбцам, ${r2 - r1} по строкам</span>`; };
-    const newF = () => {
-      const ref = () => { const k = rnd(0, 3); return (k & 1 ? '$' : '') + COLS[rnd(0, 2)] + (k & 2 ? '$' : '') + rnd(1, 3); };
-      f = `=${ref()}${pick(['+','*','-'])}${ref()}`;
-      src = COLS[rnd(2, 3)] + rnd(2, 3); tgt = null; locked = false; fb.style.display = 'none'; chips.innerHTML = '';
-      if (mode === 'see'){ task.innerHTML = `Формула в <b>${src}</b>: <code>${esc(f)}</code>. Нажмите на ячейку, куда её скопировать.`; out.innerHTML = '<span class="muted">Выберите ячейку…</span>'; draw(); chips.append(h('button',{class:'btn ghost',onclick:newF},'Другая формула')); return; }
-      let ok = false, nf;
-      for (let t = 0; t < 30 && !ok; t++){ tgt = COLS[rnd(0, 5)] + rnd(1, ROWS); if (tgt === src) continue; const [c1, r1] = pos(src), [c2, r2] = pos(tgt); nf = shift(f, c2 - c1, r2 - r1); ok = !nf.includes('#'); }
-      if (!ok) return newF();
-      const [c1, r1] = pos(src), [c2, r2] = pos(tgt);
-      const opts = new Set([nf]);
-      [shift(f.replace(/\$/g, ''), c2 - c1, r2 - r1), f, shift(f, r2 - r1, c2 - c1), shift(f, c2 - c1 + 1, r2 - r1), shift(f, c2 - c1, r2 - r1 + 1)].forEach(x => { if (!x.includes('#') && opts.size < 4) opts.add(x); });
-      task.innerHTML = `Формулу <code>${esc(f)}</code> из <b>${src}</b> скопировали в <b>${tgt}</b>. Какой она станет?`;
-      out.innerHTML = ''; draw();
-      chips.replaceChildren(...shuffle([...opts]).map(o => h('button',{class:'chipb mono',onclick:e => {
-        if (locked) return; locked = true; const good = o === nf; sc.hit(good); e.currentTarget.style.background = good ? 'var(--okbg)' : 'var(--badbg)';
-        G.showFb(fb, good, `Сдвиг на ${c2 - c1} столбц. и ${r2 - r1} строк: <b>${esc(nf)}</b>. Ссылки с $ перед буквой не меняют столбец, с $ перед числом — строку.`);
-        setTimeout(newF, good ? 1100 : 2800);
-      }}, o)));
-    };
-    newF();
-  }});
+/* 4-5 «Копировальный аппарат» — в games/lazy/ch4.js */
 
 /* ================= 5-4 Трассировка Python ================= */
 function traceProgs(){

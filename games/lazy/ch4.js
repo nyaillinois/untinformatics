@@ -1,5 +1,5 @@
 /* Раздел 4: игры по электронным таблицам — «Морской бой в таблице» (4-1), «Стилист ячеек» (4-2),
-   «Умный ввод» (4-3), «Конструктор формул» (4-4), «Однорукий бандит функций» (4-6),
+   «Умный ввод» (4-3), «Конструктор формул» (4-4), «Копировальный аппарат» (4-5), «Однорукий бандит функций» (4-6),
    «Раскрась таблицу» (4-7), «Фабрика диаграмм» (4-8). Загружается по требованию, общий набор — games/kit.js. */
 (function(){
 'use strict';
@@ -1550,6 +1550,425 @@ ENT.game('charts', {mount(el, ctx){
       after(g, st, ok, 'Спарклайн!', 'Это спарклайн.', done, 2400);
     });
     area.append(box);
+  }
+  g.start();
+}});
+
+
+/* ---------- общее для игр раздела ---------- */
+K.css('kg-m4-css', `
+.kg-m4 .ask{text-align:center;font-size:17px;font-weight:700;margin:0 auto 8px;max-width:620px;line-height:1.4}
+.kg-m4 .ask code,.kg-m4 .kg-opt code,.kg-m4 .xn code{font:700 .95em "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-m4 .kg-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:560px;margin:12px auto 0}
+.kg-m4 .kg-btns.k4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:600px}
+.kg-m4 .kg-opt{min-width:0;overflow-wrap:anywhere}
+.kg-m4 .go{display:flex;justify-content:center;gap:10px;margin-top:12px;min-height:44px}
+.kg-m4 .xn{text-align:center;max-width:600px;margin:10px auto 0;font-size:14.5px;color:var(--mut);min-height:20px;line-height:1.45}
+.kg-m4 .xn b{color:var(--ink)}
+.kg-m4 .exm{text-align:center;font-size:15px;line-height:1.4;margin:0 auto 10px;max-width:540px;padding:8px 12px;border-radius:12px;background:rgba(124,58,237,.08);border:1px dashed #a78bfa}
+.kg-m4 .tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:480px;margin:0 auto 8px}
+.kg-m4 .tl.t2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px}
+.kg-m4 .tl.t4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px}
+.kg-m4 .tile{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:var(--card);text-align:center;transition:border-color .2s,background .2s,box-shadow .2s,opacity .25s}
+.kg-m4 .tile i{font-style:normal;font-size:28px;line-height:34px}
+.kg-m4 .tile b{font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+.kg-m4 .tile small{font-size:12px;color:var(--mut);line-height:1.25}
+.kg-m4 .tile[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-m4 .tile[data-tap]:hover{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.3)} }
+.kg-m4 .tile.sel{border-color:#7c3aed;background:rgba(124,58,237,.13)}
+.kg-m4 .tile.ok{border-color:#16a34a;background:rgba(34,197,94,.16)}
+.kg-m4 .tile.bad{border-color:#dc2626;background:rgba(239,68,68,.16)}
+.kg-m4 .tile.miss{border-color:#16a34a;border-style:dashed}
+.kg-m4 .tile.dim{opacity:.4}
+.kg-m4 .tile .mk{position:absolute;right:-6px;top:-8px;padding:0 6px;border-radius:9px;background:#16a34a;color:#fff;font:800 11px/18px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-m4 .tile .mk.r{background:#dc2626}
+.kg-m4 .chip7{display:inline-block;padding:0 8px;border-radius:9px;background:#7c3aed;color:#fff;font:800 12px/20px Arial,Helvetica,sans-serif;white-space:nowrap;pointer-events:none}
+.kg-m4 .chain{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:560px;margin:8px auto 0}
+.kg-m4 .chain .st9{padding:4px 10px;border-radius:9px;border:2px solid var(--line);font-size:13.5px;opacity:.35;transition:opacity .3s,border-color .3s,background .3s}
+.kg-m4 .chain .st9.on{opacity:1;border-color:#7c3aed;background:rgba(124,58,237,.1)}
+.kg-m4 .chain .ar9{color:var(--mut);opacity:.35;transition:opacity .3s}
+.kg-m4 .chain .ar9.on{opacity:1}
+@container (max-width:520px){
+  .kg-m4 .kg-btns,.kg-m4 .kg-btns.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-m4 .kg-btns.lng{grid-template-columns:minmax(0,1fr);max-width:340px}
+  .kg-m4 .kg-opt{padding:10px 6px;font-size:14px}
+  .kg-m4 .tl.t4,.kg-m4 .tl:not(.t2):not(.m3){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kg-m4 .tile i{font-size:24px;line-height:30px}
+  .kg-m4 .tile b{font-size:12.5px}
+  .kg-m4 .tile small{font-size:11px}
+  .kg-m4 .exm{font-size:14px}
+}
+`);
+function frameH(g){
+  const F = {ask:h('div', {class:'ask'}), scene:h('div'), area:h('div'), note:h('div', {class:'xn'}), go:h('div', {class:'go'})};
+  g.stage.append(F.ask, F.scene, F.area, F.note, F.go);
+  F.clear = () => [F.ask, F.scene, F.area, F.note, F.go].forEach(x => x.replaceChildren());
+  return F;
+}
+const uniqH = a => a.filter((x, i) => a.indexOf(x) === i);
+/* длинные варианты на телефоне — в одну колонку */
+const lngH = box => { if ([...box.children].some(b => b.textContent.trim().length > 12)) box.classList.add('lng'); return box; };
+const chooseH = (...a) => lngH(K.choose(...a));
+function fill4H(right, cands, more = () => K.rint(0, 30)){
+  const r = String(right), o = uniqH([r, ...cands.map(String).filter(x => x.trim() !== '')]);
+  for (let i = 0; o.length < 4 && i < 60; i++){ const m = String(more()); if (m.trim() !== '' && !o.includes(m)) o.push(m); }
+  return shuffle(o.slice(0, 4));
+}
+/* плитки: [{k, i (значок), b (подпись), s (мелкий текст)}] → {el, T: {k: плитка}} */
+function tilesH(list, cls = ''){
+  const T = {};
+  const el = h('div', {class:'tl ' + cls}, ...list.map(x => (T[x.k] = h('div', {class:'tile'}, h('i', {}, x.i), h('b', {}, x.b), x.s ? h('small', {}, x.s) : ''))));
+  return {el, T};
+}
+/* выбор нажатием: list — элементы, right — верный; onPick(ok, el) */
+function tapPickH(g, st, list, right, onPick){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, el === right);
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (st.busy) return; st.busy = true; g.clock();
+      list.forEach(x => { delete x.dataset.tap; });
+      onPick(el === right, el);
+    });
+  }
+}
+/* отметить несколько и нажать «Проверить»: good — верные элементы; onCheck(ok, picked) */
+function multiPickH(g, st, F, list, good, onCheck, label = 'Проверить'){
+  for (const el of list){
+    el.dataset.tap = ''; K.tt(el, good.includes(el));
+    el.addEventListener('click', () => { if (st.busy || el.dataset.tap == null) return; el.classList.toggle('sel'); });
+  }
+  const btn = K.tt(h('button', {class:'btn pri', type:'button'}, label), 'go');
+  btn.onclick = () => {
+    if (st.busy) return;
+    const picked = list.filter(x => x.classList.contains('sel'));
+    if (!picked.length){ g.say('Сначала отметьте варианты.'); return; }
+    st.busy = true; g.clock(); btn.remove(); list.forEach(x => { delete x.dataset.tap; x.classList.remove('sel'); });
+    const ok = picked.length === good.length && picked.every(x => good.includes(x));
+    picked.forEach(x => x.classList.add(good.includes(x) ? 'ok' : 'bad'));
+    good.filter(x => !picked.includes(x)).forEach(x => x.classList.add('miss'));
+    onCheck(ok, picked);
+  };
+  F.go.append(btn);
+}
+/* значок с текстом летит от элемента from к элементу to */
+async function chipFlyH(root, from, to, text, o = {}){
+  if (!from.isConnected || !to.isConnected) return;
+  const c = h('span', {class:'chip7 kg-ghost'}, text);
+  if (o.color) c.style.background = o.color;
+  K.layer(root).append(c);
+  const r = from.getBoundingClientRect(), w = c.offsetWidth, hh = c.offsetHeight;
+  Object.assign(c.style, {left:r.left + r.width / 2 - w / 2 + 'px', top:r.top + r.height / 2 - hh / 2 + 'px', width:w + 'px', height:hh + 'px'});
+  c._r = c.getBoundingClientRect(); c._root = root;
+  await K.fly(null, to, root, {ghost:c, scale:o.scale || 1, duration:o.ms || 560, arc:o.arc != null ? o.arc : 28});
+  if (o.pop !== false) K.pop(to);
+}
+/* цепочка шагов, которые загораются по очереди */
+async function chainShowH(box, steps, ms = 420){
+  const el = h('div', {class:'chain'}), parts = [];
+  steps.forEach((s, i) => { if (i) parts.push(el.appendChild(h('span', {class:'ar9'}, '→'))); parts.push(el.appendChild(h('span', {class:'st9'}, s))); });
+  box.append(el);
+  for (const p of parts){ p.classList.add('on'); if (p.classList.contains('st9')) K.pop(p); await K.wait(p.classList.contains('st9') ? ms : 120); }
+  return el;
+}
+/* число плавно меняется от a до b */
+function countToH(el, a, b, ms = 900, fmt = n => n.toLocaleString('ru-RU')){
+  return new Promise(res => {
+    if (K.calm()){ el.textContent = fmt(b); res(); return; }
+    const t0 = performance.now();
+    const step = now => {
+      if (!el.isConnected){ res(); return; }
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(a + (b - a) * e));
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+/* текст печатается по буквам */
+async function typeInH(el, text, ms = 40){
+  if (K.calm()){ el.textContent = text; return; }
+  el.textContent = '';
+  for (const c of Array.from(text)){ if (!el.isConnected) return; el.textContent += c; await K.wait(ms); }
+}
+/* плавная перестановка: change() меняет порядок элементов, а они «переезжают» на новые места */
+function flipH(els, change, ms = 320){
+  const r0 = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+  change();
+  for (const e of els){ const a = r0.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (dx || dy) K.anim(e, [{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:ms, easing:'ease-out'}); }
+}
+
+/* ===================== 4-5 Копировальный аппарат: относительные, абсолютные и смешанные ссылки ===================== */
+K.css('kg-cp4-css', `
+.kg-cp4 .xs{max-width:400px}
+.kg-cp4 .xs td{text-align:center;font-weight:700;transition:background .2s,box-shadow .2s}
+.kg-cp4 .xs td.src4{box-shadow:inset 0 0 0 3px #16a34a;animation:kgcp-src 1s ease-in-out infinite}
+@keyframes kgcp-src{50%{box-shadow:inset 0 0 0 1px #16a34a}}
+.kg-cp4 .xs td.pth4{background:rgba(124,58,237,.16)}
+.kg-cp4 .xs td.tg4{box-shadow:inset 0 0 0 3px #7c3aed;background:rgba(124,58,237,.1)}
+.kg-cp4 .xs td.rf4c{background:#fef3c7}
+[data-theme=dark] .kg-cp4 .xs td.rf4c{background:#713f12}
+.kg-cp4 .xs td[data-tap]{cursor:pointer}
+@media (hover:hover){ .kg-cp4 .xs td[data-tap]:hover{box-shadow:inset 0 0 0 2px #a78bfa} }
+.kg-cp4 .xs td.okc4{background:#dcfce7;box-shadow:inset 0 0 0 3px #16a34a}
+.kg-cp4 .xs td.badc4{background:#fee2e2;box-shadow:inset 0 0 0 3px #dc2626}
+[data-theme=dark] .kg-cp4 .xs td.okc4{background:#14532d}
+[data-theme=dark] .kg-cp4 .xs td.badc4{background:#7f1d1d}
+.kg-cp4 .xs td small{font:600 11px/1 "Golos Text",sans-serif;color:var(--mut)}
+.kg-cp4 .bar4{display:flex;align-items:center;justify-content:center;gap:8px;max-width:400px;margin:0 auto 8px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.kg-cp4 .bar4 .nm4{min-width:38px;padding:3px 6px;border-radius:6px;background:var(--soft);color:var(--mut);font:800 14px/1.2 "JetBrains Mono",ui-monospace,monospace;text-align:center}
+.kg-cp4 .bar4 i{font-style:italic;font-weight:800;color:#16a34a}
+.kg-cp4 .fx4{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;font:800 20px/1.2 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;padding-top:14px;min-height:26px}
+.kg-cp4 .fx4 .rf4{display:inline-flex;align-items:flex-end;padding:0 2px;border-radius:6px;transition:background .2s}
+.kg-cp4 .fx4 .rf4.on{background:rgba(245,158,11,.25)}
+.kg-cp4 .pc4{position:relative;display:inline-block}
+.kg-cp4 .pc4.lk::after{content:'🔒';position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:11px;line-height:1}
+.kg-cp4 .dl4{color:#dc2626}
+.kg-cp4 .sh4{text-align:center;font-weight:800;font-size:15px;min-height:22px;color:#7c3aed;margin:2px auto 4px}
+.kg-cp4 .big4{display:flex;justify-content:center;align-items:center;gap:18px;margin:8px auto}
+.kg-cp4 .big4 .fx4{font-size:34px;padding-top:20px}
+.kg-cp4 .big4 .pc4.lk::after{font-size:16px;top:-21px}
+.kg-cp4 .pc4.mvc::before,.kg-cp4 .pc4.mvr::before{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:800 14px/1 Arial,Helvetica,sans-serif;color:#7c3aed;animation:kgcp-mv .8s ease-in-out infinite}
+.kg-cp4 .pc4.mvc::before{content:'↔'}
+.kg-cp4 .pc4.mvr::before{content:'↕'}
+@keyframes kgcp-mv{50%{transform:translateX(-50%) scale(1.35)}}
+.kg-cp4 .key4{display:inline-grid;place-items:center;min-width:58px;height:46px;border-radius:10px;border:2px solid var(--line);border-bottom-width:6px;background:var(--card);font:800 18px/1 Arial,Helvetica,sans-serif;transition:transform .08s,border-bottom-width .08s}
+.kg-cp4 .key4.dn{transform:translateY(4px);border-bottom-width:2px;background:rgba(124,58,237,.15)}
+.kg-cp4 .cyc4{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:4px auto;font:800 14px/1 "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none}
+.kg-cp4 .cyc4 span{padding:4px 7px;border-radius:8px;border:2px solid var(--line);opacity:.45;transition:opacity .2s,border-color .2s,background .2s}
+.kg-cp4 .cyc4 span.on{opacity:1;border-color:#7c3aed;background:rgba(124,58,237,.12)}
+@container (max-width:520px){
+  .kg-cp4 .fx4{font-size:17px}
+  .kg-cp4 .big4 .fx4{font-size:28px}
+  .kg-cp4 .bar4{gap:5px;padding:4px 6px}
+  .kg-cp4 .xs td small{font-size:9.5px}
+}
+`);
+const shift4 = (f, dc, dr, nc = 6, nr = 6) => f.replace(/(\$?)([A-J])(\$?)(\d+)/g, (m, a, c, b, r) => {
+  const ci = COLS.indexOf(c) + (a ? 0 : dc), ri = +r + (b ? 0 : dr);
+  return ci < 0 || ci >= nc || ri < 1 || ri > nr ? '#ССЫЛКА!' : a + COLS[ci] + b + ri;
+});
+/* «наоборот»: сдвигаются только части со знаком $ — частая ошибка */
+const shiftInv4 = (f, dc, dr) => f.replace(/(\$?)([A-J])(\$?)(\d+)/g, (m, a, c, b, r) => { const ci = COLS.indexOf(c) + (a ? dc : 0), ri = +r + (b ? dr : 0); return ci < 0 || ci > 9 || ri < 1 ? m : a + COLS[ci] + b + ri; });
+const xv4 = (f, V) => xeval(f.replace(/\$/g, ''), V);
+const mkRef4 = (k, c, r) => (k === 'abs' || k === 'col' ? '$' : '') + COLS[c] + (k === 'abs' || k === 'row' ? '$' : '') + r;
+const REFN4 = {rel:'относительная', abs:'абсолютная', col:'смешанная: закреплён столбец', row:'смешанная: закреплена строка'};
+const deltaTxt4 = (dc, dr) => [dc ? `${dc > 0 ? '→' : '←'} ${Math.abs(dc)} ${K.plural(Math.abs(dc), ['столбец', 'столбца', 'столбцов'])}` : '', dr ? `${dr > 0 ? '↓' : '↑'} ${Math.abs(dr)} ${K.plural(Math.abs(dr), ['строка', 'строки', 'строк'])}` : ''].filter(Boolean).join(', ');
+/* задача на копирование: формула из двух ссылок заданных видов */
+function copyTask4(kinds, o = {}){
+  for (let t = 0; t < 400; t++){
+    const refs = kinds.map(k => mkRef4(k, K.rint(0, 3), K.rint(1, 4)));
+    if (refs[0].replace(/\$/g, '') === refs[1].replace(/\$/g, '')) continue;
+    const f = '=' + refs[0] + K.pick(['+', '-', '*']) + refs[1];
+    const src = o.src || addr(K.rint(2, 5), K.rint(1, 4)), tgt = addr(o.col != null ? o.col : K.rint(0, 5), K.rint(1, 6));
+    const [c1, r1] = parseA(src), [c2, r2] = parseA(tgt), dc = c2 - c1, dr = r2 - r1;
+    if (tgt === src || (o.both && (!dc || !dr))) continue;
+    const nf = shift4(f, dc, dr), plain = s => s.replace(/\$/g, '').match(/[A-J]\d+/g);
+    if (nf.includes('#') || nf === f || plain(f).includes(src) || plain(nf).includes(tgt)) continue;
+    return {f, src, tgt, dc, dr, nf};
+  }
+  return {f:'=B2+C2', src:'D2', tgt:'D4', dc:0, dr:2, nf:'=B4+C4'};
+}
+/* формула по частям: ссылки — отдельные «колёсики» буквы и числа */
+function fxView4(f){
+  const el = h('div', {class:'fx4'}), refs = [];
+  let last = 0;
+  f.replace(/(\$?)([A-J])(\$?)(\d+)/g, (m, a, c, b, r, off) => {
+    if (off > last) el.append(h('span', {}, f.slice(last, off)));
+    const col = h('span', {class:'pc4'}, c), row = h('span', {class:'pc4'}, r);
+    const sp = h('span', {class:'rf4'}, ...(a ? [h('span', {class:'dl4'}, '$')] : []), col, ...(b ? [h('span', {class:'dl4'}, '$')] : []), row);
+    el.append(sp); refs.push({sp, col, row, a:!!a, b:!!b, c, r:+r});
+    last = off + m.length; return m;
+  });
+  if (last < f.length) el.append(h('span', {}, f.slice(last)));
+  return {el, refs};
+}
+async function rollRefs4(V, dc, dr){
+  for (const R of V.refs){
+    R.sp.classList.add('on');
+    if (R.a){ R.col.classList.add('lk'); K.pop(R.col, 1.3); await K.wait(160); }
+    else if (dc){ let ci = COLS.indexOf(R.c); for (let k = 0; k < Math.abs(dc); k++){ ci += Math.sign(dc); R.col.textContent = COLS[ci] || '?'; K.pop(R.col, 1.3); await K.wait(150); } }
+    if (R.b){ R.row.classList.add('lk'); K.pop(R.row, 1.3); await K.wait(160); }
+    else if (dr){ let ri = R.r; for (let k = 0; k < Math.abs(dr); k++){ ri += Math.sign(dr); R.row.textContent = ri; K.pop(R.row, 1.3); await K.wait(150); } }
+    await K.wait(180); R.sp.classList.remove('on');
+  }
+}
+/* путь от ячейки к ячейке: сначала по строке, потом по столбцу */
+async function pathGo4(S, from, to, ms = 90){
+  const [c1, r1] = parseA(from), [c2, r2] = parseA(to), out = [];
+  for (let c = c1; c !== c2;){ c += Math.sign(c2 - c1); out.push(addr(c, r1)); }
+  for (let r = r1; r !== r2;){ r += Math.sign(r2 - r1); out.push(addr(c2, r)); }
+  for (const a of out){ S.td(a).classList.add('pth4'); await K.wait(ms); }
+  return out;
+}
+const bar4 = (name, f) => { const V = fxView4(f), nm = h('span', {class:'nm4'}, name); return {el:h('div', {class:'bar4'}, nm, h('i', {}, 'fx'), V.el), nm, V}; };
+
+ENT.game('sheetcopy', {mount(el, ctx){
+  const g = K.game(el, ctx, {cls:'kg-x kg-m4 kg-cp4', total:8, start:build});
+  const st = {};
+  let F;
+  function build(){
+    st.busy = false; F = frameH(g); st.go = F.go;
+    K.seq(g, ['move', 'lock', 'fill', 'value', 'f4', 'kind', 'reverse', 'where'], (kind, next) => { st.busy = false; F.clear(); ({move, lock, fill, value, f4, kind:kindS, reverse, where})[kind](next); },
+      () => g.finish({say:'При копировании формула «едет» вместе с ячейкой: буквы сдвигаются на столько столбцов, числа — на столько строк. Знак $ закрепляет то, перед чем стоит: $A$1 не меняется никогда.'}));
+  }
+  const sheet = (T, nc = 6, nr = 6) => { const S = xsheet(nc, nr); S.td(T.src).textContent = 'ƒ'; S.td(T.src).classList.add('src4'); return S; };
+  async function copyAnim(S, B, T, sh, back){
+    const from = back ? T.tgt : T.src, to = back ? T.src : T.tgt;
+    const path = await pathGo4(S, from, to);
+    await chipFlyH(g.root, S.td(from), S.td(to), 'ƒx', {ms:480});
+    S.td(to).textContent = 'ƒ'; S.td(to).classList.add('tg4');
+    B.nm.textContent = to; K.pop(B.nm, 1.2);
+    sh.textContent = deltaTxt4(back ? -T.dc : T.dc, back ? -T.dr : T.dr);
+    await rollRefs4(B.V, back ? -T.dc : T.dc, back ? -T.dr : T.dr);
+    path.forEach(a => { if (a !== to) S.td(a).classList.remove('pth4'); });
+  }
+  const optsFor = (T, right, base) => fill4H(right, [shift4(base, T.dr, T.dc), shift4(base, 0, T.dr), shift4(base, T.dc, 0), base, shift4(base.replace(/\$/g, ''), T.dc, T.dr), shiftInv4(base, T.dc, T.dr)].filter(x => !x.includes('#') && x !== right),
+    () => { const x = shift4(base, T.dc + K.pick([1, -1]), T.dr + K.pick([1, -1])); return x.includes('#') ? '' : x; });
+  /* ---------- куда «поедут» ссылки ---------- */
+  function copyStep(T, intro, done){
+    F.ask.innerHTML = `${intro} Формулу <code>${T.f}</code> из <b>${T.src}</b> скопировали в <b>${T.tgt}</b>. Какой она станет?`;
+    const S = sheet(T), B = bar4(T.src, T.f), sh = h('div', {class:'sh4'});
+    S.td(T.tgt).textContent = '?';
+    F.scene.append(B.el, sh, S.el);
+    const box = chooseH(g, st, optsFor(T, T.nf, T.f), T.nf, async ok => {
+      await copyAnim(S, B, T, sh);
+      F.note.innerHTML = `Сдвиг: ${deltaTxt4(T.dc, T.dr)}. ${/\$/.test(T.f) ? 'Части со знаком $ (🔒) остаются на месте, остальные сдвигаются.' : 'Все ссылки относительные — сдвигаются и буквы, и числа.'} Получилось <b>${T.nf}</b>.`;
+      K.after(g, st, ok, 'Верно!', `В ${T.tgt} будет ${T.nf}.`, done, 2800);
+    });
+    F.area.append(box);
+  }
+  function move(done){ copyStep(copyTask4(['rel', 'rel'], {both:Math.random() < .5}), '', done); g.say('Посчитайте, на сколько столбцов и строк сдвинулась ячейка.'); }
+  function lock(done){ copyStep(copyTask4(K.pick([['col', 'row'], ['rel', 'abs'], ['abs', 'rel'], ['row', 'col'], ['col', 'rel'], ['rel', 'row']]), {both:true}), '', done); g.say('$ перед буквой закрепляет столбец, $ перед числом — строку.'); }
+  /* ---------- протягивание вниз ---------- */
+  function fill(done){
+    const rate = K.pick([2, 3, 5, 10]), n = K.rint(3, 4), last = 2 + n, A = {};
+    const kind = K.pick(['abs', 'abs', 'row']), ref = mkRef4(kind, 4, 1), f = K.pick([`=A2*${ref}`, `=${ref}*A2`, `=A2+${ref}`]);
+    const S = xsheet(5, 6), V = {E1:rate};
+    S.td('A1').innerHTML = '<small>цена</small>'; S.td('B1').innerHTML = '<small>итог</small>'; S.td('D1').innerHTML = '<small>курс</small>'; S.td('E1').textContent = rate;
+    for (let r = 2; r <= 6; r++){ A['A' + r] = V['A' + r] = K.rint(2, 30); S.td('A' + r).textContent = V['A' + r]; }
+    S.td('B2').textContent = xv4(f, V);
+    const right = shift4(f, 0, n), B = bar4('B2', f);
+    F.ask.innerHTML = `В B2 формула <code>${f}</code>. Её протянули вниз до <b>B${last}</b>. Какая формула окажется в B${last}?`;
+    const opts = fill4H(right, [shift4(f.replace(/\$/g, ''), 0, n), f, f.replace(/A2/, 'A' + last).replace(/E\$?1/, m => m.replace('1', 1 + n)), shift4(f, 1, n)].filter(x => !x.includes('#') && x !== right));
+    F.scene.append(B.el, S.el);
+    S.td('B2').classList.add('src4');
+    const box = chooseH(g, st, opts, right, async ok => {
+      for (let r = 3; r <= last; r++){
+        const fr = shift4(f, 0, r - 2), td = S.td('B' + r);
+        td.classList.add('pth4'); td.textContent = xv4(fr, V); K.pop(td, 1.15);
+        B.nm.textContent = 'B' + r; B.V.el.replaceWith((B.V = fxView4(fr)).el);
+        S.td('A' + r).classList.add('rf4c'); S.td('E1').classList.add('rf4c');
+        await K.wait(520);
+        S.td('A' + r).classList.remove('rf4c');
+      }
+      S.td('B' + last).classList.add('tg4');
+      F.note.innerHTML = `Цена в столбце A «едет» вниз вместе с формулой (A2 → A${last}), а курс берётся из одной ячейки E1 — ссылка ${ref} закреплена.`;
+      K.after(g, st, ok, 'Верно!', `В B${last}: ${right}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('Протягивание вниз = копирование на 1, 2, 3… строки вниз.');
+  }
+  /* ---------- какое значение получится ---------- */
+  function value(done){
+    const V = {}, S = xsheet(4, 5);
+    for (let r = 1; r <= 5; r++) for (const c of 'AB'){ V[c + r] = K.rint(1, 12); S.td(c + r).textContent = V[c + r]; }
+    let f, nf, dr, tgt, val;
+    for (let t = 0; t < 100; t++){
+      const k = K.pick([['rel', 'abs'], ['rel', 'row'], ['col', 'row'], ['abs', 'rel'], ['row', 'rel']]);
+      f = '=' + mkRef4(k[0], 0, 1) + K.pick(['+', '*']) + mkRef4(k[1], 1, 1); dr = K.rint(1, 4); tgt = 'C' + (1 + dr); nf = shift4(f, 0, dr, 4, 5);
+      val = xv4(nf, V);
+      if (!nf.includes('#') && val !== xv4(f, V) && val !== xv4(shift4(f.replace(/\$/g, ''), 0, dr), V)) break;
+    }
+    S.td('C1').textContent = xv4(f, V); S.td('C1').classList.add('src4'); S.td(tgt).textContent = '?';
+    const B = bar4('C1', f), sh = h('div', {class:'sh4'});
+    F.ask.innerHTML = `В C1 формула <code>${f}</code>. Её скопировали в <b>${tgt}</b>. Какое число появится в ${tgt}?`;
+    F.scene.append(B.el, sh, S.el);
+    const wrong = [xv4(f, V), xv4(shift4(f.replace(/\$/g, ''), 0, dr), V), xv4(shiftInv4(f, 0, dr), V)];
+    const box = chooseH(g, st, fill4H(val, wrong.filter(x => x !== val), () => val + K.pick([1, 2, -1, 3, 5])), String(val), async ok => {
+      const T = {src:'C1', tgt, dc:0, dr};
+      await copyAnim(S, B, T, sh);
+      const refs = nf.replace(/\$/g, '').match(/[A-J]\d+/g), cell = S.td(tgt);
+      for (const a of refs){ S.td(a).classList.add('rf4c'); await chipFlyH(g.root, S.td(a), cell, String(V[a]), {ms:420}); }
+      cell.textContent = '0'; await countToH(cell, 0, val, 500, String);
+      F.note.innerHTML = `В ${tgt} получилась формула <b>${nf}</b>: ${refs.map(a => `${a} = ${V[a]}`).join(', ')}. Значит, ${nf.slice(1).replace(/\$/g, '')} = <b>${val}</b>.`;
+      K.after(g, st, ok, 'Верно!', `В ${tgt} будет ${val}.`, done, 2900);
+    });
+    F.area.append(box);
+    g.say('Сначала найдите новую формулу, потом подставьте числа.');
+  }
+  /* ---------- клавиша F4 ---------- */
+  function f4(done){
+    const c = K.rint(0, 5), r = K.rint(1, 9), cyc = ['rel', 'abs', 'row', 'col'], n = K.rint(1, 3), base = mkRef4('rel', c, r), want = mkRef4(cyc[n], c, r);
+    F.ask.innerHTML = `В формуле ссылка <code>${base}</code>. Сколько раз нажать клавишу <b>F4</b>, чтобы получилось <code>${want}</code>?`;
+    let V = fxView4(base);
+    const key = h('span', {class:'key4'}, 'F4'), wrap = h('div', {class:'big4'}, V.el, key), cnt = h('div', {class:'sh4'});
+    const cy = h('div', {class:'cyc4'}, ...cyc.map(k => h('span', {}, mkRef4(k, c, r))));
+    F.scene.append(wrap, cnt);
+    const box = chooseH(g, st, ['1', '2', '3', '4'], String(n), async ok => {
+      F.scene.append(cy); cy.children[0].classList.add('on');
+      for (let k = 1; k <= n; k++){
+        key.classList.add('dn'); await K.wait(130); key.classList.remove('dn');
+        const nv = fxView4(mkRef4(cyc[k], c, r)); V.el.replaceWith(nv.el); V = nv; K.pop(V.el, 1.15);
+        [...cy.children].forEach((x, i) => x.classList.toggle('on', i === k));
+        cnt.textContent = `нажатий: ${k}`;
+        await K.wait(520);
+      }
+      F.note.innerHTML = `F4 переключает ссылку по кругу: <b>${cyc.map(k => mkRef4(k, c, r)).join(' → ')} → ${base}</b>. До ${want} — ${n} ${K.plural(n, ['нажатие', 'нажатия', 'нажатий'])}.`;
+      K.after(g, st, ok, 'Верно!', `Нужно нажать F4 ${n} ${K.plural(n, ['раз', 'раза', 'раз'])}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('F4: A1 → $A$1 → A$1 → $A1 → A1.');
+  }
+  /* ---------- вид ссылки ---------- */
+  function kindS(done){
+    const k = K.pick(['rel', 'abs', 'col', 'row']), ref = mkRef4(k, K.rint(0, 5), K.rint(1, 9)), V = fxView4(ref);
+    F.ask.innerHTML = `Какая это ссылка: <code>${ref}</code>?`;
+    F.scene.append(h('div', {class:'big4'}, V.el));
+    const box = chooseH(g, st, shuffle(Object.values(REFN4)), REFN4[k], async ok => {
+      const R = V.refs[0];
+      R.col.classList.add(R.a ? 'lk' : 'mvc'); K.pop(R.col, 1.3); await K.wait(400);
+      R.row.classList.add(R.b ? 'lk' : 'mvr'); K.pop(R.row, 1.3); await K.wait(400);
+      F.note.innerHTML = {rel:'Нет ни одного $: при копировании меняются и столбец (↔), и строка (↕).', abs:'$ стоит и перед буквой, и перед числом: ссылка не меняется никогда (🔒🔒).',
+        col:'$ перед буквой: столбец закреплён (🔒), а строка при копировании меняется (↕).', row:'$ перед числом: строка закреплена (🔒), а столбец при копировании меняется (↔).'}[k];
+      K.after(g, st, ok, 'Верно!', `${ref} — ${REFN4[k]}.`, done, 2700);
+    });
+    F.area.append(lngH(box));
+    g.say('Смотрите, перед чем стоит знак $.');
+  }
+  /* ---------- обратная задача ---------- */
+  function reverse(done){
+    const T = copyTask4(K.pick([['rel', 'rel'], ['rel', 'abs'], ['col', 'rel'], ['rel', 'row'], ['col', 'row']]), {both:Math.random() < .6});
+    F.ask.innerHTML = `Формулу скопировали из <b>${T.src}</b> в <b>${T.tgt}</b>, и в ${T.tgt} получилось <code>${T.nf}</code>. Какая формула была в ${T.src}?`;
+    const S = xsheet(6, 6); S.td(T.tgt).textContent = 'ƒ'; S.td(T.tgt).classList.add('src4'); S.td(T.src).textContent = '?';
+    const B = bar4(T.tgt, T.nf), sh = h('div', {class:'sh4'});
+    F.scene.append(B.el, sh, S.el);
+    const opts = fill4H(T.f, [shift4(T.nf, T.dc, T.dr), T.nf, shift4(T.nf, -T.dr, -T.dc), shift4(T.nf.replace(/\$/g, ''), -T.dc, -T.dr)].filter(x => !x.includes('#') && x !== T.f),
+      () => { const x = shift4(T.nf, -T.dc + K.pick([1, -1]), -T.dr); return x.includes('#') ? '' : x; });
+    const box = chooseH(g, st, opts, T.f, async ok => {
+      await copyAnim(S, B, T, sh, true);
+      F.note.innerHTML = `Идём обратно: ${deltaTxt4(-T.dc, -T.dr)}. Незакреплённые части сдвигаются в обратную сторону, части с $ остаются. Было <b>${T.f}</b>.`;
+      K.after(g, st, ok, 'Верно!', `В ${T.src} была формула ${T.f}.`, done, 2800);
+    });
+    F.area.append(box);
+    g.say('Сдвигайте ссылки в обратную сторону.');
+  }
+  /* ---------- найти ячейку ---------- */
+  function where(done){
+    const T = copyTask4(['rel', K.pick(['abs', 'row', 'col', 'rel'])], {both:Math.random() < .7});
+    F.ask.innerHTML = `Формулу <code>${T.f}</code> из <b>${T.src}</b> скопировали, и получилось <code>${T.nf}</code>. Нажмите на ячейку, куда её скопировали.`;
+    const S = sheet(T), B = bar4(T.src, T.f), sh = h('div', {class:'sh4'});
+    F.scene.append(B.el, sh, S.el);
+    const list = Object.keys(S.cells).filter(a => a !== T.src).map(a => S.td(a)), win = S.td(T.tgt);
+    tapPickH(g, st, list, win, async (ok, td) => {
+      if (!ok){ td.classList.add('badc4'); K.shake(td); }
+      await copyAnim(S, B, T, sh);
+      win.classList.add('okc4');
+      F.note.innerHTML = `Первая ссылка сдвинулась так: ${T.f.slice(1).match(/\$?[A-J]\$?\d+/)[0]} → ${T.nf.slice(1).match(/\$?[A-J]\$?\d+/)[0]}. Значит, формулу сдвинули: ${deltaTxt4(T.dc, T.dr)} — в ячейку <b>${T.tgt}</b>.`;
+      K.after(g, st, ok, 'Верно!', `Формулу скопировали в ${T.tgt}.`, done, 2800);
+    });
+    g.say('Сравните первую ссылку до и после: на сколько сдвинулись буква и число?');
   }
   g.start();
 }});
